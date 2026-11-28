@@ -6,6 +6,16 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
+### Added
+- Three more colours (lagoon, iris, slate) and a contrast switch (soft, normal, high) next to them, in
+  the user menu, the side menu with one product and My account (switchyard-ui 1.3).
+
+### Changed
+- Requires switchyard-ui 1.3. "High contrast" is no longer a colour: it is the high level of the new
+  contrast switch, with any colour.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

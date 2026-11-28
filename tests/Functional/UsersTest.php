@@ -212,10 +212,12 @@ final class UsersTest extends TestCase
         $this->client->request('GET', '/switchyard/account');
         self::assertSame(200, $this->httpStatus());
         self::assertStringContainsString('every screen, read only', $this->content());
-        foreach (['amber', 'cobalt', 'raspberry', 'contrast'] as $palette) {
+        foreach (['amber', 'cobalt', 'raspberry', 'teal', 'iris', 'slate'] as $palette) {
             self::assertStringContainsString('data-palette-choice="'.$palette.'"', $this->content());
         }
-        self::assertStringContainsString('high contrast', $this->content());
+        foreach (['low', 'normal', 'high'] as $level) {
+            self::assertStringContainsString('data-contrast-choice="'.$level.'"', $this->content());
+        }
 
         $this->client->request('POST', '/switchyard/account', ['_form' => 'profile', '_token' => $this->field('_token'), 'display_name' => 'Vi', 'locale' => 'fr']);
         self::assertSame(302, $this->httpStatus());

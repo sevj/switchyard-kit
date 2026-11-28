@@ -10,7 +10,14 @@ shell:
     amber: amber
     cobalt: cobalt
     raspberry: raspberry
-    contrast: high contrast
+    teal: lagoon
+    iris: iris
+    slate: slate
+  contrast:
+    label: Contrast
+    low: soft
+    normal: normal
+    high: high
   launcher:
     label: Products
     installed: Installed products
@@ -116,6 +123,7 @@ account:
   language_hint: Applies to every product's pages.
   theme_hint: Kept in this browser.
   palette_hint: The accent colour of every product, kept in this browser. Status colours stay the same.
+  contrast_hint: Softer or stronger text and lines, whatever the colours. Kept in this browser.
   password: Password
   current_password: Current password
   change_password: Change the password
