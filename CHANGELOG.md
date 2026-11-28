@@ -6,6 +6,15 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-28
+
+### Added
+- A colour picker next to the theme switch, in the user menu, in the side menu with one product and on My
+  account: amber, cobalt, raspberry or high contrast (switchyard-ui 1.2 palettes), kept in the browser.
+
+### Changed
+- Requires switchyard-ui 1.2.
+
 ## [1.0.0] - 2026-11-28
 
 The README's *Versioning* section says what 1.x promises; [UPGRADE-1.0.md](UPGRADE-1.0.md) lists the

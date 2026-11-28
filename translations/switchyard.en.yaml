@@ -5,6 +5,12 @@ shell:
     auto: auto
     light: light
     dark: dark
+  palette:
+    label: Colours
+    amber: amber
+    cobalt: cobalt
+    raspberry: raspberry
+    contrast: high contrast
   launcher:
     label: Products
     installed: Installed products
@@ -109,6 +115,7 @@ account:
   language_browser: the browser's
   language_hint: Applies to every product's pages.
   theme_hint: Kept in this browser.
+  palette_hint: The accent colour of every product, kept in this browser. Status colours stay the same.
   password: Password
   current_password: Current password
   change_password: Change the password
