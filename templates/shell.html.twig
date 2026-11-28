@@ -21,7 +21,7 @@
 <body>
 {% if sy_shell.suite %}
 <header class="sy-bar">
-<span class="sy-bar-brand"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</span>
+{% if sy_shell.overviewHref %}<a class="sy-bar-brand" href="{{ sy_shell.overviewHref }}" style="color: inherit; text-decoration: none"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</a>{% else %}<span class="sy-bar-brand"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</span>{% endif %}
 <details class="sy-launcher" data-menu>
 <summary class="sy-launch">{{ sy_icon('grid', 'sm') }}{{ 'shell.launcher.label'|trans }}</summary>
 <div class="sy-menu" role="menu" aria-label="{{ 'shell.launcher.label'|trans }}">
@@ -31,6 +31,7 @@
 {% endfor %}
 </div>
 </details>
+{% if sy_shell.searchHref %}<form method="get" action="{{ sy_shell.searchHref }}" role="search" style="margin-left: 8px"><label class="sy-search" style="height: 28px; width: 260px"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg><span class="sy-sr">{{ 'shell.search.suite'|trans }}</span><input type="search" name="q" placeholder="{{ 'shell.search.suite'|trans }}" autocomplete="off"></label></form>{% endif %}
 {% if sy_with_user_menu %}
 <details class="sy-user" data-menu>
 <summary class="sy-bar-user"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{{ sy_shell.user }}</summary>

@@ -8,15 +8,20 @@ use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LoginController;
+use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Navigation\KitNavigation;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Routing\RouteLoader;
 use Switchyard\Kit\Search\SearchProviderInterface;
+use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\Suite\Overview;
+use Switchyard\Kit\Suite\SuiteProducts;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\User\LoginListener;
@@ -24,6 +29,7 @@ use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
 use Switchyard\Kit\User\UserManager;
 use Switchyard\Kit\User\UserProvider;
+use Switchyard\Kit\User\UserSearch;
 use Switchyard\Kit\User\UserStore;
 use Switchyard\Ui\Form\FormGuard;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -38,7 +44,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '0.2.0-dev';
+    public const string VERSION = '0.3.0-dev';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -63,6 +69,26 @@ final class SwitchyardKitBundle extends AbstractBundle
                             ->info('The DBAL connection holding the user table: a DoctrineBundle connection name, or a service id.')
                         ->end()
                         ->scalarNode('table')->defaultValue('switchyard_user')->end()
+                    ->end()
+                ->end()
+                ->arrayNode('health')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('token')
+                            ->defaultNull()
+                            ->info('The token monitoring tools send to /switchyard/health.json ("Authorization: Bearer <token>" or ?token=), such as "%env(SWITCHYARD_HEALTH_TOKEN)%". Without one, the endpoint answers 404.')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('search')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('budget_ms')
+                            ->defaultValue(250)
+                            ->min(10)
+                            ->info('How long each product may take to answer the suite search before it is left out.')
+                        ->end()
+                        ->integerNode('limit')->defaultValue(5)->min(1)->max(20)->info('Results per product.')->end()
                     ->end()
                 ->end()
             ->end();
@@ -133,6 +159,8 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([$security['enabled']])
             ->tag('routing.loader');
 
+        $this->loadSuitePages($config, $container, $security['enabled']);
+
         if (!$security['enabled']) {
             return;
         }
@@ -158,9 +186,9 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.locale_preference', SessionLocalePreference::class)
             ->tag('switchyard_ui.locale_preference');
 
-        $services->set('switchyard_kit.navigation', KitNavigation::class)
-            ->args([service('security.authorization_checker')->nullOnInvalid()])
-            ->tag('switchyard.navigation');
+        $services->set('switchyard_kit.user_search', UserSearch::class)
+            ->args([service('switchyard_kit.user_store'), service('security.authorization_checker'), service('router'), service('translator')->nullOnInvalid()])
+            ->tag('switchyard.search');
 
         $services->set(LoginController::class)
             ->args([service('twig'), service('security.authentication_utils'), service('switchyard_kit.shell_builder'), service('router'), service('security.token_storage')->nullOnInvalid()])
@@ -187,6 +215,56 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.command.create_user', CreateUserCommand::class)
             ->args([service('switchyard_kit.user_manager'), service('translator')->nullOnInvalid()])
             ->tag('console.command');
+    }
+
+    /**
+     * The overview, the suite's health, the search and the health endpoint (suite.md 2.8).
+     *
+     * @param array<array-key, mixed> $config
+     */
+    private function loadSuitePages(array $config, ContainerConfigurator $container, bool $users): void
+    {
+        /** @var array{token: ?string} $health */
+        $health = $config['health'];
+        /** @var array{budget_ms: int, limit: int} $search */
+        $search = $config['search'];
+        $services = $container->services();
+
+        $services->set('switchyard_kit.suite_products', SuiteProducts::class)
+            ->args([tagged_iterator('switchyard.product'), service('router'), service('switchyard_kit.product_access')]);
+
+        $services->set('switchyard_kit.health_report', HealthReport::class)
+            ->args([tagged_iterator('switchyard.health'), service('switchyard_kit.suite_products'), service('translator')->nullOnInvalid()])
+            ->tag('kernel.reset', ['method' => 'reset']);
+        $services->alias(HealthReport::class, 'switchyard_kit.health_report');
+
+        $services->set('switchyard_kit.overview', Overview::class)
+            ->args([
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.health_report'),
+                tagged_iterator('switchyard.summary'),
+                tagged_iterator('switchyard.activity'),
+                service('logger')->nullOnInvalid(),
+            ]);
+
+        $services->set('switchyard_kit.suite_search', SuiteSearch::class)
+            ->args([tagged_iterator('switchyard.search'), service('switchyard_kit.suite_products'), $search['budget_ms'], $search['limit'], service('logger')->nullOnInvalid()]);
+
+        $services->set(SuitePages::class)
+            ->args([
+                service('twig'),
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.health_report'),
+                service('switchyard_kit.overview'),
+                service('switchyard_kit.suite_search'),
+                $health['token'],
+            ])
+            ->public()
+            ->tag('controller.service_arguments');
+
+        $services->set('switchyard_kit.navigation', KitNavigation::class)
+            ->args([$users, service('security.authorization_checker')->nullOnInvalid()])
+            ->tag('switchyard.navigation');
     }
 
     /**

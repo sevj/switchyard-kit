@@ -8,6 +8,18 @@ All notable changes to this package are documented in this file. The format foll
 
 ### Added
 
+- The suite pages (suite.md 2.8), with the kit's routes:
+  - the overview at `/switchyard`: needs attention (warning and critical checks, worst first), one card
+    per product, the products' activity. With several products, the login lands there;
+  - the suite's health at `/switchyard/health`, by product, worst first, with a "problems only" view;
+  - `/switchyard/health.json` for monitoring tools, behind `switchyard.health.token`, 503 when a check is
+    critical;
+  - the suite search at `/switchyard/search`: an HTML page, and JSON for the Ctrl K dialog. Each product
+    has a time budget (`switchyard.search.budget_ms`) and a limit; suite admins also find users.
+- The interfaces products implement for them, tagged automatically: `HealthCheckProviderInterface`,
+  `ProductSummaryProviderInterface`, `ActivityProviderInterface`, `SearchProviderInterface`.
+- With several products, the suite bar's brand links to the overview and its field searches the suite.
+
 - The suite's users, behind `switchyard.security.enabled` (off by default): a `switchyard_user` table
   through Doctrine DBAL, the `switchyard_users` provider and its password hasher, one login page
   (`/switchyard/login`), the user screens for suite admins (list, create, edit, enable or disable,

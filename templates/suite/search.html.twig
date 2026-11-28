@@ -1,0 +1,35 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'search.title'|trans }}{% endblock %}
+{% block crumbs %}{% if sy_shell.overviewHref %}<a href="{{ sy_shell.overviewHref }}">{{ 'overview.crumb'|trans }}</a> <span class="slash">/</span> {% endif %}<span class="here">{{ 'search.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+<div class="sy-head"><div><h1>{{ 'search.title'|trans }}</h1>{% if answer.query %}<div class="sub">{{ 'search.summary'|trans({'%count%': answer.count, '%query%': answer.query, '%ms%': answer.tookMs}) }}</div>{% endif %}</div></div>
+<form class="sy-filters" method="get" action="{{ path('switchyard_search') }}" role="search">
+<label class="sy-flt query"><span class="sy-sr">{{ 'shell.search.suite'|trans }}</span><input type="search" name="q" value="{{ answer.query }}" placeholder="{{ 'search.placeholder'|trans }}" autofocus></label>
+<button class="sy-btn" type="submit">{{ 'users.search_submit'|trans }}</button>
+</form>
+<section class="sy-panel">
+{% if answer.query|length < 2 %}
+<div class="sy-empty">{{ 'search.too_short'|trans }}</div>
+{% elseif answer.count == 0 %}
+<div class="sy-empty">{{ 'search.none'|trans({'%query%': answer.query}) }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 40px minmax(0, 1fr)">
+{% for product, types in answer.groups %}
+{% for type, results in types %}
+<div class="sy-group" role="row">{{ product }} · {{ type|lower }}<span class="n">{{ results|length }}</span></div>
+{% for result in results %}
+<a class="sy-tr{% if result.tone and result.tone.value == 'bad' %} bad{% endif %}" role="row" href="{{ result.url }}"><span role="cell"><span class="sy-dot {{ result.tone ? result.tone.value : 'neutral' }}"></span></span><span role="cell" class="cell-stack"><span class="strong">{{ result.label }}</span>{% if result.secondary %}<small>{{ result.secondary }}</small>{% endif %}</span></a>
+{% endfor %}
+{% endfor %}
+{% endfor %}
+</div>
+</div>
+{% endif %}
+{% if answer.late is not empty or answer.failed is not empty %}
+<div class="sy-foot">{% for product in answer.late %}<span class="sy-mu">{{ 'search.late'|trans({'%product%': product}) }}</span>{% endfor %}{% for product in answer.failed %}<span class="sy-mu">{{ 'search.failed'|trans({'%product%': product}) }}</span>{% endfor %}</div>
+{% endif %}
+</section>
+{% endblock %}

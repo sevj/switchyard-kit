@@ -88,15 +88,25 @@ final readonly class ShellBuilder
             $user,
             null === $user ? null : $this->url('switchyard_account'),
             null === $user ? null : $this->url('switchyard_logout'),
+            \count($products) > 1 ? $this->url('switchyard_home') : null,
+            \count($products) > 1 ? $this->url('switchyard_search') : null,
         );
     }
 
     /**
-     * Where to go when nothing else is asked: the first product the user can open.
+     * Where to go when nothing else is asked: the overview with several products, else the first product
+     * the user can open.
      */
     public function homeUrl(): string
     {
-        foreach ($this->productViews($this->indexProducts(), null) as $view) {
+        $products = $this->indexProducts();
+
+        // With several products, the suite's overview is where a user lands (suite.md 2.8).
+        if (\count($products) > 1 && null !== $overview = $this->url('switchyard_home')) {
+            return $overview;
+        }
+
+        foreach ($this->productViews($products, null) as $view) {
             return $view->href;
         }
 

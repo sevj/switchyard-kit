@@ -1,8 +1,5 @@
 shell:
   environment: Environnement du kernel
-  search:
-    label: Rechercher
-    placeholder: Rechercher dans cette page
   theme:
     label: Thème
     auto: auto
@@ -11,10 +8,16 @@ shell:
   launcher:
     label: Produits
     installed: Produits installés
+  search:
+    label: Rechercher
+    placeholder: Rechercher dans cette page
+    suite: Rechercher dans la suite
   user:
     label: Compte
     logout: Se déconnecter
   nav:
+    overview: Vue d'ensemble
+    health: Santé
     users: Utilisateurs
     account: Mon compte
   products: Produits
@@ -112,3 +115,51 @@ account:
   flash:
     profile: Profil enregistré.
     password: Mot de passe changé.
+overview:
+  title: Vue d'ensemble
+  crumb: vue d'ensemble
+  products: '{1} 1 produit|]1,Inf[ %count% produits'
+  attention: À traiter
+  attention_count: '{1} 1 point · le plus grave d''abord|]1,Inf[ %count% points · les plus graves d''abord'
+  attention_none: rien
+  all_checks: tous les contrôles
+  all_clear: Tous les contrôles sont bons.
+  open: ouvrir %product%
+  no_summary: Ce produit ne fournit pas de résumé.
+  summary_failed: Le résumé de ce produit a échoué ; voir les logs.
+  activity: Activité
+  activity_scope: tous les produits
+  activity_none: Pas encore d'activité.
+health:
+  title: Santé de la suite
+  crumb: santé
+  status:
+    ok: ok
+    info: info
+    warning: alerte
+    critical: critique
+  count:
+    ok: '%count% ok'
+    info: '%count% info'
+    warning: '{1} 1 alerte|]1,Inf[ %count% alertes'
+    critical: '{1} 1 critique|]1,Inf[ %count% critiques'
+  problems: '{1} 1 problème|]1,Inf[ %count% problèmes'
+  all_ok: Tout va bien
+  summary: '%checks% contrôles · %products% produits'
+  show: Afficher
+  show_all: tout
+  show_problems: problèmes
+  see: voir
+  none: Aucun produit ne remonte encore sa santé.
+  monitoring: 'Pour la supervision :'
+  monitoring_text: répond 200 tant que rien n'est critique, 503 sinon, avec tous les contrôles ; envoyez le jeton.
+  provider_failed: Le contrôle de santé a échoué
+search:
+  title: Recherche
+  crumb: recherche
+  placeholder: Workflow, exécution, endpoint, consommateur, utilisateur…
+  summary: '{0} Aucun résultat pour « %query% »|{1} 1 résultat pour « %query% » · %ms% ms|]1,Inf[ %count% résultats pour « %query% » · %ms% ms'
+  too_short: Tapez au moins 2 caractères.
+  none: Rien ne correspond à « %query% ».
+  late: '%product% : trop lent, ignoré'
+  failed: '%product% : la recherche a échoué'
