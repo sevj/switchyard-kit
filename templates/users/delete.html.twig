@@ -1,0 +1,18 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'user.delete'|trans }} · {{ user.email }}{% endblock %}
+{% block crumbs %}<a href="{{ path('switchyard_users') }}">{{ 'users.crumb'|trans }}</a> <span class="slash">/</span> <a href="{{ path('switchyard_user', {id: user.id}) }}">{{ user.email }}</a> <span class="slash">/</span> <span class="here">{{ 'user.delete'|trans }}</span>{% endblock %}
+{% block body %}
+<div style="display: flex; justify-content: center; padding: 24px 0">
+<form class="sy-dialog" role="dialog" aria-labelledby="delete-title" method="post" action="{{ path('switchyard_user_delete', {id: user.id}) }}">
+<input type="hidden" name="_token" value="{{ sy_token('user.delete', user.id ~ '') }}">
+<header>{{ sy_icon('alert') }}<div><h3 id="delete-title">{{ 'user.delete_title'|trans({'%email%': user.email}) }}</h3><p>{{ 'user.delete_text'|trans }}</p></div></header>
+<div class="body">
+{% if error %}<div class="sy-notice bad" role="alert"><span class="sy-dot bad"></span><div>{{ error|trans }}</div></div>{% endif %}
+<div class="sy-field"><label for="delete-confirm">{{ 'user.delete_confirm'|trans }}</label><input id="delete-confirm" name="confirm" placeholder="{{ user.email }}" autocomplete="off" required></div>
+</div>
+<footer><a class="sy-btn" href="{{ path('switchyard_user', {id: user.id}) }}">{{ 'user.delete_keep'|trans }}</a><button class="sy-btn dng solid" type="submit">{{ 'user.delete_submit'|trans }}</button></footer>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% trans_default_domain 'switchyard' %}
+<!doctype html>
+<html lang="{{ app.request.locale|default('en') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ 'login.title'|trans }} · {{ brand.name }}</title>
+{% include '@SwitchyardUi/_head.html.twig' %}
+</head>
+<body>
+<main style="min-height: 100vh; display: grid; place-items: center; padding: 24px">
+<form class="sy-login" method="post" action="{{ action }}">
+<div class="top">{% if brand.mark starts with '<' %}{{ brand.mark|raw }}{% else %}{{ include(brand.mark) }}{% endif %}<span>{{ brand.id }}</span></div>
+<div class="sy-form" style="padding-top: 8px">
+{% if error %}<div class="sy-notice bad" role="alert"><span class="sy-dot bad"></span><div>{{ error.messageKey|trans(error.messageData, 'security') }}</div></div>{% endif %}
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+<div class="sy-field"><label for="login-email">{{ 'login.email'|trans }}</label><input id="login-email" type="email" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus></div>
+<div class="sy-field"><label for="login-password">{{ 'login.password'|trans }}</label><input id="login-password" type="password" name="_password" autocomplete="current-password" required></div>
+<button class="sy-btn pri" type="submit" style="justify-content: center; height: 36px">{{ 'login.submit'|trans }}</button>
+</div>
+</form>
+</main>
+</body>
+</html>

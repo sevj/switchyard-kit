@@ -23,6 +23,8 @@ final readonly class Shell
         public string $environment,
         public string $symfonyVersion,
         public ?string $user = null,
+        public ?string $accountHref = null,
+        public ?string $logoutHref = null,
     ) {
     }
 

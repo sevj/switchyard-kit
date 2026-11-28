@@ -9,7 +9,7 @@
     ],
     "require": {
         "php": "^8.4",
-        "sevj/switchyard-ui": "^0.1",
+        "sevj/switchyard-ui": "^0.1.4",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
@@ -21,12 +21,16 @@
         "twig/twig": "^3.12"
     },
     "suggest": {
-        "symfony/security-bundle": "To show the logged-in user in the suite bar and list only the products they can open"
+        "doctrine/dbal": "For the suite's user management (switchyard.security.enabled)",
+        "symfony/security-bundle": "To show the logged-in user in the suite bar, list only the products they can open, and for the suite's user management"
     },
     "require-dev": {
+        "doctrine/dbal": "^4.0",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.4",
+        "symfony/browser-kit": "^7.4 || ^8.0",
+        "symfony/security-bundle": "^7.4 || ^8.0",
         "symfony/security-core": "^7.4 || ^8.0",
         "symfony/security-http": "^7.4 || ^8.0",
         "symfony/yaml": "^7.4 || ^8.0"

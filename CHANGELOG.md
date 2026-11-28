@@ -10,6 +10,16 @@ All notable changes to this package are documented in this file. The format foll
 
 ### Added
 
+- The suite's users, behind `switchyard.security.enabled` (off by default): a `switchyard_user` table
+  through Doctrine DBAL, the `switchyard_users` provider and its password hasher, one login page
+  (`/switchyard/login`), the user screens for suite admins (list, create, edit, enable or disable,
+  delete with the email typed in), and My account for every user (name, password, language). Each user
+  has no access, viewer or operator per product, or is a suite admin; the roles follow
+  (`ROLE_<PRODUCT>_VIEWER`, `ROLE_<PRODUCT>_OPERATOR`, `ROLE_SWITCHYARD_ADMIN`). The commands
+  `switchyard:user:setup` and `switchyard:user:create`. Routes are imported with `type: switchyard`.
+- The user menu of the suite bar, or the menu foot of a product alone, links My account and Log out.
+- The user's language from My account applies to every product's pages, through switchyard-ui's
+  `LocalePreferenceInterface` (switchyard-ui 0.1.4 or later is required).
 - `Switchyard\Kit\Product\ProductInterface`: a product declares its id, name, version, home route,
   mark and launcher summary; services implementing it are tagged `switchyard.product`.
 - `Switchyard\Kit\Navigation\NavigationProviderInterface` with `NavSection`, `NavItem` and `Tone`: a

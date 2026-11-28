@@ -13,3 +13,102 @@ shell:
     installed: Produits installés
   user:
     label: Compte
+    logout: Se déconnecter
+  nav:
+    users: Utilisateurs
+    account: Mon compte
+  products: Produits
+login:
+  title: Connexion
+  email: E-mail
+  password: Mot de passe
+  submit: Se connecter
+access:
+  none: aucun accès
+  viewer: lecture
+  operator: opérateur
+  viewer_hint: tous les écrans, en lecture seule
+  operator_hint: tous les écrans, plus les actions d'exploitation
+users:
+  title: Utilisateurs
+  crumb: utilisateurs
+  count: '{1} 1 utilisateur|]1,Inf[ %count% utilisateurs'
+  add: Ajouter un utilisateur
+  filter: Filtrer les utilisateurs
+  search: E-mail ou nom
+  search_submit: Rechercher
+  search_reset: Effacer
+  user: Utilisateur
+  access: Accès
+  last_login: Dernière connexion
+  status: Statut
+  active: actif
+  disabled: désactivé
+  never: jamais connecté
+  you: vous
+  suite_admin: Admin de la suite
+  every_product: tous les produits
+  empty: Aucun utilisateur pour l'instant.
+  empty_search: Aucun utilisateur ne correspond à « %query% ».
+  shown: '%shown% sur %count%'
+  pages: Pages
+user:
+  new: Nouvel utilisateur
+  created: créé le %date%
+  last_login: dernière connexion %date%
+  account: Compte
+  email: E-mail
+  email_locked: L'e-mail sert d'identifiant et ne peut pas changer.
+  display_name: Nom affiché
+  password: Mot de passe
+  new_password: Nouveau mot de passe
+  password_keep: laisser vide pour garder l'actuel
+  password_hint: 8 caractères au moins.
+  enabled: Actif
+  enabled_hint: Un utilisateur désactivé ne peut plus se connecter ; ses accès sont conservés.
+  access: Accès
+  suite_admin_hint: 'Toute la suite : chaque produit, présent et futur, plus les utilisateurs et les réglages. Remplace les niveaux ci-dessous.'
+  access_hint: Lecture voit tous les écrans du produit ; opérateur lance aussi ses actions (relancer, annuler, révoquer une clé…).
+  cancel: Annuler
+  save: Enregistrer
+  create: Créer l'utilisateur
+  disable: Désactiver
+  enable: Réactiver
+  disable_confirm: Désactiver %email% ? Il ne pourra plus se connecter.
+  enable_confirm: Réactiver %email% ?
+  delete: Supprimer
+  delete_title: Supprimer %email% ?
+  delete_text: Le compte et ses accès sont supprimés. Ce que cet utilisateur a fait garde son e-mail.
+  delete_confirm: Tapez l'e-mail pour confirmer
+  delete_keep: Garder l'utilisateur
+  delete_submit: Supprimer l'utilisateur
+  flash:
+    created: Utilisateur créé.
+    updated: Utilisateur enregistré.
+    enabled: Utilisateur réactivé.
+    disabled: Utilisateur désactivé.
+    deleted: Utilisateur supprimé.
+  error:
+    email: Saisissez un e-mail valide.
+    email_taken: Un utilisateur a déjà cet e-mail.
+    password: Le mot de passe doit faire 8 caractères au moins.
+    current_password: Le mot de passe actuel n'est pas le bon.
+    last_admin: La suite a besoin d'au moins un admin de la suite actif.
+    self: Vous ne pouvez pas désactiver ni supprimer votre propre compte.
+    confirm: Tapez exactement l'e-mail de l'utilisateur pour le supprimer.
+    locale: Choisissez l'anglais, le français ou la langue du navigateur.
+account:
+  title: Mon compte
+  crumb: mon compte
+  profile: Profil
+  language: Langue
+  language_browser: celle du navigateur
+  language_hint: S'applique aux pages de tous les produits.
+  theme_hint: Gardé dans ce navigateur.
+  password: Mot de passe
+  current_password: Mot de passe actuel
+  change_password: Changer le mot de passe
+  access: Mes accès
+  flash:
+    profile: Profil enregistré.
+    password: Mot de passe changé.

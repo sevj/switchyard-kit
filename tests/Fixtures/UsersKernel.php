@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Switchyard\Kit\Tests\Fixtures;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Switchyard\Kit\SwitchyardKitBundle;
+use Switchyard\Ui\Asset\AssetRoutes;
+use Switchyard\Ui\SwitchyardUiBundle;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Bundle\SecurityBundle\SecurityBundle;
+use Symfony\Bundle\TwigBundle\TwigBundle;
+use Symfony\Component\Config\Loader\LoaderInterface;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\Component\Routing\RouteCollection;
+
+/**
+ * A host with the suite's user management on, SQLite, two products and the firewall a host would write.
+ */
+final class UsersKernel extends Kernel
+{
+    use MicroKernelTrait {
+        loadRoutes as private loadKernelRoutes;
+    }
+
+    public function __construct(private readonly int $productCount = 2)
+    {
+        parent::__construct('users'.$productCount, true);
+    }
+
+    public function registerBundles(): iterable
+    {
+        yield new FrameworkBundle();
+        yield new SecurityBundle();
+        yield new TwigBundle();
+        yield new SwitchyardUiBundle();
+        yield new SwitchyardKitBundle();
+    }
+
+    public function getProjectDir(): string
+    {
+        return __DIR__;
+    }
+
+    public function getCacheDir(): string
+    {
+        return sys_get_temp_dir().'/switchyard-kit-tests/'.$this->environment.'/cache';
+    }
+
+    public function getLogDir(): string
+    {
+        return sys_get_temp_dir().'/switchyard-kit-tests/'.$this->environment.'/log';
+    }
+
+    public static function database(): string
+    {
+        return sys_get_temp_dir().'/switchyard-kit-tests/users.sqlite';
+    }
+
+    public static function connection(): Connection
+    {
+        return DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => self::database()]);
+    }
+
+    protected function configureContainer(ContainerConfigurator $container): void
+    {
+        $container->extension('framework', [
+            'secret' => 'test',
+            'test' => true,
+            'http_method_override' => false,
+            'handle_all_throwables' => true,
+            'php_errors' => ['log' => true],
+            'router' => ['utf8' => true],
+            'default_locale' => 'en',
+            'translator' => ['default_path' => __DIR__.'/translations', 'fallbacks' => ['en']],
+            'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
+            'csrf_protection' => true,
+        ]);
+
+        $container->extension('twig', ['paths' => [__DIR__.'/templates' => 'Fixtures']]);
+
+        $container->extension('switchyard', [
+            'security' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
+        ]);
+
+        $container->extension('security', [
+            'password_hashers' => ['Switchyard\Kit\User\User' => ['algorithm' => 'auto', 'cost' => 4, 'time_cost' => 3, 'memory_cost' => 10]],
+            'firewalls' => [
+                'main' => [
+                    'pattern' => '^/',
+                    'lazy' => true,
+                    'provider' => 'switchyard_users',
+                    'form_login' => ['login_path' => 'switchyard_login', 'check_path' => 'switchyard_login', 'enable_csrf' => true],
+                    'logout' => ['path' => 'switchyard_logout'],
+                ],
+            ],
+            'access_control' => [
+                ['path' => '^/switchyard/login', 'roles' => 'PUBLIC_ACCESS'],
+                ['path' => '^/sy/assets', 'roles' => 'PUBLIC_ACCESS'],
+                ['path' => '^/switchyard/users', 'roles' => 'ROLE_SWITCHYARD_ADMIN'],
+                ['path' => '^/beta', 'roles' => 'ROLE_BETA_VIEWER'],
+                ['path' => '^/', 'roles' => 'ROLE_USER'],
+            ],
+        ]);
+
+        $services = $container->services()->defaults()->autowire()->autoconfigure();
+        $services->set('switchyard_test.connection', Connection::class)->factory([self::class, 'connection'])->public();
+        $services->set(PageController::class)->public();
+        $services->set(AlphaProduct::class);
+        $services->set(AlphaNavigation::class);
+
+        if ($this->productCount > 1) {
+            $services->set(BetaProduct::class);
+        }
+    }
+
+    protected function configureRoutes(RoutingConfigurator $routes): void
+    {
+        $routes->import('.', 'switchyard');
+        $routes->add('alpha_home', '/alpha')->controller(PageController::class);
+        $routes->add('alpha_items', '/alpha/items')->controller(PageController::class);
+        $routes->add('alpha_item', '/alpha/items/{id}')->controller(PageController::class);
+        $routes->add('beta_home', '/beta')->controller(PageController::class);
+    }
+
+    public function loadRoutes(LoaderInterface $loader): RouteCollection
+    {
+        $routes = $this->loadKernelRoutes($loader);
+        AssetRoutes::add($routes, '/sy');
+
+        return $routes;
+    }
+}

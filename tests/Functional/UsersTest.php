@@ -1,0 +1,265 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Switchyard\Kit\Tests\Functional;
+
+use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Tests\Fixtures\UsersKernel;
+use Switchyard\Kit\User\AccessLevel;
+use Switchyard\Kit\User\LoginListener;
+use Switchyard\Kit\User\User;
+use Switchyard\Kit\User\UserManager;
+use Switchyard\Kit\User\UserProvider;
+use Switchyard\Kit\User\UserStore;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Console\Tester\CommandTester;
+
+final class UsersTest extends TestCase
+{
+    private UsersKernel $kernel;
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        @mkdir(\dirname(UsersKernel::database()), 0777, true);
+        @unlink(UsersKernel::database());
+        $this->kernel = new UsersKernel();
+        $this->client = new KernelBrowser($this->kernel);
+        $this->client->disableReboot();
+        $this->store()->setup();
+        $this->manager()->create('admin@example.com', 'admin-password', 'Admin', suiteAdmin: true);
+        $this->manager()->create('viewer@example.com', 'viewer-password', 'Viewer', access: ['alpha' => AccessLevel::Viewer]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->kernel->shutdown();
+    }
+
+    public function testTheLoginPageLogsAUserIn(): void
+    {
+        $this->client->request('GET', '/switchyard/login');
+        self::assertSame(200, $this->httpStatus());
+        self::assertStringContainsString('class="sy-login"', $this->content());
+        self::assertStringContainsString('<span>switchyard</span>', $this->content());
+
+        $this->client->request('POST', '/switchyard/login', ['_username' => 'viewer@example.com', '_password' => 'viewer-password', '_csrf_token' => $this->field('_csrf_token')]);
+        self::assertSame(302, $this->httpStatus());
+
+        $this->client->request('GET', '/alpha/items');
+        self::assertSame(200, $this->httpStatus());
+        self::assertStringContainsString('href="/switchyard/account"', $this->content());
+        self::assertStringContainsString('href="/switchyard/logout"', $this->content());
+        self::assertNotNull($this->store()->findByEmail('viewer@example.com')?->lastLoginAt);
+    }
+
+    public function testAWrongPasswordOrADisabledUserCantLogIn(): void
+    {
+        $viewer = $this->user('viewer@example.com');
+        $this->manager()->update($viewer, $viewer->displayName, false, $viewer->access, false);
+
+        foreach ([['admin@example.com', 'wrong-password'], ['viewer@example.com', 'viewer-password']] as [$email, $password]) {
+            $this->client->request('GET', '/switchyard/login');
+            $this->client->request('POST', '/switchyard/login', ['_username' => $email, '_password' => $password, '_csrf_token' => $this->field('_csrf_token')]);
+            $this->client->followRedirect();
+            self::assertStringContainsString('sy-notice bad', $this->content(), $email);
+        }
+    }
+
+    public function testRolesFollowTheAccessLevels(): void
+    {
+        $provider = $this->container()->get('switchyard_kit.user_provider');
+        self::assertInstanceOf(UserProvider::class, $provider);
+
+        self::assertSame(['ROLE_USER', 'ROLE_ALPHA_VIEWER'], $provider->loadUserByIdentifier('viewer@example.com')->getRoles());
+        self::assertSame(
+            ['ROLE_USER', 'ROLE_SWITCHYARD_ADMIN', 'ROLE_ALPHA_VIEWER', 'ROLE_ALPHA_OPERATOR', 'ROLE_BETA_VIEWER', 'ROLE_BETA_OPERATOR'],
+            $provider->loadUserByIdentifier('admin@example.com')->getRoles(),
+        );
+    }
+
+    public function testASuiteAdminListsTheUsersWithAColumnPerProduct(): void
+    {
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard/users');
+
+        self::assertSame(200, $this->httpStatus());
+        self::assertStringContainsString('viewer@example.com', $this->content());
+        self::assertStringContainsString('role="columnheader">alpha<', $this->content());
+        self::assertStringContainsString('role="columnheader">beta<', $this->content());
+        // With two products, the users page is the suite's own app, with its own menu.
+        self::assertStringContainsString('<span>switchyard</span>', $this->content());
+        self::assertStringContainsString('href="/switchyard/users" aria-current="page"', $this->content());
+    }
+
+    public function testOthersCantOpenTheUsers(): void
+    {
+        $this->login('viewer@example.com');
+        $this->client->request('GET', '/switchyard/users');
+
+        self::assertSame(403, $this->httpStatus());
+    }
+
+    public function testASuiteAdminCreatesAUser(): void
+    {
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard/users/new');
+        $this->client->request('POST', '/switchyard/users/new', [
+            '_token' => $this->field('_token'),
+            'email' => 'Ops@Example.com',
+            'display_name' => 'Ops',
+            'password' => 'ops-password',
+            'enabled' => '1',
+            'access' => ['alpha' => 'operator', 'beta' => 'viewer', 'gamma' => 'operator'],
+        ]);
+
+        self::assertSame(302, $this->httpStatus());
+        $ops = $this->user('ops@example.com');
+        self::assertSame(['alpha' => AccessLevel::Operator, 'beta' => AccessLevel::Viewer], $ops->access);
+        self::assertFalse($ops->suiteAdmin);
+    }
+
+    public function testAFormWithoutItsTokenIsRefused(): void
+    {
+        $this->login('admin@example.com');
+        $this->client->request('POST', '/switchyard/users/new', ['_token' => 'forged', 'email' => 'x@example.com', 'password' => 'whatever-pw']);
+
+        self::assertSame(403, $this->httpStatus());
+        self::assertNull($this->store()->findByEmail('x@example.com'));
+    }
+
+    public function testTheLastSuiteAdminStays(): void
+    {
+        $admin = $this->user('admin@example.com');
+        $this->login($admin->email);
+        $this->client->request('GET', '/switchyard/users/'.$admin->id);
+        $this->client->request('POST', '/switchyard/users/'.$admin->id, ['_token' => $this->field('_token', 1), 'display_name' => 'Admin', 'enabled' => '1']);
+
+        self::assertSame(200, $this->httpStatus());
+        self::assertStringContainsString('The suite needs at least one active suite admin.', $this->content());
+        self::assertTrue($this->user('admin@example.com')->suiteAdmin);
+    }
+
+    public function testDeletingAUserNeedsTheirEmail(): void
+    {
+        $viewer = $this->user('viewer@example.com');
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard/users/'.$viewer->id.'/delete');
+        $token = $this->field('_token');
+
+        $this->client->request('POST', '/switchyard/users/'.$viewer->id.'/delete', ['_token' => $token, 'confirm' => 'someone@example.com']);
+        self::assertStringContainsString('Type the user', $this->content());
+        self::assertNotNull($this->store()->findByEmail('viewer@example.com'));
+
+        $this->client->request('POST', '/switchyard/users/'.$viewer->id.'/delete', ['_token' => $token, 'confirm' => 'viewer@example.com']);
+        self::assertSame(302, $this->httpStatus());
+        self::assertNull($this->store()->findByEmail('viewer@example.com'));
+    }
+
+    public function testAUserChangesTheirLanguageAndPassword(): void
+    {
+        $this->login('viewer@example.com');
+        $this->client->request('GET', '/switchyard/account');
+        self::assertSame(200, $this->httpStatus());
+        self::assertStringContainsString('every screen, read only', $this->content());
+
+        $this->client->request('POST', '/switchyard/account', ['_form' => 'profile', '_token' => $this->field('_token'), 'display_name' => 'Vi', 'locale' => 'fr']);
+        self::assertSame(302, $this->httpStatus());
+        self::assertSame('fr', $this->user('viewer@example.com')->locale);
+        self::assertSame('fr', $this->client->getRequest()->getSession()->get(LoginListener::SESSION_LOCALE));
+
+        // switchyard-ui applies the user's language to the next pages.
+        $this->client->request('GET', '/switchyard/account');
+        self::assertStringContainsString('<h1>Mon compte</h1>', $this->content());
+        $token = $this->field('_token', 1);
+        $this->client->request('POST', '/switchyard/account', ['_form' => 'password', '_token' => $token, 'current_password' => 'wrong-password', 'new_password' => 'new-password']);
+        self::assertStringContainsString('Le mot de passe actuel n&#039;est pas le bon.', $this->content());
+
+        $this->client->request('POST', '/switchyard/account', ['_form' => 'password', '_token' => $token, 'current_password' => 'viewer-password', 'new_password' => 'new-password']);
+        self::assertSame(302, $this->httpStatus());
+        $hasher = $this->container()->get('security.password_hasher_factory');
+        self::assertInstanceOf(\Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface::class, $hasher);
+        self::assertTrue($hasher->getPasswordHasher(User::class)->verify($this->user('viewer@example.com')->password, 'new-password'));
+    }
+
+    public function testTheCommandsSetUpTheTableAndCreateUsers(): void
+    {
+        $application = new Application($this->kernel);
+
+        $setup = new CommandTester($application->find('switchyard:user:setup'));
+        $setup->execute(['--dump-sql' => true]);
+        self::assertStringContainsString('CREATE TABLE switchyard_user', $setup->getDisplay());
+
+        $create = new CommandTester($application->find('switchyard:user:create'));
+        $create->execute(['email' => 'cli@example.com', '--password' => 'cli-password', '--access' => ['alpha=operator']]);
+        self::assertSame(0, $create->getStatusCode(), $create->getDisplay());
+        self::assertSame(['alpha' => AccessLevel::Operator], $this->user('cli@example.com')->access);
+
+        $create->execute(['email' => 'short@example.com', '--password' => 'short']);
+        self::assertSame(1, $create->getStatusCode());
+        self::assertStringContainsString('8 characters at least', $create->getDisplay());
+    }
+
+    private function store(): UserStore
+    {
+        $store = $this->container()->get('switchyard_kit.user_store');
+        self::assertInstanceOf(UserStore::class, $store);
+
+        return $store;
+    }
+
+    private function manager(): UserManager
+    {
+        $manager = $this->container()->get('switchyard_kit.user_manager');
+        self::assertInstanceOf(UserManager::class, $manager);
+
+        return $manager;
+    }
+
+    private function container(): \Symfony\Component\DependencyInjection\ContainerInterface
+    {
+        $this->kernel->boot();
+        $container = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(\Symfony\Component\DependencyInjection\ContainerInterface::class, $container);
+
+        return $container;
+    }
+
+    /**
+     * Logs in as the provider loads users, so the session's roles match the refreshed user's.
+     */
+    private function login(string $email): void
+    {
+        $provider = $this->container()->get('switchyard_kit.user_provider');
+        self::assertInstanceOf(UserProvider::class, $provider);
+        $this->client->loginUser($provider->loadUserByIdentifier($email), 'main');
+    }
+
+    private function user(string $email): User
+    {
+        $user = $this->store()->findByEmail($email);
+        self::assertNotNull($user);
+
+        return $user;
+    }
+
+    private function httpStatus(): int
+    {
+        return $this->client->getResponse()->getStatusCode();
+    }
+
+    private function content(): string
+    {
+        return (string) $this->client->getResponse()->getContent();
+    }
+
+    private function field(string $name, int $index = 0): string
+    {
+        preg_match_all('/name="'.preg_quote($name, '/').'" value="([^"]+)"/', $this->content(), $matches);
+        self::assertArrayHasKey($index, $matches[1], 'No '.$name.' field.');
+
+        return $matches[1][$index];
+    }
+}
