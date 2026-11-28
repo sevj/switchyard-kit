@@ -170,5 +170,5 @@ search_dialog:
   error: The search did not answer. Try again, or open the search page.
   late: '%product%: too slow, skipped'
   failed: '%product%: search failed'
-  summary: '%count% results · %products% products answered in %ms% ms'
+  summary: 'results: %count% · products that answered: %products% · %ms% ms'
   hint: ↑ ↓ move · ↵ open · esc close

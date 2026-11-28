@@ -170,5 +170,5 @@ search_dialog:
   error: La recherche n'a pas répondu. Réessayez, ou ouvrez la page de recherche.
   late: '%product% : trop lent, ignoré'
   failed: '%product% : la recherche a échoué'
-  summary: '%count% résultats · %products% produits ont répondu en %ms% ms'
+  summary: 'résultats : %count% · produits ayant répondu : %products% · %ms% ms'
   hint: ↑ ↓ naviguer · ↵ ouvrir · échap fermer
