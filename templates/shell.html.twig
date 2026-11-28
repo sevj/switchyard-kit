@@ -7,6 +7,7 @@
 {%- set sy_shell = sy_shell(shell_product|default(null)) -%}
 {%- set sy_with_user_menu = sy_shell.suite and sy_shell.user is not null -%}
 {% set sy_theme_switch %}<div class="sy-theme" role="group" aria-label="{{ 'shell.theme.label'|trans }}"><button type="button" data-theme-choice="auto" aria-pressed="true">{{ 'shell.theme.auto'|trans }}</button><button type="button" data-theme-choice="light" aria-pressed="false">{{ 'shell.theme.light'|trans }}</button><button type="button" data-theme-choice="dark" aria-pressed="false">{{ 'shell.theme.dark'|trans }}</button></div>{% endset -%}
+{% set sy_palette_switch %}<div class="sy-swatches" role="group" aria-label="{{ 'shell.palette.label'|trans }}">{% for palette in ['amber', 'cobalt', 'raspberry', 'contrast'] %}<button type="button" data-palette-choice="{{ palette }}" aria-pressed="{{ palette == 'amber' ? 'true' : 'false' }}" title="{{ ('shell.palette.' ~ palette)|trans }}"><span class="swatch {{ palette }}" aria-hidden="true"></span>{{ ('shell.palette.' ~ palette)|trans }}</button>{% endfor %}</div>{% endset -%}
 <!doctype html>
 <html lang="{{ app.request.locale|default('en') }}">
 <head>
@@ -49,6 +50,7 @@
 <div class="sep"></div>
 {% endif %}
 {{ sy_theme_switch }}
+{{ sy_palette_switch }}
 {% if sy_shell.logoutHref %}<a href="{{ sy_shell.logoutHref }}" role="menuitem">{{ sy_icon('logout') }}{{ 'shell.user.logout'|trans }}</a>
 {% endif %}
 </div>
@@ -81,6 +83,7 @@
 {% if sy_shell.user and (sy_shell.accountHref or sy_shell.logoutHref) %}<div class="state"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{% if sy_shell.accountHref %}<a href="{{ sy_shell.accountHref }}">{{ sy_shell.user }}</a>{% else %}{{ sy_shell.user }}{% endif %}{% if sy_shell.logoutHref %} · <a href="{{ sy_shell.logoutHref }}">{{ 'shell.user.logout'|trans }}</a>{% endif %}</div>
 {% endif %}
 {{ sy_theme_switch }}
+{{ sy_palette_switch }}
 {% endif %}
 <div>{{ sy_shell.product.id }} {{ sy_shell.product.version }} · symfony {{ sy_shell.symfonyVersion }}</div>
 </div>
