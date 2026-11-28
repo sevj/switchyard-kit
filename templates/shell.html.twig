@@ -62,7 +62,7 @@
 {% if section.label %}<div class="sy-side-label">{{ section.domain ? section.label|trans({}, section.domain) : section.label }}</div>
 {% endif %}
 {% for item in section.items %}
-<a class="sy-nav{% if item.active %} on{% endif %}" href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{% if item.iconIsMarkup %}{{ item.icon|raw }}{% elseif item.icon %}{{ sy_icon(item.icon) }}{% endif %}{{ item.domain ? item.label|trans({}, item.domain) : item.label }}{% if item.counter is not null %}<span class="count{% if item.counterTone %} {{ item.counterTone }}{% endif %}">{{ item.counter }}</span>{% endif %}</a>
+<a class="sy-nav{% if item.active %} on{% endif %}" href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{% if item.iconIsMarkup %}{{ item.icon|raw }}{% elseif item.icon ends with '.twig' %}<span class="sy-nav-mark" style="display: inline-flex; width: 22px; height: 22px; overflow: hidden">{{ include(item.icon) }}</span>{% elseif item.icon %}{{ sy_icon(item.icon) }}{% endif %}{{ item.domain ? item.label|trans({}, item.domain) : item.label }}{% if item.counter is not null %}<span class="count{% if item.counterTone %} {{ item.counterTone }}{% endif %}">{{ item.counter }}</span>{% endif %}</a>
 {% endfor %}
 {% endfor %}
 

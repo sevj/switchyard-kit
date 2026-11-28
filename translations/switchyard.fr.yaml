@@ -47,6 +47,7 @@ users:
   never: jamais connecté
   you: vous
   suite_admin: Admin de la suite
+  every_product: tous les produits
   empty: Aucun utilisateur pour l'instant.
   empty_search: Aucun utilisateur ne correspond à « %query% ».
   shown: '%shown% sur %count%'

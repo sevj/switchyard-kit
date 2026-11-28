@@ -16,6 +16,7 @@ use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\User\LoginListener;
+use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
 use Switchyard\Kit\User\UserManager;
 use Switchyard\Kit\User\UserProvider;
@@ -65,7 +66,16 @@ final class SwitchyardKitBundle extends AbstractBundle
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        if (!self::usersEnabled($builder) || !$builder->hasExtension('security')) {
+        if (!self::usersEnabled($builder)) {
+            return;
+        }
+
+        // The kit's own pages (login, users, My account) get the suite's language like the products'.
+        if ($builder->hasExtension('switchyard_ui')) {
+            $builder->prependExtensionConfig('switchyard_ui', ['route_prefixes' => ['switchyard_']]);
+        }
+
+        if (!$builder->hasExtension('security')) {
             return;
         }
 
@@ -136,6 +146,9 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.login_listener', LoginListener::class)
             ->args([service('switchyard_kit.user_store')])
             ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class]);
+
+        $services->set('switchyard_kit.locale_preference', SessionLocalePreference::class)
+            ->tag('switchyard_ui.locale_preference');
 
         $services->set('switchyard_kit.navigation', KitNavigation::class)
             ->args([service('security.authorization_checker')->nullOnInvalid()])

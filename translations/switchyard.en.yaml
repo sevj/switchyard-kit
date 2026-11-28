@@ -47,6 +47,7 @@ users:
   never: never logged in
   you: you
   suite_admin: Suite admin
+  every_product: every product
   empty: No user yet.
   empty_search: No user matches "%query%".
   shown: '%shown% of %count%'

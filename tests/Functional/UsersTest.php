@@ -170,10 +170,12 @@ final class UsersTest extends TestCase
         self::assertSame('fr', $this->user('viewer@example.com')->locale);
         self::assertSame('fr', $this->client->getRequest()->getSession()->get(LoginListener::SESSION_LOCALE));
 
+        // switchyard-ui applies the user's language to the next pages.
         $this->client->request('GET', '/switchyard/account');
+        self::assertStringContainsString('<h1>Mon compte</h1>', $this->content());
         $token = $this->field('_token', 1);
         $this->client->request('POST', '/switchyard/account', ['_form' => 'password', '_token' => $token, 'current_password' => 'wrong-password', 'new_password' => 'new-password']);
-        self::assertStringContainsString('The current password is not right.', $this->content());
+        self::assertStringContainsString('Le mot de passe actuel n&#039;est pas le bon.', $this->content());
 
         $this->client->request('POST', '/switchyard/account', ['_form' => 'password', '_token' => $token, 'current_password' => 'viewer-password', 'new_password' => 'new-password']);
         self::assertSame(302, $this->httpStatus());

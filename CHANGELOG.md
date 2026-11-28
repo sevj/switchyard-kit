@@ -16,6 +16,8 @@ All notable changes to this package are documented in this file. The format foll
   (`ROLE_<PRODUCT>_VIEWER`, `ROLE_<PRODUCT>_OPERATOR`, `ROLE_SWITCHYARD_ADMIN`). The commands
   `switchyard:user:setup` and `switchyard:user:create`. Routes are imported with `type: switchyard`.
 - The user menu of the suite bar, or the menu foot of a product alone, links My account and Log out.
+- The user's language from My account applies to every product's pages, through switchyard-ui's
+  `LocalePreferenceInterface` (switchyard-ui 0.1.4 or later is required).
 - `Switchyard\Kit\Product\ProductInterface`: a product declares its id, name, version, home route,
   mark and launcher summary; services implementing it are tagged `switchyard.product`.
 - `Switchyard\Kit\Navigation\NavigationProviderInterface` with `NavSection`, `NavItem` and `Tone`: a

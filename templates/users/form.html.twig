@@ -18,7 +18,7 @@
 <form method="post" action="{{ user ? path('switchyard_user', {id: user.id}) : path('switchyard_user_new') }}">
 <input type="hidden" name="_token" value="{{ sy_token('user.save', subject) }}">
 <div class="sy-cols">
-<section class="sy-panel sy-col">
+<section class="sy-panel sy-col" style="flex: 1 1 380px">
 <div class="sy-ph"><h2>{{ 'user.account'|trans }}</h2></div>
 <div class="sy-form">
 <div class="sy-field"><label for="u-email">{{ 'user.email'|trans }}</label>{% if user %}<input id="u-email" value="{{ user.email }}" disabled><small>{{ 'user.email_locked'|trans }}</small>{% else %}<input id="u-email" type="email" name="email" value="{{ values.email }}" autocomplete="off" required>{% endif %}</div>
@@ -27,7 +27,7 @@
 <label class="sy-switch" for="u-enabled"><input type="checkbox" id="u-enabled" name="enabled" value="1"{% if values.enabled %} checked{% endif %}><span class="knob"></span><span class="txt"><b>{{ 'user.enabled'|trans }}</b><small>{{ 'user.enabled_hint'|trans }}</small></span></label>
 </div>
 </section>
-<section class="sy-panel sy-col">
+<section class="sy-panel sy-col" style="flex: 1 1 380px">
 <div class="sy-ph"><h2>{{ 'user.access'|trans }}</h2></div>
 <div class="sy-form">
 <label class="sy-switch" for="u-admin"><input type="checkbox" id="u-admin" name="suite_admin" value="1"{% if values.suite_admin %} checked{% endif %}><span class="knob"></span><span class="txt"><b>{{ 'users.suite_admin'|trans }}</b><small>{{ 'user.suite_admin_hint'|trans }}</small></span></label>

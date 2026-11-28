@@ -28,7 +28,7 @@
 <a class="sy-tr" role="row" href="{{ path('switchyard_user', {id: user.id}) }}" data-search-text="{{ user.email }} {{ user.displayName }}">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'users.user'|trans }}</span><span class="strong{{ user.enabled ? '' : ' sy-mu' }}">{{ user.email }}{% if user.id == current_id %} <span class="sy-mu">· {{ 'users.you'|trans }}</span>{% endif %}</span><small>{{ user.displayName ?? '—' }}</small></span>
 {% if user.suiteAdmin %}
-<span role="cell" style="grid-column: span {{ products|length }}"><span class="sy-cell-label">{{ 'users.access'|trans }}</span><span class="sy-badge {{ user.enabled ? 'running' : 'off' }}">{{ 'users.suite_admin'|trans|upper }}</span></span>
+<span role="cell" style="grid-column: span {{ products|length }}"><span class="sy-cell-label">{{ 'users.access'|trans }}</span><span class="sy-badge {{ user.enabled ? 'running' : 'off' }}">{{ 'users.suite_admin'|trans|upper }}</span> <span class="sy-mu">{{ 'users.every_product'|trans }}</span></span>
 {% else %}
 {% for product in products %}
 {% set level = user.access[product.id] ?? null %}

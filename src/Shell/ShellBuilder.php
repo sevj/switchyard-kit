@@ -67,7 +67,7 @@ final readonly class ShellBuilder
 
         if ($kitApp) {
             $currentView = new ShellProduct(self::KIT, 'Switchyard', SwitchyardKitBundle::VERSION, self::KIT_MARK, null, $this->homeUrl(), true);
-            $items = array_map(static fn (ShellProduct $view): ShellItem => new ShellItem($view->id, null, $view->href, $view->markIsMarkup() ? $view->mark : null, false, null, null), $views);
+            $items = array_map(static fn (ShellProduct $view): ShellItem => new ShellItem($view->id, null, $view->href, $view->mark, false, null, null), $views);
 
             if ([] !== $items) {
                 $sections[] = new ShellSection('shell.products', 'switchyard', $items);
