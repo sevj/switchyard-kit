@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit;
 
+use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\UserPages;
+use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Navigation\KitNavigation;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Routing\RouteLoader;
+use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\User\LoginListener;
 use Switchyard\Kit\User\SessionLocalePreference;
@@ -92,6 +96,10 @@ final class SwitchyardKitBundle extends AbstractBundle
     {
         $builder->registerForAutoconfiguration(ProductInterface::class)->addTag('switchyard.product');
         $builder->registerForAutoconfiguration(NavigationProviderInterface::class)->addTag('switchyard.navigation');
+        $builder->registerForAutoconfiguration(HealthCheckProviderInterface::class)->addTag('switchyard.health');
+        $builder->registerForAutoconfiguration(ProductSummaryProviderInterface::class)->addTag('switchyard.summary');
+        $builder->registerForAutoconfiguration(ActivityProviderInterface::class)->addTag('switchyard.activity');
+        $builder->registerForAutoconfiguration(SearchProviderInterface::class)->addTag('switchyard.search');
 
         /** @var array{enabled: bool, connection: string, table: string} $security */
         $security = $config['security'];
