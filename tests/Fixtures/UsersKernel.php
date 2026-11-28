@@ -19,6 +19,8 @@ use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Symfony\Component\Routing\RouteCollection;
 
+require_once __DIR__.'/SuiteProviders.php';
+
 /**
  * A host with the suite's user management on, SQLite, two products and the firewall a host would write.
  */
@@ -86,6 +88,8 @@ final class UsersKernel extends Kernel
 
         $container->extension('switchyard', [
             'security' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
+            'health' => ['token' => 'health-secret'],
+            'search' => ['budget_ms' => 100],
         ]);
 
         $container->extension('security', [
@@ -101,6 +105,7 @@ final class UsersKernel extends Kernel
             ],
             'access_control' => [
                 ['path' => '^/switchyard/login', 'roles' => 'PUBLIC_ACCESS'],
+                ['path' => '^/switchyard/health\.json', 'roles' => 'PUBLIC_ACCESS'],
                 ['path' => '^/sy/assets', 'roles' => 'PUBLIC_ACCESS'],
                 ['path' => '^/switchyard/users', 'roles' => 'ROLE_SWITCHYARD_ADMIN'],
                 ['path' => '^/beta', 'roles' => 'ROLE_BETA_VIEWER'],
@@ -113,9 +118,16 @@ final class UsersKernel extends Kernel
         $services->set(PageController::class)->public();
         $services->set(AlphaProduct::class);
         $services->set(AlphaNavigation::class);
+        $services->set(AlphaHealth::class);
+        $services->set(AlphaSummary::class);
+        $services->set(AlphaActivity::class);
+        $services->set(AlphaSearch::class);
 
         if ($this->productCount > 1) {
             $services->set(BetaProduct::class);
+            $services->set(BetaHealth::class);
+            $services->set(BetaActivity::class);
+            $services->set(SlowSearch::class);
         }
     }
 

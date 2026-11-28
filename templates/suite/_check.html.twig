@@ -1,0 +1,4 @@
+{% trans_default_domain 'switchyard' %}
+{# One check row: `check` (HealthCheck), optional `prefix` (the product, on the overview). #}
+{% set tone = check.status.tone.value %}
+<div class="sy-check-row{% if check.status.severity >= 2 %} {{ tone }}{% endif %}"><span class="sy-dot {{ tone }}"></span><span class="n">{% if prefix is defined and prefix %}{{ sy_product(prefix) }} · {% endif %}{{ check.label }}</span><span>{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</span>{% if check.url %}<a class="t" href="{{ check.url }}">{{ 'health.see'|trans }} →</a>{% else %}<span class="t"></span>{% endif %}</div>

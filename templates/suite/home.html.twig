@@ -1,0 +1,59 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'overview.title'|trans }}{% endblock %}
+{% block crumbs %}<span class="here">{{ 'overview.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+<div class="sy-head">
+<div><h1>{{ 'overview.title'|trans }}</h1><div class="sub">{{ 'overview.products'|trans({'%count%': installed}) }}</div></div>
+</div>
+
+<section class="sy-panel" style="margin-bottom: 24px">
+<div class="sy-ph"><h2>{{ 'overview.attention'|trans }} {% if reporting %}<small>{{ attention is empty ? 'overview.attention_none'|trans : 'overview.attention_count'|trans({'%count%': attention|length}) }}</small>{% endif %}</h2>{% if sy_shell.overviewHref %}<a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_health') }}">{{ 'overview.all_checks'|trans }} →</a>{% endif %}</div>
+{% if not reporting %}
+<div class="sy-empty">{{ 'health.none'|trans }}</div>
+{% elseif attention is empty %}
+<div class="sy-empty"><span class="sy-dot ok"></span> {{ 'overview.all_clear'|trans }}</div>
+{% else %}
+<div class="sy-checks">
+{% for item in attention %}{% include '@SwitchyardKit/suite/_check.html.twig' with {check: item.check, prefix: item.product} only %}{% endfor %}
+</div>
+{% endif %}
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 24px">
+{% for card in cards %}
+<section class="sy-panel" style="margin: 0; display: flex; flex-direction: column">
+<div class="sy-ph"><h2 style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; width: 22px; height: 22px; overflow: hidden">{% if card.markIsMarkup %}{{ card.product.mark|raw }}{% else %}{{ include(card.product.mark) }}{% endif %}</span>{{ card.product.id }} <small>{{ card.product.version }}</small></h2>
+{% if card.status %}{% if card.problems > 0 %}<span class="sy-badge {{ card.status.tone.value }}">{{ ('health.problems')|trans({'%count%': card.problems})|upper }}</span>{% else %}<span class="sy-badge ok">{{ 'health.status.ok'|trans|upper }}</span>{% endif %}{% endif %}</div>
+{% if card.summary and card.summary.figures is not empty %}
+<div class="sy-stats" style="margin: 0; border: 0; border-bottom: 1px solid var(--sy-line); grid-template-columns: repeat({{ card.summary.figures|length }}, minmax(0, 1fr))">
+{% for figure in card.summary.figures %}<div class="sy-stat"><div class="sy-th">{{ figure.label }}</div><div class="v{% if figure.tone %} {{ figure.tone.value }}{% endif %}">{% if figure.url %}<a href="{{ figure.url }}" style="color: inherit">{{ figure.value }}</a>{% else %}{{ figure.value }}{% endif %}</div></div>{% endfor %}
+</div>
+{% endif %}
+{% if card.summary and card.summary.lines is not empty %}
+<div class="sy-feed" style="flex: 1">
+{% for line in card.summary.lines %}<div class="sy-feed-row">{% if line.at %}<time>{{ line.at|date('H:i') }}</time>{% else %}<time></time>{% endif %}<span class="sy-dot {{ line.tone ? line.tone.value : 'neutral' }}"></span><span>{% if line.url %}<a href="{{ line.url }}">{{ line.text }}</a>{% else %}{{ line.text }}{% endif %}</span></div>{% endfor %}
+</div>
+{% elseif not card.summary %}
+<div class="sy-empty" style="flex: 1">{{ card.failed ? 'overview.summary_failed'|trans : (card.product.summary ?? 'overview.no_summary'|trans) }}</div>
+{% endif %}
+<div class="sy-foot" style="margin-top: auto"><span>{{ card.product.name }}</span><a href="{{ card.href }}">{{ 'overview.open'|trans({'%product%': card.product.id}) }} →</a></div>
+</section>
+{% endfor %}
+</div>
+
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'overview.activity'|trans }} <small>{{ 'overview.activity_scope'|trans }}</small></h2></div>
+{% if activity is empty %}
+<div class="sy-empty">{{ 'overview.activity_none'|trans }}</div>
+{% else %}
+<div class="sy-feed">
+{% for item in activity %}
+{% set entry = item.entry %}
+<div class="sy-feed-row"><time datetime="{{ entry.at|date('c') }}" title="{{ entry.at|date('Y-m-d H:i:s') }}">{{ entry.at|date('Y-m-d') == 'now'|date('Y-m-d') ? entry.at|date('H:i:s') : entry.at|date('m-d H:i') }}</time><span class="sy-dot {{ entry.tone ? entry.tone.value : 'neutral' }}"></span><span><b>{{ sy_product(item.product, 14) }}</b> · {% if entry.url %}<a href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif %}{% if entry.actor %} <span class="sy-mu">· {{ entry.actor }}</span>{% endif %}</span></div>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+{% endblock %}

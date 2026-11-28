@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Routing;
 
 use Switchyard\Kit\Controller\LoginController;
+use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
- * The kit's own pages, imported by the host with `resource: . / type: switchyard`. Empty while the
- * suite's user management is off.
+ * The kit's own pages, imported by the host with `resource: . / type: switchyard`: the suite pages, and
+ * the login and user pages when the suite manages its users.
  *
  * @internal
  */
@@ -28,6 +29,12 @@ final class RouteLoader extends Loader
     public function load(mixed $resource, ?string $type = null): RouteCollection
     {
         $routes = new RouteCollection();
+
+        // The suite's pages: wherever the host imports the kit's routes.
+        $this->add($routes, 'switchyard_home', '', SuitePages::class.'::home');
+        $this->add($routes, 'switchyard_health', '/health', SuitePages::class.'::health');
+        $this->add($routes, 'switchyard_health_json', '/health.json', SuitePages::class.'::healthJson');
+        $this->add($routes, 'switchyard_search', '/search', SuitePages::class.'::search');
 
         if (!$this->users) {
             return $routes;

@@ -1,8 +1,5 @@
 shell:
   environment: Kernel environment
-  search:
-    label: Search
-    placeholder: Search this page
   theme:
     label: Theme
     auto: auto
@@ -11,10 +8,16 @@ shell:
   launcher:
     label: Products
     installed: Installed products
+  search:
+    label: Search
+    placeholder: Search this page
+    suite: Search the suite
   user:
     label: Account
     logout: Log out
   nav:
+    overview: Overview
+    health: Health
     users: Users
     account: My account
   products: Products
@@ -112,3 +115,60 @@ account:
   flash:
     profile: Profile saved.
     password: Password changed.
+overview:
+  title: Overview
+  crumb: overview
+  products: '{1} 1 product|]1,Inf[ %count% products'
+  attention: Needs attention
+  attention_count: '{1} 1 item · worst first|]1,Inf[ %count% items · worst first'
+  attention_none: nothing
+  all_checks: every check
+  all_clear: Every check is fine.
+  open: open %product%
+  no_summary: No summary from this product.
+  summary_failed: This product's summary failed; see the logs.
+  activity: Activity
+  activity_scope: every product
+  activity_none: No activity yet.
+health:
+  title: Suite health
+  crumb: health
+  status:
+    ok: ok
+    info: info
+    warning: warning
+    critical: critical
+  count:
+    ok: '%count% ok'
+    info: '%count% info'
+    warning: '{1} 1 warning|]1,Inf[ %count% warnings'
+    critical: '{1} 1 critical|]1,Inf[ %count% critical'
+  problems: '{1} 1 problem|]1,Inf[ %count% problems'
+  all_ok: Everything is fine
+  summary: '%checks% checks · %products% products'
+  show: Show
+  show_all: all
+  show_problems: problems
+  see: see
+  none: No product reports its health yet.
+  monitoring: 'For monitoring:'
+  monitoring_text: answers 200 while nothing is critical, 503 otherwise, with every check; send the token.
+  provider_failed: Health provider failed
+search:
+  title: Search
+  crumb: search
+  placeholder: Workflow, run, endpoint, consumer, user…
+  summary: '{0} No result for "%query%"|{1} 1 result for "%query%" · %ms% ms|]1,Inf[ %count% results for "%query%" · %ms% ms'
+  too_short: Type 2 characters at least.
+  none: Nothing matches "%query%".
+  late: '%product%: too slow, skipped'
+  failed: '%product%: search failed'
+search_dialog:
+  label: Search the suite
+  all: every product
+  none: Nothing matches "%query%".
+  error: The search did not answer. Try again, or open the search page.
+  late: '%product%: too slow, skipped'
+  failed: '%product%: search failed'
+  summary: 'results: %count% · products that answered: %products% · %ms% ms'
+  hint: ↑ ↓ move · ↵ open · esc close

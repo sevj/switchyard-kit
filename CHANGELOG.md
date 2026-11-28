@@ -6,6 +6,25 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The suite pages (suite.md 2.8), with the kit's routes:
+  - the overview at `/switchyard`: needs attention (warning and critical checks, worst first), one card
+    per product, the products' activity. With several products, the login lands there;
+  - the suite's health at `/switchyard/health`, by product, worst first, with a "problems only" view;
+  - `/switchyard/health.json` for monitoring tools, behind `switchyard.health.token`, 503 when a check is
+    critical;
+  - the suite search at `/switchyard/search`: an HTML page, and JSON for the Ctrl K dialog. Each product
+    has a time budget (`switchyard.search.budget_ms`) and a limit; suite admins also find users.
+- The interfaces products implement for them, tagged automatically: `HealthCheckProviderInterface`,
+  `ProductSummaryProviderInterface`, `ActivityProviderInterface`, `SearchProviderInterface`.
+- With several products, the suite bar's brand links to the overview and its field searches the suite. With
+  switchyard-ui 0.1.5, the field also opens the Ctrl K search dialog, with each product's mark from
+  0.1.6 (switchyard-ui 0.1.7 or later is
+  required).
+- `sy_product(id, size)`: a product's mark before its id. The suite pages use it wherever they name a
+  product (needs attention, health, activity, search, users, My account).
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

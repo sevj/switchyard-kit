@@ -193,6 +193,63 @@ pages).
 With several products, the user screens are the suite's own app, with its menu and the products
 below it; with one product, they show inside it.
 
+## Suite pages
+
+The kit's routes (`type: switchyard`, see Users) also bring the suite's own pages, under `/switchyard`:
+
+| Page | Route | What it shows |
+| --- | --- | --- |
+| Overview | `switchyard_home` | what needs attention (warning and critical checks, worst first), one card per product, the products' activity |
+| Health | `switchyard_health` | every product's checks, by product, worst first |
+| Search | `switchyard_search` | one search across the products; `?format=json` (or `Accept: application/json`) for the Ctrl K dialog |
+| Health for monitoring | `switchyard_health_json` | every product's checks as JSON, 503 when one is critical, behind a token |
+
+With several products, the suite bar's brand links to the overview and its field searches the suite, and
+logging in lands on the overview: set `default_target_path: switchyard_home` on the firewall. Each page
+only shows the products the user can open (by the host's `access_control` on each product's home).
+
+A product feeds them by implementing these interfaces; they are tagged automatically. Labels are final
+text, translated by the product.
+
+| Interface | Tag | Gives |
+| --- | --- | --- |
+| `Health\HealthCheckProviderInterface` | `switchyard.health` | its checks: id, label, status (ok, info, warning, critical), detail, link |
+| `Summary\ProductSummaryProviderInterface` | `switchyard.summary` | its card: up to three figures and three lines |
+| `Activity\ActivityProviderInterface` | `switchyard.activity` | what happened lately, newest first |
+| `Search\SearchProviderInterface` | `switchyard.search` | its search results, within a time budget |
+
+```php
+final class AcmeHealth implements HealthCheckProviderInterface
+{
+    public function product(): string
+    {
+        return 'acme';
+    }
+
+    public function checks(): iterable
+    {
+        yield new HealthCheck('workers', 'workers', HealthStatus::Ok, '2 alive');
+    }
+}
+```
+
+A search provider returns only what the user may open. The kit stops reading a provider once its
+budget is spent and lists the product as too slow, so run one bounded query per result type and check
+`$query->expired()` between them. Labels are cut to 80 characters and the secondary line to one line.
+
+```yaml
+switchyard:
+    health:
+        token: '%env(SWITCHYARD_HEALTH_TOKEN)%'   # without a token, health.json answers 404
+    search:
+        budget_ms: 250                            # per product
+        limit: 5                                  # results per type, three types' worth per product
+```
+
+`/switchyard/health.json` is for monitoring tools, which rarely log in: make it public in the host's
+`access_control` (`- { path: ^/switchyard/health\.json, roles: PUBLIC_ACCESS }`) and send the token as
+`Authorization: Bearer <token>` or `?token=`.
+
 ## Development
 
 PHP is not needed on the host: everything runs in Docker. `vendor/` and the caches live in Docker

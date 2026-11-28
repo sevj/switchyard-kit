@@ -32,7 +32,7 @@
 <div class="sy-form">
 <label class="sy-switch" for="u-admin"><input type="checkbox" id="u-admin" name="suite_admin" value="1"{% if values.suite_admin %} checked{% endif %}><span class="knob"></span><span class="txt"><b>{{ 'users.suite_admin'|trans }}</b><small>{{ 'user.suite_admin_hint'|trans }}</small></span></label>
 {% for product in products %}
-<div class="sy-field"><label for="u-access-{{ product.id }}">{{ product.name }}</label><select id="u-access-{{ product.id }}" name="access[{{ product.id }}]"><option value="">{{ 'access.none'|trans }}</option>{% for level in levels %}<option value="{{ level.value }}"{% if (values.access[product.id] ?? '') == level.value %} selected{% endif %}>{{ ('access.' ~ level.value)|trans }}</option>{% endfor %}</select></div>
+<div class="sy-field"><label for="u-access-{{ product.id }}">{{ sy_product(product.id) }}</label><select id="u-access-{{ product.id }}" name="access[{{ product.id }}]"><option value="">{{ 'access.none'|trans }}</option>{% for level in levels %}<option value="{{ level.value }}"{% if (values.access[product.id] ?? '') == level.value %} selected{% endif %}>{{ ('access.' ~ level.value)|trans }}</option>{% endfor %}</select></div>
 {% endfor %}
 <small class="sy-mu">{{ 'user.access_hint'|trans }}</small>
 </div>

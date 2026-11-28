@@ -25,6 +25,8 @@ final readonly class Shell
         public ?string $user = null,
         public ?string $accountHref = null,
         public ?string $logoutHref = null,
+        public ?string $overviewHref = null,
+        public ?string $searchHref = null,
     ) {
     }
 

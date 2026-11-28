@@ -23,7 +23,7 @@
 {% for product in products %}{% set columns = columns ~ ' 120px' %}{% endfor %}
 <div class="sy-table-wrap">
 <div class="sy-table" role="table" style="--cols:{{ columns }} 140px 110px;--min:{{ 470 + products|length * 120 }}px">
-<div class="sy-tr head" role="row"><span role="columnheader">{{ 'users.user'|trans }}</span>{% for product in products %}<span role="columnheader">{{ product.id }}</span>{% endfor %}<span role="columnheader">{{ 'users.last_login'|trans }}</span><span role="columnheader">{{ 'users.status'|trans }}</span></div>
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'users.user'|trans }}</span>{% for product in products %}<span role="columnheader">{{ sy_product(product.id, 14) }}</span>{% endfor %}<span role="columnheader">{{ 'users.last_login'|trans }}</span><span role="columnheader">{{ 'users.status'|trans }}</span></div>
 {% for user in users %}
 <a class="sy-tr" role="row" href="{{ path('switchyard_user', {id: user.id}) }}" data-search-text="{{ user.email }} {{ user.displayName }}">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'users.user'|trans }}</span><span class="strong{{ user.enabled ? '' : ' sy-mu' }}">{{ user.email }}{% if user.id == current_id %} <span class="sy-mu">· {{ 'users.you'|trans }}</span>{% endif %}</span><small>{{ user.displayName ?? '—' }}</small></span>
@@ -32,7 +32,7 @@
 {% else %}
 {% for product in products %}
 {% set level = user.access[product.id] ?? null %}
-<span role="cell"><span class="sy-cell-label">{{ product.id }}</span>{% if level %}<span class="sy-badge {{ user.enabled ? 'neutral' : 'off' }}">{{ ('access.' ~ level.value)|trans|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ sy_product(product.id, 14) }}</span>{% if level %}<span class="sy-badge {{ user.enabled ? 'neutral' : 'off' }}">{{ ('access.' ~ level.value)|trans|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
 {% endfor %}
 {% endif %}
 <span role="cell"><span class="sy-cell-label">{{ 'users.last_login'|trans }}</span>{% if user.lastLoginAt %}{{ user.lastLoginAt|date('Y-m-d H:i') }}{% else %}<span class="sy-mu">{{ 'users.never'|trans }}</span>{% endif %}</span>

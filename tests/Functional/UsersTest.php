@@ -87,8 +87,9 @@ final class UsersTest extends TestCase
 
         self::assertSame(200, $this->httpStatus());
         self::assertStringContainsString('viewer@example.com', $this->content());
-        self::assertStringContainsString('role="columnheader">alpha<', $this->content());
-        self::assertStringContainsString('role="columnheader">beta<', $this->content());
+        // Each product's column shows its mark before its id.
+        self::assertMatchesRegularExpression('~role="columnheader"><span class="sy-product"[^>]*><span class="sy-product-mark"[^>]*>.+?</span>alpha</span>~s', $this->content());
+        self::assertMatchesRegularExpression('~role="columnheader"><span class="sy-product"[^>]*><span class="sy-product-mark"[^>]*>.+?</span>beta</span>~s', $this->content());
         // With two products, the users page is the suite's own app, with its own menu.
         self::assertStringContainsString('<span>switchyard</span>', $this->content());
         self::assertStringContainsString('href="/switchyard/users" aria-current="page"', $this->content());

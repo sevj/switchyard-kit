@@ -1,0 +1,34 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'health.title'|trans }}{% endblock %}
+{% block crumbs %}{% if sy_shell.overviewHref %}<a href="{{ sy_shell.overviewHref }}">{{ 'overview.crumb'|trans }}</a> <span class="slash">/</span> {% endif %}<span class="here">{{ 'health.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+{% set total = 0 %}{% set bad = 0 %}
+{% for checks in groups %}{% set total = total + checks|length %}{% for check in checks %}{% if check.status.severity >= 2 %}{% set bad = bad + 1 %}{% endif %}{% endfor %}{% endfor %}
+<div class="sy-head">
+{% if groups is empty %}
+<div><h1>{{ 'health.title'|trans }}</h1></div>
+{% else %}
+<div><h1><span class="sy-badge {{ status.tone.value }} solid lg" style="vertical-align: 4px; margin-right: 10px">{{ ('health.status.' ~ status.value)|trans|upper }}</span>{{ bad > 0 ? 'health.problems'|trans({'%count%': bad}) : 'health.all_ok'|trans }}</h1><div class="sub">{{ 'health.summary'|trans({'%checks%': total, '%products%': groups|length}) }}</div></div>
+{% endif %}
+<div class="sy-actions"><div class="sy-segs" role="group" aria-label="{{ 'health.show'|trans }}"><a class="sy-seg{% if not problems %} sel{% endif %}" href="{{ path('switchyard_health') }}"{% if not problems %} aria-current="true"{% endif %}>{{ 'health.show_all'|trans }}</a><a class="sy-seg{% if problems %} sel{% endif %}" href="{{ path('switchyard_health', {show: 'problems'}) }}"{% if problems %} aria-current="true"{% endif %}>{{ 'health.show_problems'|trans }}</a></div></div>
+</div>
+{% if json %}<div class="sy-notice"><span class="sy-dot info"></span><div><b>{{ 'health.monitoring'|trans }}</b> <span class="sy-m">GET {{ path('switchyard_health_json') }}</span> {{ 'health.monitoring_text'|trans }}</div></div>{% endif %}
+
+{% if groups is empty %}
+<section class="sy-panel"><div class="sy-empty">{{ 'health.none'|trans }}</div></section>
+{% elseif shown is empty %}
+<section class="sy-panel"><div class="sy-empty"><span class="sy-dot ok"></span> {{ 'overview.all_clear'|trans }}</div></section>
+{% endif %}
+{% for product, checks in shown %}
+{% set counts = {} %}
+{% for check in groups[product] %}{% set counts = counts|merge({(check.status.value): (counts[check.status.value] ?? 0) + 1}) %}{% endfor %}
+<section class="sy-panel" style="margin-bottom: 24px">
+<div class="sy-ph"><h2>{{ sy_product(product) }} {% set parts = [] %}{% for value in ['critical', 'warning', 'info', 'ok'] %}{% if counts[value] is defined %}{% set parts = parts|merge([('health.count.' ~ value)|trans({'%count%': counts[value]})]) %}{% endif %}{% endfor %}<small>{{ parts|join(' · ') }}</small></h2>{% if products[product] is defined %}<a class="sy-m" style="font-size: 12px" href="{{ path(products[product].homeRoute) }}">{{ 'overview.open'|trans({'%product%': product}) }} →</a>{% endif %}</div>
+<div class="sy-checks">
+{% for check in checks %}{% include '@SwitchyardKit/suite/_check.html.twig' with {check: check} only %}{% endfor %}
+</div>
+</section>
+{% endfor %}
+{% endblock %}
