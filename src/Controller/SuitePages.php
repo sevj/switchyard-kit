@@ -8,6 +8,7 @@ use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Health\HealthStatus;
 use Switchyard\Kit\Search\SuiteSearch;
+use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Suite\Overview;
 use Switchyard\Kit\Suite\SuiteProducts;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,6 +32,7 @@ final readonly class SuitePages
         private Overview $overview,
         private SuiteSearch $search,
         private ?string $healthToken = null,
+        private ?MarkRenderer $marks = null,
     ) {
     }
 
@@ -65,7 +67,17 @@ final readonly class SuitePages
         $answer = $this->search->search((string) $request->query->get('q', ''));
 
         if ('json' === $request->getPreferredFormat() || 'json' === $request->query->get('format')) {
-            return new JsonResponse($answer->toArray());
+            $marks = [];
+
+            foreach ($answer->products() as $product) {
+                $mark = $this->marks?->render($product);
+
+                if (null !== $mark) {
+                    $marks[$product] = $mark;
+                }
+            }
+
+            return new JsonResponse($answer->toArray($marks));
         }
 
         return new Response($this->twig->render('@SwitchyardKit/suite/search.html.twig', ['answer' => $answer, 'products' => $this->products->all()]));

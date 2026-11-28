@@ -39,9 +39,21 @@ final readonly class SearchAnswer
     }
 
     /**
+     * The products named in the answer, whose marks the Ctrl K dialog shows.
+     *
+     * @return list<string>
+     */
+    public function products(): array
+    {
+        return array_values(array_unique([...array_keys($this->groups), ...$this->late, ...$this->failed]));
+    }
+
+    /**
+     * @param array<string, string> $marks each product's mark as inline markup
+     *
      * @return array<string, mixed>
      */
-    public function toArray(): array
+    public function toArray(array $marks = []): array
     {
         $groups = [];
 
@@ -60,6 +72,6 @@ final readonly class SearchAnswer
             }
         }
 
-        return ['query' => $this->query, 'count' => $this->count(), 'groups' => $groups, 'late' => $this->late, 'failed' => $this->failed, 'took_ms' => $this->tookMs];
+        return ['query' => $this->query, 'count' => $this->count(), 'groups' => $groups, 'late' => $this->late, 'failed' => $this->failed, 'took_ms' => $this->tookMs, 'marks' => (object) $marks];
     }
 }

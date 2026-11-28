@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Twig;
 
+use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\Shell;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Twig\Environment;
@@ -40,14 +41,13 @@ final class ShellExtension extends AbstractExtension
      */
     public function product(Environment $twig, string $id, int $size = 16): string
     {
-        $mark = $this->builder->mark($id);
+        $markup = (new MarkRenderer($this->builder, $twig))->render($id);
         $name = htmlspecialchars($id, \ENT_QUOTES | \ENT_HTML5);
 
-        if (null === $mark) {
+        if (null === $markup) {
             return $name;
         }
 
-        $markup = str_starts_with(ltrim($mark), '<') ? $mark : $twig->render($mark);
         $box = \sprintf('<span class="sy-product-mark" aria-hidden="true" style="display: inline-flex; flex: none; width: %1$dpx; height: %1$dpx; overflow: hidden; vertical-align: -3px">%2$s</span>', $size, $markup);
 
         return \sprintf('<span class="sy-product" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap">%s%s</span>', $box, $name);

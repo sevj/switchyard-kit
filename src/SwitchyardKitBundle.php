@@ -18,6 +18,7 @@ use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Routing\RouteLoader;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Search\SuiteSearch;
+use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\Suite\Overview;
@@ -230,6 +231,9 @@ final class SwitchyardKitBundle extends AbstractBundle
         $search = $config['search'];
         $services = $container->services();
 
+        $services->set('switchyard_kit.mark_renderer', MarkRenderer::class)
+            ->args([service('switchyard_kit.shell_builder'), service('twig')]);
+
         $services->set('switchyard_kit.suite_products', SuiteProducts::class)
             ->args([tagged_iterator('switchyard.product'), service('router'), service('switchyard_kit.product_access')]);
 
@@ -258,6 +262,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.overview'),
                 service('switchyard_kit.suite_search'),
                 $health['token'],
+                service('switchyard_kit.mark_renderer'),
             ])
             ->public()
             ->tag('controller.service_arguments');

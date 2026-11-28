@@ -155,6 +155,9 @@ final class SuitePagesTest extends TestCase
         self::assertSame(80, mb_strlen($results[0]['label']));
         self::assertStringEndsWith('…', $results[0]['label']);
         self::assertSame('first line', $results[0]['secondary']);
+        // The Ctrl K dialog shows each named product's mark, as inline markup.
+        self::assertSame(['alpha', 'beta'], array_keys($body['marks']));
+        self::assertStringStartsWith('<', $body['marks']['alpha']);
     }
 
     public function testUsersAppearInTheSearchForSuiteAdminsOnly(): void
@@ -210,14 +213,14 @@ final class SuitePagesTest extends TestCase
     }
 
     /**
-     * @return array{query: string, count: int, groups: list<array{product: string, type: string, results: list<array{label: string, secondary: ?string, url: string, tone: ?string}>}>, late: list<string>, failed: list<string>, took_ms: int}
+     * @return array{query: string, count: int, groups: list<array{product: string, type: string, results: list<array{label: string, secondary: ?string, url: string, tone: ?string}>}>, late: list<string>, failed: list<string>, took_ms: int, marks: array<string, string>}
      */
     private function searchBody(): array
     {
         $body = json_decode($this->content(), true);
         self::assertIsArray($body);
 
-        /** @var array{query: string, count: int, groups: list<array{product: string, type: string, results: list<array{label: string, secondary: ?string, url: string, tone: ?string}>}>, late: list<string>, failed: list<string>, took_ms: int} $body */
+        /** @var array{query: string, count: int, groups: list<array{product: string, type: string, results: list<array{label: string, secondary: ?string, url: string, tone: ?string}>}>, late: list<string>, failed: list<string>, took_ms: int, marks: array<string, string>} $body */
         return $body;
     }
 
