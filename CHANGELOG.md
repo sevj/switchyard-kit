@@ -20,6 +20,10 @@ All notable changes to this package are documented in this file. The format foll
   `ProductSummaryProviderInterface`, `ActivityProviderInterface`, `SearchProviderInterface`.
 - With several products, the suite bar's brand links to the overview and its field searches the suite.
 
+## [0.2.0] - 2026-11-28
+
+### Added
+
 - The suite's users, behind `switchyard.security.enabled` (off by default): a `switchyard_user` table
   through Doctrine DBAL, the `switchyard_users` provider and its password hasher, one login page
   (`/switchyard/login`), the user screens for suite admins (list, create, edit, enable or disable,
@@ -30,6 +34,18 @@ All notable changes to this package are documented in this file. The format foll
 - The user menu of the suite bar, or the menu foot of a product alone, links My account and Log out.
 - The user's language from My account applies to every product's pages, through switchyard-ui's
   `LocalePreferenceInterface` (switchyard-ui 0.1.4 or later is required).
+- The kit's menu lists the installed products under its own pages, with their marks.
+
+### Changed
+
+- The configuration root is `switchyard` (it was `switchyard_kit`). A product that detects the kit
+  with `hasExtension('switchyard_kit')` should also accept `switchyard`.
+- Requires sevj/switchyard-ui ^0.1.4.
+
+## [0.1.0] - 2026-11-28
+
+### Added
+
 - `Switchyard\Kit\Product\ProductInterface`: a product declares its id, name, version, home route,
   mark and launcher summary; services implementing it are tagged `switchyard.product`.
 - `Switchyard\Kit\Navigation\NavigationProviderInterface` with `NavSection`, `NavItem` and `Tone`: a
@@ -45,3 +61,7 @@ All notable changes to this package are documented in this file. The format foll
   `access_control` rules for each product's home URL, as the firewall would. Without the security
   component, every product is listed. The suite bar still shows from two installed products.
 - Requires sevj/switchyard-ui ^0.1 for the stylesheet, script, icons and asset route.
+
+[Unreleased]: https://github.com/sevj/switchyard-kit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/sevj/switchyard-kit/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/sevj/switchyard-kit/releases/tag/v0.1.0
