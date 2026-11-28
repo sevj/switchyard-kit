@@ -1,0 +1,89 @@
+{% trans_default_domain 'switchyard' %}
+{#
+    The layout every product page extends. Blocks: title, head, side_header, side_foot, crumbs,
+    toolbar, search_placeholder, body, scripts. The current product comes from the route's name, or
+    from a `shell_product` variable passed to the page.
+#}
+{%- set sy_shell = sy_shell(shell_product|default(null)) -%}
+{%- set sy_with_user_menu = sy_shell.suite and sy_shell.user is not null -%}
+{% set sy_theme_switch %}<div class="sy-theme" role="group" aria-label="{{ 'shell.theme.label'|trans }}"><button type="button" data-theme-choice="auto" aria-pressed="true">{{ 'shell.theme.auto'|trans }}</button><button type="button" data-theme-choice="light" aria-pressed="false">{{ 'shell.theme.light'|trans }}</button><button type="button" data-theme-choice="dark" aria-pressed="false">{{ 'shell.theme.dark'|trans }}</button></div>{% endset -%}
+<!doctype html>
+<html lang="{{ app.request.locale|default('en') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}{% endblock %} · {{ sy_shell.product.name }}</title>
+{% block head %}{% endblock %}
+{% include '@SwitchyardUi/_head.html.twig' %}
+</head>
+<body>
+{% if sy_shell.suite %}
+<header class="sy-bar">
+<span class="sy-bar-brand"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</span>
+<details class="sy-launcher" data-menu>
+<summary class="sy-launch">{{ sy_icon('grid', 'sm') }}{{ 'shell.launcher.label'|trans }}</summary>
+<div class="sy-menu" role="menu" aria-label="{{ 'shell.launcher.label'|trans }}">
+<div class="lbl">{{ 'shell.launcher.installed'|trans }}</div>
+{% for product in sy_shell.products %}
+<a href="{{ product.href }}" role="menuitem"{% if product.current %} aria-current="page"{% endif %}>{% if product.markIsMarkup %}{{ product.mark|raw }}{% else %}{{ include(product.mark) }}{% endif %}<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">{{ product.id }}</b>{% if product.summary %}<small class="sy-mu">{{ product.summary }}</small>{% endif %}</span></a>
+{% endfor %}
+</div>
+</details>
+{% if sy_with_user_menu %}
+<details class="sy-user" data-menu>
+<summary class="sy-bar-user"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{{ sy_shell.user }}</summary>
+<div class="sy-menu" role="menu" aria-label="{{ 'shell.user.label'|trans }}">
+<div class="lbl">{{ sy_shell.user }}</div>
+{{ sy_theme_switch }}
+</div>
+</details>
+{% endif %}
+</header>
+{% endif %}
+<div class="sy-app">
+
+<nav class="sy-side" aria-label="{{ sy_shell.product.name }}">
+<a class="sy-brand" href="{{ sy_shell.product.href }}">
+{% if sy_shell.product.markIsMarkup %}{{ sy_shell.product.mark|raw }}{% else %}{{ include(sy_shell.product.mark) }}{% endif %}
+<span>{{ sy_shell.product.id }}</span>
+</a>
+{% block side_header %}{% endblock %}
+
+{% for section in sy_shell.sections %}
+{% if not loop.first %}<div class="sy-sep"></div>
+{% endif %}
+{% if section.label %}<div class="sy-side-label">{{ section.domain ? section.label|trans({}, section.domain) : section.label }}</div>
+{% endif %}
+{% for item in section.items %}
+<a class="sy-nav{% if item.active %} on{% endif %}" href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{% if item.iconIsMarkup %}{{ item.icon|raw }}{% elseif item.icon %}{{ sy_icon(item.icon) }}{% endif %}{{ item.domain ? item.label|trans({}, item.domain) : item.label }}{% if item.counter is not null %}<span class="count{% if item.counterTone %} {{ item.counterTone }}{% endif %}">{{ item.counter }}</span>{% endif %}</a>
+{% endfor %}
+{% endfor %}
+
+<div class="sy-side-foot">
+{% block side_foot %}{% endblock %}
+{% if not sy_with_user_menu %}{{ sy_theme_switch }}
+{% endif %}
+<div>{{ sy_shell.product.id }} {{ sy_shell.product.version }} · symfony {{ sy_shell.symfonyVersion }}</div>
+</div>
+</nav>
+
+<main class="sy-main">
+<div class="sy-top">
+<div class="sy-crumbs">{% block crumbs %}{% endblock %}</div>
+<label class="sy-search">
+<svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg>
+<span class="sy-sr">{{ 'shell.search.label'|trans }}</span>
+<input type="search" data-search placeholder="{% block search_placeholder %}{{ 'shell.search.placeholder'|trans }}{% endblock %}" autocomplete="off">
+<kbd>Ctrl K</kbd>
+</label>
+{% block toolbar %}{% endblock %}
+<span class="sy-btn" title="{{ 'shell.environment'|trans }}"><span class="sy-dot {{ sy_shell.environment == 'prod' ? 'ok' : 'warning' }}"></span><span class="sy-m" style="font-size: 12px">{{ sy_shell.environment }}</span></span>
+</div>
+{% block body %}{% endblock %}
+</main>
+
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Switchyard\Kit\Tests\Functional;
+
+use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Tests\Fixtures\TestKernel;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+
+final class ShellTest extends TestCase
+{
+    public function testOneProductHasNoSuiteBarAndKeepsTheThemeInTheMenu(): void
+    {
+        $page = $this->render(1, '/alpha/items');
+
+        self::assertNull($page->querySelector('.sy-bar'));
+        self::assertSame('Items · Alpha', $page->querySelector('title')?->textContent);
+        self::assertSame('alpha', trim((string) $page->querySelector('.sy-brand span')?->textContent));
+        self::assertNotNull($page->querySelector('.sy-brand .alpha-mark'));
+        self::assertSame('/alpha', $page->querySelector('.sy-brand')?->getAttribute('href'));
+        self::assertNotNull($page->querySelector('.sy-side .test-side-header'));
+        self::assertNotNull($page->querySelector('.sy-side-foot .sy-theme [data-theme-choice="auto"]'));
+        self::assertNotNull($page->querySelector('.sy-side-foot .state'));
+        self::assertStringContainsString('alpha 1.2.0 · symfony ', (string) $page->querySelector('.sy-side-foot')?->textContent);
+        self::assertSame('/assets/ui/switchyard.css', $page->querySelector('link[rel="stylesheet"]')?->getAttribute('href'));
+        self::assertSame('Ctrl K', $page->querySelector('.sy-top .sy-search kbd')?->textContent);
+        self::assertSame('test1', trim((string) $page->querySelector('.sy-top .sy-btn .sy-m')?->textContent));
+        self::assertNotNull($page->querySelector('.sy-top .sy-btn .sy-dot.warning'));
+        self::assertNotNull($page->querySelector('.sy-main .test-body'));
+    }
+
+    public function testTheMenuShowsVisibleItemsBySectionWithTheActiveOne(): void
+    {
+        $page = $this->render(1, '/alpha/items/42');
+
+        $items = $page->querySelectorAll('.sy-side .sy-nav');
+        self::assertCount(3, $items);
+        self::assertSame(['Overview', 'Items3', 'Settings0'], array_map(static fn (\Dom\Element $item): string => trim($item->textContent ?? ''), iterator_to_array($items)));
+        self::assertCount(1, $page->querySelectorAll('.sy-side .sy-sep'));
+        self::assertSame('Admin', $page->querySelector('.sy-side .sy-side-label')?->textContent);
+
+        self::assertCount(1, $page->querySelectorAll('.sy-nav.on'));
+        $active = $page->querySelector('.sy-nav.on');
+        self::assertNotNull($active);
+        self::assertSame('/alpha/items', $active->getAttribute('href'));
+        self::assertSame('page', $active->getAttribute('aria-current'));
+        self::assertSame('count running', $active->querySelector('.count')?->getAttribute('class'));
+        self::assertSame('map', $page->querySelector('.sy-nav[href="/alpha"] .sy-icon')?->getAttribute('data-icon'));
+        self::assertNotNull($page->querySelector('.sy-nav[href="/alpha/items/settings"] .inline-icon'));
+        self::assertSame('count', $page->querySelector('.sy-nav[href="/alpha/items/settings"] .count')?->getAttribute('class'));
+    }
+
+    public function testTheDefaultRuleMakesTheItemOfTheCurrentRouteActive(): void
+    {
+        $page = $this->render(1, '/alpha');
+
+        self::assertSame('/alpha', $page->querySelector('.sy-nav.on')?->getAttribute('href'));
+    }
+
+    public function testTwoProductsShowTheSuiteBarAndTheLauncher(): void
+    {
+        $page = $this->render(2, '/alpha/items');
+
+        self::assertNotNull($page->querySelector('.sy-bar .sy-bar-brand'));
+        self::assertNotNull($page->querySelector('.sy-bar details.sy-launcher[data-menu] > summary.sy-launch'));
+        self::assertCount(2, $page->querySelectorAll('.sy-bar .sy-launcher .sy-menu a[role="menuitem"]'));
+        $alpha = $page->querySelector('.sy-launcher .sy-menu a[href="/alpha"]');
+        $beta = $page->querySelector('.sy-launcher .sy-menu a[href="/beta"]');
+        self::assertNotNull($alpha);
+        self::assertNotNull($beta);
+        self::assertSame('page', $alpha->getAttribute('aria-current'));
+        self::assertSame('3 items waiting', $alpha->querySelector('small')?->textContent);
+        self::assertNull($beta->getAttribute('aria-current'));
+        self::assertNull($beta->querySelector('small'));
+        self::assertNotNull($beta->querySelector('.beta-mark'));
+        // Without a logged-in user there is no user menu: the theme switch stays in the side menu.
+        self::assertNull($page->querySelector('.sy-bar .sy-bar-user'));
+        self::assertNotNull($page->querySelector('.sy-side-foot .sy-theme'));
+    }
+
+    public function testWithTwoProductsTheThemeMovesIntoTheUserMenu(): void
+    {
+        $page = $this->render(2, '/alpha/items', user: 'ops@example.com');
+
+        self::assertSame('OPops@example.com', $page->querySelector('.sy-bar .sy-bar-user')?->textContent);
+        self::assertNotNull($page->querySelector('.sy-bar .sy-user .sy-menu .sy-theme'));
+        self::assertNull($page->querySelector('.sy-side-foot .sy-theme'));
+    }
+
+    public function testWithOneProductTheUserMenuStaysOut(): void
+    {
+        $page = $this->render(1, '/alpha/items', user: 'ops@example.com');
+
+        self::assertNull($page->querySelector('.sy-bar'));
+        self::assertNotNull($page->querySelector('.sy-side-foot .sy-theme'));
+    }
+
+    public function testTheCurrentProductFollowsTheRoutePrefix(): void
+    {
+        $page = $this->render(2, '/beta');
+
+        self::assertSame('beta', trim((string) $page->querySelector('.sy-brand span')?->textContent));
+        self::assertSame('Items · Beta', $page->querySelector('title')?->textContent);
+        self::assertCount(0, $page->querySelectorAll('.sy-side .sy-nav'));
+        self::assertSame('page', $page->querySelector('.sy-launcher a[href="/beta"]')?->getAttribute('aria-current'));
+    }
+
+    public function testAPageCanNameItsProduct(): void
+    {
+        $page = $this->render(2, '/alpha/as-beta');
+
+        self::assertSame('beta', trim((string) $page->querySelector('.sy-brand span')?->textContent));
+    }
+
+    public function testStringsAreTranslated(): void
+    {
+        $page = $this->render(2, '/alpha/items', 'fr');
+
+        self::assertSame('Produits installés', $page->querySelector('.sy-launcher .lbl')?->textContent);
+        self::assertSame('Vue d\'ensemble', trim((string) $page->querySelector('.sy-nav[href="/alpha"]')?->textContent));
+        self::assertSame('clair', $page->querySelector('.sy-theme [data-theme-choice="light"]')?->textContent);
+        self::assertSame('fr', $page->documentElement?->getAttribute('lang'));
+    }
+
+    private function render(int $products, string $path, string $locale = 'en', ?string $user = null): \Dom\HTMLDocument
+    {
+        $kernel = new TestKernel($products);
+
+        if (null !== $user) {
+            $kernel->boot();
+            $tokens = $kernel->getContainer()->get('security.token_storage');
+            self::assertInstanceOf(TokenStorage::class, $tokens);
+            $tokens->setToken(new UsernamePasswordToken(new InMemoryUser($user, null), 'main'));
+        }
+
+        $request = Request::create($path);
+        $request->setDefaultLocale($locale);
+        $request->setLocale($locale);
+        $response = $kernel->handle($request);
+        $kernel->shutdown();
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+
+        return \Dom\HTMLDocument::createFromString((string) $response->getContent(), \LIBXML_NOERROR);
+    }
+}

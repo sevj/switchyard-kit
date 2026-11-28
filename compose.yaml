@@ -1,0 +1,18 @@
+# Local tooling: docker compose run --rm php composer install, then composer qa.
+# vendor/ and the caches live in volumes, not on the Windows bind mount (slow there).
+services:
+  php:
+    build: docker/php
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+      - cache:/cache
+      - composer-cache:/tmp/composer
+    environment:
+      TMPDIR: /cache/tmp
+    cpus: 2
+
+volumes:
+  vendor:
+  cache:
+  composer-cache:

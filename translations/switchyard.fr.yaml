@@ -1,0 +1,15 @@
+shell:
+  environment: Environnement du kernel
+  search:
+    label: Rechercher
+    placeholder: Rechercher dans cette page
+  theme:
+    label: Thème
+    auto: auto
+    light: clair
+    dark: sombre
+  launcher:
+    label: Produits
+    installed: Produits installés
+  user:
+    label: Compte
