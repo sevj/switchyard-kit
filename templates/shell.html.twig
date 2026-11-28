@@ -14,6 +14,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{% block title %}{% endblock %} · {{ sy_shell.product.name }}</title>
+{% if shell_product|default(null) == 'switchyard' %}<link rel="icon" type="image/svg+xml" href="{{ sy_asset('switchyard', 'favicon.svg') }}">
+{% endif %}
 {% block head %}{% endblock %}
 {% include '@SwitchyardUi/_head.html.twig' %}
 <style>.sy-product-mark > *, .sy-nav-mark > * { width: 100%; height: 100%; display: block; }</style>

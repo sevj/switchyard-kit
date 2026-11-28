@@ -80,6 +80,23 @@ final class UsersTest extends TestCase
         );
     }
 
+    public function testTheSuitesOwnPagesAndTheLoginHaveSwitchyardsFavicon(): void
+    {
+        $this->client->request('GET', '/switchyard/login');
+        self::assertMatchesRegularExpression('#<link rel="icon" type="image/svg\+xml" href="(/[^"]*/assets/switchyard/favicon\.svg\?v=[^"]+)">#', $this->content());
+
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard/users');
+        self::assertSame(1, preg_match('#<link rel="icon" type="image/svg\+xml" href="([^"]+)">#', $this->content(), $icon));
+        $this->client->request('GET', html_entity_decode($icon[1] ?? ''));
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('<svg', (string) $this->client->getInternalResponse()->getContent());
+
+        // A product's page keeps its own icon, the kit adds none.
+        $this->client->request('GET', '/alpha/items');
+        self::assertStringNotContainsString('favicon.svg', $this->content());
+    }
+
     public function testASuiteAdminListsTheUsersWithAColumnPerProduct(): void
     {
         $this->login('admin@example.com');

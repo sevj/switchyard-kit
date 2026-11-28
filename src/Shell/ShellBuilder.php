@@ -130,7 +130,8 @@ final readonly class ShellBuilder
     }
 
     /**
-     * The mark and name on the login page: Switchyard's with several products, else the product's.
+     * The mark and name on the login page: Switchyard's with several products, else the product's. A product
+     * rendering the login itself may add a `favicon` url to the brand; without one the page has Switchyard's.
      *
      * @return array{id: string, name: string, mark: string}
      */
