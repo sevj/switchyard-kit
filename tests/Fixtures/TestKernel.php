@@ -31,6 +31,7 @@ final class TestKernel extends Kernel
     use MicroKernelTrait {
         loadRoutes as private loadKernelRoutes;
     }
+    use RestoresExceptionHandler;
 
     /**
      * @param bool $secured with an access_control rule that keeps /beta for ROLE_BETA
