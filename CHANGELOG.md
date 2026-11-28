@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - `Switchyard\Kit\Product\ProductInterface`: a product declares its id, name, version, home route,
@@ -23,3 +25,6 @@ All notable changes to this package are documented in this file. The format foll
   `access_control` rules for each product's home URL, as the firewall would. Without the security
   component, every product is listed. The suite bar still shows from two installed products.
 - Requires sevj/switchyard-ui ^0.1 for the stylesheet, script, icons and asset route.
+
+[Unreleased]: https://github.com/sevj/switchyard-kit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sevj/switchyard-kit/releases/tag/v0.1.0
