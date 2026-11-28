@@ -16,8 +16,7 @@ From 0.3 or 0.4. Each change is small; a product needs a release that requires `
   account sections show only to users who can open it.
 
 - switchyard-ui 1.0: declare the asset route by importing the route type `switchyard_ui` (or with
-  `AssetRoutes::add()`), not by naming `Switchyard\Ui\Asset\AssetController`, which is internal. The kit
-  now also serves the assets under `/switchyard/assets/…`.
+  `AssetRoutes::add()`), not by naming `Switchyard\Ui\Asset\AssetController`, which is internal.
 
 ## Code that handles users
 

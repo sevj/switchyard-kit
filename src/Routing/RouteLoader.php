@@ -7,7 +7,6 @@ namespace Switchyard\Kit\Routing;
 use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
-use Switchyard\Ui\Asset\AssetRoutes;
 use Symfony\Component\Config\Loader\Loader;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -36,8 +35,6 @@ final class RouteLoader extends Loader
         $this->add($routes, 'switchyard_health', '/health', SuitePages::class.'::health');
         $this->add($routes, 'switchyard_health_json', '/health.json', SuitePages::class.'::healthJson');
         $this->add($routes, 'switchyard_search', '/search', SuitePages::class.'::search');
-        // The UI's assets under the suite's path, whatever the products also declare.
-        AssetRoutes::add($routes, '');
 
         if (!$this->users) {
             return $routes;

@@ -14,7 +14,6 @@ changes to make from 0.x.
 ### Added
 - `UserManager::setup()`, `isSetUp()`, `all()`, `find()`, `findByEmail()` and `import()`, which brings over a user from another
   user base with the password hash it has: what products and hosts used `UserStore` for.
-- The kit's routes serve switchyard-ui's assets under `/switchyard/assets/…`.
 - Composer conflicts with `doctrine/dbal` below 4 and `symfony/security-bundle` below 7.4.
 
 ### Changed
