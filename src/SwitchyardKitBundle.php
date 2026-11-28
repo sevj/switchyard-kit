@@ -6,6 +6,7 @@ namespace Switchyard\Kit;
 
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
+use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\Twig\ShellExtension;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -40,6 +41,15 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('router'),
                 service('request_stack'),
                 param('kernel.environment'),
+                service('security.token_storage')->nullOnInvalid(),
+                service('switchyard_kit.product_access'),
+            ]);
+
+        $services->set('switchyard_kit.product_access', ProductAccess::class)
+            ->args([
+                service('request_stack'),
+                service('security.access_map')->nullOnInvalid(),
+                service('security.access.decision_manager')->nullOnInvalid(),
                 service('security.token_storage')->nullOnInvalid(),
             ]);
 

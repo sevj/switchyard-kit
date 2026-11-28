@@ -19,4 +19,7 @@ All notable changes to this package are documented in this file. The format foll
   menu from two installed products.
 - The `sy_shell()` Twig function behind it, and the `switchyard` translation domain in English and
   French.
+- The launcher lists only the products the current user can open, decided by the host's own
+  `access_control` rules for each product's home URL, as the firewall would. Without the security
+  component, every product is listed. The suite bar still shows from two installed products.
 - Requires sevj/switchyard-ui ^0.1 for the stylesheet, script, icons and asset route.

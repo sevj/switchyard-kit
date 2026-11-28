@@ -116,7 +116,9 @@ Product pages extend `@SwitchyardKit/shell.html.twig`:
 The current product is the one whose id prefixes the current route's name (`tollbooth_…`). A page can
 also name it: render the template with a `shell_product` variable.
 
-From two products on, the suite bar appears above the page with the product launcher, and, when a
+From two products on, the suite bar appears above the page with the product launcher, which lists only
+the products the current user can open (the host's `access_control` rules, applied to each product's
+home URL), and, when a
 user is logged in, a user menu where the theme switch moves. The bar's suite search and health come
 with the suite features (later versions).
 

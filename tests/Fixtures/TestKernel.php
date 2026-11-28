@@ -12,10 +12,16 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
+use Symfony\Component\Security\Core\Authorization\Voter\RoleVoter;
+use Symfony\Component\Security\Http\AccessMap;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 
 /**
  * A host with the kit and one or two fake products.
@@ -26,9 +32,12 @@ final class TestKernel extends Kernel
         loadRoutes as private loadKernelRoutes;
     }
 
-    public function __construct(private readonly int $productCount)
+    /**
+     * @param bool $secured with an access_control rule that keeps /beta for ROLE_BETA
+     */
+    public function __construct(private readonly int $productCount, private readonly bool $secured = false)
     {
-        parent::__construct('test'.$productCount, true);
+        parent::__construct('test'.$productCount.($secured ? 'secured' : ''), true);
     }
 
     public function registerBundles(): iterable
@@ -76,6 +85,13 @@ final class TestKernel extends Kernel
         $services->set(AlphaProduct::class);
         $services->set(AlphaNavigation::class);
         $services->set('security.token_storage', TokenStorage::class)->public();
+
+        if ($this->secured) {
+            $services->set('security.access_map', AccessMap::class)
+                ->call('add', [inline_service(PathRequestMatcher::class)->args(['^/beta']), ['ROLE_BETA']]);
+            $services->set('security.access.decision_manager', AccessDecisionManager::class)
+                ->args([[inline_service(RoleVoter::class)]]);
+        }
 
         if ($this->productCount > 1) {
             $services->set(BetaProduct::class);

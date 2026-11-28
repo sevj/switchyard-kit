@@ -101,6 +101,39 @@ final class ShellTest extends TestCase
         self::assertNotNull($page->querySelector('.sy-side-foot .sy-theme'));
     }
 
+    public function testTheLauncherListsOnlyTheProductsTheUserCanOpen(): void
+    {
+        $page = $this->render(2, '/alpha/items', user: 'viewer@example.com', roles: ['ROLE_USER'], secured: true);
+
+        self::assertSame(['/alpha'], $this->launcherLinks($page));
+        // The suite bar still shows: two products are installed.
+        self::assertNotNull($page->querySelector('.sy-bar'));
+    }
+
+    public function testTheLauncherListsAProductOnceTheUserMayOpenIt(): void
+    {
+        $page = $this->render(2, '/alpha/items', user: 'ops@example.com', roles: ['ROLE_BETA'], secured: true);
+
+        self::assertSame(['/alpha', '/beta'], $this->launcherLinks($page));
+    }
+
+    public function testAnonymousVisitorsOnlySeeOpenProducts(): void
+    {
+        self::assertSame(['/alpha'], $this->launcherLinks($this->render(2, '/alpha/items', secured: true)));
+    }
+
+    public function testWithoutAccessRulesEveryProductIsListed(): void
+    {
+        self::assertSame(['/alpha', '/beta'], $this->launcherLinks($this->render(2, '/alpha/items', user: 'viewer@example.com', roles: ['ROLE_USER'])));
+    }
+
+    public function testTheTemplatedCurrentProductStaysListed(): void
+    {
+        $page = $this->render(2, '/alpha/as-beta', user: 'viewer@example.com', roles: ['ROLE_USER'], secured: true);
+
+        self::assertSame(['/alpha', '/beta'], $this->launcherLinks($page));
+    }
+
     public function testTheCurrentProductFollowsTheRoutePrefix(): void
     {
         $page = $this->render(2, '/beta');
@@ -128,15 +161,26 @@ final class ShellTest extends TestCase
         self::assertSame('fr', $page->documentElement?->getAttribute('lang'));
     }
 
-    private function render(int $products, string $path, string $locale = 'en', ?string $user = null): \Dom\HTMLDocument
+    /**
+     * @return list<string>
+     */
+    private function launcherLinks(\Dom\HTMLDocument $page): array
     {
-        $kernel = new TestKernel($products);
+        return array_values(array_map(static fn (\Dom\Element $link): string => (string) $link->getAttribute('href'), iterator_to_array($page->querySelectorAll('.sy-launcher .sy-menu a[role="menuitem"]'))));
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function render(int $products, string $path, string $locale = 'en', ?string $user = null, array $roles = [], bool $secured = false): \Dom\HTMLDocument
+    {
+        $kernel = new TestKernel($products, $secured);
 
         if (null !== $user) {
             $kernel->boot();
             $tokens = $kernel->getContainer()->get('security.token_storage');
             self::assertInstanceOf(TokenStorage::class, $tokens);
-            $tokens->setToken(new UsernamePasswordToken(new InMemoryUser($user, null), 'main'));
+            $tokens->setToken(new UsernamePasswordToken(new InMemoryUser($user, null, $roles), 'main', $roles));
         }
 
         $request = Request::create($path);

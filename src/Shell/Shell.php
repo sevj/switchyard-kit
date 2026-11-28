@@ -12,12 +12,13 @@ namespace Switchyard\Kit\Shell;
 final readonly class Shell
 {
     /**
-     * @param list<ShellProduct> $products
+     * @param list<ShellProduct> $products the products the current user can open
      * @param list<ShellSection> $sections
      */
     public function __construct(
         public ShellProduct $product,
         public array $products,
+        public int $installed,
         public array $sections,
         public string $environment,
         public string $symfonyVersion,
@@ -26,10 +27,10 @@ final readonly class Shell
     }
 
     /**
-     * The suite bar and the product launcher appear from two installed products.
+     * The suite bar and the product launcher appear from two installed products, whatever the user can open.
      */
     public function suite(): bool
     {
-        return \count($this->products) > 1;
+        return $this->installed > 1;
     }
 }

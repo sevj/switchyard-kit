@@ -30,6 +30,7 @@ final readonly class ShellBuilder
         private RequestStack $requests,
         private string $environment,
         private ?TokenStorageInterface $tokens = null,
+        private ?ProductAccess $access = null,
     ) {
     }
 
@@ -56,20 +57,26 @@ final readonly class ShellBuilder
         $views = [];
 
         foreach ($products as $id => $product) {
+            $href = $this->urls->generate($product->homeRoute());
+
+            if ($id !== $current && null !== $this->access && !$this->access->canOpen($href)) {
+                continue;
+            }
+
             $views[] = new ShellProduct(
                 $id,
                 $product->name(),
                 $product->version(),
                 $product->mark(),
                 $product->summary(),
-                $this->urls->generate($product->homeRoute()),
+                $href,
                 $id === $current,
             );
         }
 
         $currentView = array_values(array_filter($views, static fn (ShellProduct $view): bool => $view->current))[0];
 
-        return new Shell($currentView, $views, $this->sections($current, $route, $parameters), $this->environment, Kernel::VERSION, $this->tokens?->getToken()?->getUserIdentifier());
+        return new Shell($currentView, $views, \count($products), $this->sections($current, $route, $parameters), $this->environment, Kernel::VERSION, $this->tokens?->getToken()?->getUserIdentifier());
     }
 
     /**
