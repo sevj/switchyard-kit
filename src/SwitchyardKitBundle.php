@@ -47,7 +47,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '0.4.1';
+    public const string VERSION = '1.0.0';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -174,11 +174,9 @@ final class SwitchyardKitBundle extends AbstractBundle
 
         $services->set('switchyard_kit.user_store', UserStore::class)
             ->args([service($connection), $security['table']]);
-        $services->alias(UserStore::class, 'switchyard_kit.user_store');
 
         $services->set('switchyard_kit.user_provider', UserProvider::class)
             ->args([service('switchyard_kit.user_store'), tagged_iterator('switchyard.product')]);
-        $services->alias(UserProvider::class, 'switchyard_kit.user_provider');
 
         $services->set('switchyard_kit.user_manager', UserManager::class)
             ->args([service('switchyard_kit.user_store'), service('security.password_hasher_factory')]);

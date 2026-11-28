@@ -102,8 +102,11 @@ final class UsersTest extends TestCase
         $this->client->request('GET', '/alpha/items');
         self::assertMatchesRegularExpression('#<a href="/alpha/items" role="menuitem"><svg[^>]*>.*?</svg>My notifications</a>#', $this->content());
 
+        self::assertStringNotContainsString('Beta alerts', $this->content(), 'the viewer cannot open beta');
+
         $this->client->request('GET', '/switchyard/account');
         self::assertStringContainsString('data-account-sections', $this->content());
+        self::assertStringNotContainsString('Beta alerts', $this->content());
         self::assertStringContainsString('<dt><a href="/alpha/items">My notifications</a></dt><dd>What alpha tells you about.</dd>', $this->content());
     }
 

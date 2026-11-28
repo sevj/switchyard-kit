@@ -20,6 +20,10 @@
         "symfony/twig-bundle": "^7.4 || ^8.0",
         "twig/twig": "^3.12"
     },
+    "conflict": {
+        "doctrine/dbal": "<4.0",
+        "symfony/security-bundle": "<7.4"
+    },
     "suggest": {
         "doctrine/dbal": "For the suite's user management (switchyard.security.enabled)",
         "symfony/security-bundle": "To show the logged-in user in the suite bar, list only the products they can open, and for the suite's user management"

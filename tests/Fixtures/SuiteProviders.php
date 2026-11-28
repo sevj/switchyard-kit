@@ -172,8 +172,26 @@ final class BetaAttention implements AttentionProviderInterface
 
 final class AlphaAccountSection implements AccountSectionProviderInterface
 {
+    public function product(): string
+    {
+        return 'alpha';
+    }
+
     public function sections(): iterable
     {
         yield new AccountSection('notifications', 'My notifications', '/alpha/items', 'What alpha tells you about.');
+    }
+}
+
+final class BetaAccountSection implements AccountSectionProviderInterface
+{
+    public function product(): string
+    {
+        return 'beta';
+    }
+
+    public function sections(): iterable
+    {
+        yield new AccountSection('beta_alerts', 'Beta alerts', '/beta');
     }
 }

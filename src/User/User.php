@@ -19,6 +19,8 @@ final class User implements UserInterface, PasswordAuthenticatedUserInterface, E
      * @param array<string, AccessLevel> $access     access level per product id
      * @param list<string>               $extraRoles roles set by the host, kept as they are
      * @param list<string>               $products   the installed products, which a suite admin may all operate
+     *
+     * @internal users are created through UserManager; read them through the properties and accessTo()
      */
     public function __construct(
         public readonly ?int $id,

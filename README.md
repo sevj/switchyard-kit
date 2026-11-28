@@ -4,8 +4,9 @@ The shared back office of the [Switchyard](https://github.com/sevj/switchyard) s
 product page extends, the products and their navigation. With one product installed it is that
 product's back office; with several, one back office with a suite bar and a product launcher.
 
-Version 0.1 is the shell only. Users, permissions, search, health and the suite pages come later
-(design: `docs/design/suite.md` in sevj/switchyard, sections 2 and 3).
+It brings the shell, the suite pages (overview, health, search), the suite's users and the extension
+points products implement to appear in them (design: `docs/design/suite.md` in sevj/switchyard,
+sections 2, 3 and 5). See *Versioning* for what the 1.x versions promise.
 
 Requires PHP 8.4, Symfony 7.4 or 8, Twig and the Translation component, and
 [sevj/switchyard-ui](https://github.com/sevj/switchyard-ui) for the stylesheet, script, icons and
@@ -45,7 +46,7 @@ final class TollboothProduct implements ProductInterface
     public function version(): string { return '0.27.0'; }
     public function homeRoute(): string { return 'tollbooth_dashboard'; }
     public function mark(): string { return '@TollboothDashboard/_mark.svg.twig'; } // or inline <svg>
-    public function summary(): ?string { return null; }               // one line for the launcher
+    public function tagline(): ?string { return null; }               // one line for the launcher
 }
 ```
 
@@ -85,7 +86,7 @@ final class TollboothNavigation implements NavigationProviderInterface
 | --- | --- |
 | `label` | a translation key in `domain`, or the text itself when `domain` is null |
 | `route`, `routeParameters` | where the entry links |
-| `icon` | a name from switchyard-ui's icon set, or inline SVG markup |
+| `icon` | a name from switchyard-ui's icon set, inline SVG markup, or a Twig template name ending in `.twig` (another product's mark) |
 | `active` | null (default): active on its own route; a bool; or a closure receiving the current route and its parameters |
 | `counter`, `counterTone` | a number after the label, coloured by a `Tone` (ok, running, waiting, warning, bad, neutral, info, off) |
 | `visible` | false hides the entry |
@@ -118,9 +119,11 @@ also name it: render the template with a `shell_product` variable.
 
 From two products on, the suite bar appears above the page with the product launcher, which lists only
 the products the current user can open (the host's `access_control` rules, applied to each product's
-home URL), and, when a
-user is logged in, a user menu where the theme switch moves. The bar's suite search and health come
-with the suite features (later versions).
+home URL), the suite search, what needs attention (see *Suite pages*) and, when a user is logged in, a
+user menu where the theme switch moves.
+
+The suite's own pages and the login carry Switchyard's favicon; a product's pages declare theirs in the
+`head` block.
 
 ## Users
 
@@ -193,6 +196,30 @@ pages).
 With several products, the user screens are the suite's own app, with its menu and the products
 below it; with one product, they show inside it.
 
+### For a product or a host
+
+Code that handles users goes through `Switchyard\Kit\User\UserManager` (service
+`switchyard_kit.user_manager`, autowirable), which applies the same rules as the screens:
+
+| Method | Does |
+| --- | --- |
+| `setup()` | creates the table when it is missing; true when it did |
+| `find(id)`, `findByEmail(email)` | a user, or null |
+| `create(email, plainPassword, displayName, suiteAdmin, access, enabled)` | a new user; throws `UserRuleException` |
+| `import(email, passwordHash, displayName, suiteAdmin, access, enabled, createdAt)` | a user brought over from another user base with the hash it has (Symfony rehashes it at the next login), or null when the email is taken |
+| `update(…)`, `updateProfile(…)`, `changePassword(…)`, `delete(user)` | as the screens do |
+
+A `User` is read through its properties (`email`, `displayName`, `enabled`, `suiteAdmin`, `access`,
+`locale`, `createdAt`, `lastLoginAt`) and `accessTo(product)`. A `UserRuleException`'s message is a
+translation key of the `switchyard` domain (`user.error.*`), stable across 1.x.
+
+A product that turns the users on for its host (as Fluxx does when its own security is on) prepends
+`switchyard.security.enabled: true` and, when the host has not, the provider
+`switchyard_users: { id: switchyard_kit.user_provider }` and a password hasher for
+`Switchyard\Kit\User\User`. A product with its own login route renders `@SwitchyardKit/login.html.twig`
+with `brand` (`id`, `name`, `mark`, optionally `favicon`), `last_username`, `error` (the
+`AuthenticationException` or null) and `action` (where the form posts).
+
 ## Suite pages
 
 The kit's routes (`type: switchyard`, see Users) also bring the suite's own pages, under `/switchyard`:
@@ -251,6 +278,34 @@ switchyard:
 `/switchyard/health.json` is for monitoring tools, which rarely log in: make it public in the host's
 `access_control` (`- { path: ^/switchyard/health\.json, roles: PUBLIC_ACCESS }`) and send the token as
 `Authorization: Bearer <token>` or `?token=`.
+
+## Versioning
+
+Semantic Versioning, from 1.0. The public API is:
+
+- the interfaces products implement, with their tags: `ProductInterface` (`switchyard.product`),
+  `NavigationProviderInterface`, `HealthCheckProviderInterface`, `ProductSummaryProviderInterface`,
+  `ActivityProviderInterface`, `SearchProviderInterface`, `AttentionProviderInterface`,
+  `AccountSectionProviderInterface`;
+- the value objects they return, including their constructor argument names, and the enums `Tone`,
+  `HealthStatus` and `AccessLevel`;
+- `UserManager`, `UserRuleException` with its message keys, and what `User` exposes besides its
+  constructor;
+- `@SwitchyardKit/shell.html.twig` with its blocks and the `shell_product` variable, and
+  `@SwitchyardKit/login.html.twig` with the context above;
+- the route type `switchyard`, the route names and the `/switchyard` paths, the configuration, the roles
+  and the `switchyard_users` provider, the service ids `switchyard_kit.user_manager` and
+  `switchyard_kit.user_provider`, the commands, and the `switchyard` translation domain.
+
+Not part of it: what is marked `@internal` (among them `UserStore`, `UserProvider`, the `Shell` that
+`sy_shell()` returns, and `SearchQuery`'s constructor), the other templates, the markup of the kit's own
+pages, and the `switchyard_user` table, which only the commands and `UserManager` touch.
+
+- A new interface, value object argument (last, optional), enum case, route or configuration key comes
+  in a minor version. Code that matches on `Tone`, `HealthStatus` or `AccessLevel` keeps a default arm.
+- An interface never gains a method in 1.x: a new capability comes as a new, optional interface.
+
+Upgrading from 0.x: see [UPGRADE-1.0.md](UPGRADE-1.0.md).
 
 ## Development
 

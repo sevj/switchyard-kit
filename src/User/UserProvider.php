@@ -16,6 +16,10 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  * The `switchyard_users` provider. A disabled user is not found, so they can't log in, and a
  * session of a user disabled meanwhile ends at the next request.
  *
+ * Reached through its service id, switchyard_kit.user_provider.
+ *
+ * @internal
+ *
  * @implements UserProviderInterface<User>
  */
 final readonly class UserProvider implements UserProviderInterface, PasswordUpgraderInterface

@@ -10,6 +10,8 @@ use Doctrine\DBAL\Types\Types;
 
 /**
  * The suite's users in one table (`switchyard_user`), through Doctrine DBAL: no ORM needed.
+ *
+ * @internal products and hosts go through UserManager
  */
 final readonly class UserStore
 {

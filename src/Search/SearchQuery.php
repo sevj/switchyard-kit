@@ -11,6 +11,8 @@ final readonly class SearchQuery
 {
     /**
      * @param float $deadline when the provider's budget runs out, in seconds on the hrtime clock
+     *
+     * @internal the kit builds the query; a provider reads text and limit, and calls expired() and within()
      */
     public function __construct(
         public string $text,

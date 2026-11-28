@@ -133,6 +133,7 @@ final class UsersKernel extends Kernel
             $services->set(BetaActivity::class);
             $services->set(SlowSearch::class);
             $services->set(BetaAttention::class);
+            $services->set(BetaAccountSection::class);
         }
     }
 

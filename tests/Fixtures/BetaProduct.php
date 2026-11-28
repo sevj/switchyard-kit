@@ -33,7 +33,7 @@ final class BetaProduct implements ProductInterface
         return '@Fixtures/beta_mark.svg.twig';
     }
 
-    public function summary(): ?string
+    public function tagline(): ?string
     {
         return null;
     }

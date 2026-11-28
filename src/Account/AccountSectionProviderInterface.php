@@ -12,6 +12,11 @@ namespace Switchyard\Kit\Account;
 interface AccountSectionProviderInterface
 {
     /**
+     * The product id, as ProductInterface::id() gives it: its sections show only to users who can open it.
+     */
+    public function product(): string;
+
+    /**
      * @return iterable<AccountSection>
      */
     public function sections(): iterable;
