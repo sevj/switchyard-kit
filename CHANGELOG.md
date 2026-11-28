@@ -18,7 +18,9 @@ All notable changes to this package are documented in this file. The format foll
     has a time budget (`switchyard.search.budget_ms`) and a limit; suite admins also find users.
 - The interfaces products implement for them, tagged automatically: `HealthCheckProviderInterface`,
   `ProductSummaryProviderInterface`, `ActivityProviderInterface`, `SearchProviderInterface`.
-- With several products, the suite bar's brand links to the overview and its field searches the suite.
+- With several products, the suite bar's brand links to the overview and its field searches the suite. With
+  switchyard-ui 0.1.5, the field also opens the Ctrl K search dialog (switchyard-ui 0.1.5 or later is
+  required).
 
 ## [0.2.0] - 2026-11-28
 
