@@ -19,3 +19,4 @@ All notable changes to this package are documented in this file. The format foll
   menu from two installed products.
 - The `sy_shell()` Twig function behind it, and the `switchyard` translation domain in English and
   French.
+- Requires sevj/switchyard-ui ^0.1 for the stylesheet, script, icons and asset route.

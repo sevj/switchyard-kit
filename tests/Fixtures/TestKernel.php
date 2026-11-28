@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Tests\Fixtures;
 
 use Switchyard\Kit\SwitchyardKitBundle;
+use Switchyard\Ui\Asset\AssetRoutes;
+use Switchyard\Ui\SwitchyardUiBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
+use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 /**
@@ -18,7 +22,9 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
  */
 final class TestKernel extends Kernel
 {
-    use MicroKernelTrait;
+    use MicroKernelTrait {
+        loadRoutes as private loadKernelRoutes;
+    }
 
     public function __construct(private readonly int $productCount)
     {
@@ -29,6 +35,7 @@ final class TestKernel extends Kernel
     {
         yield new FrameworkBundle();
         yield new TwigBundle();
+        yield new SwitchyardUiBundle();
         yield new SwitchyardKitBundle();
     }
 
@@ -61,11 +68,10 @@ final class TestKernel extends Kernel
         ]);
 
         $container->extension('twig', [
-            'paths' => [__DIR__.'/templates' => 'Fixtures', __DIR__.'/ui' => 'SwitchyardUi'],
+            'paths' => [__DIR__.'/templates' => 'Fixtures'],
         ]);
 
         $services = $container->services()->defaults()->autowire()->autoconfigure();
-        $services->set(StubUiExtension::class);
         $services->set(PageController::class)->public();
         $services->set(AlphaProduct::class);
         $services->set(AlphaNavigation::class);
@@ -83,5 +89,13 @@ final class TestKernel extends Kernel
         $routes->add('alpha_item', '/alpha/items/{id}')->controller(PageController::class);
         $routes->add('alpha_as_beta', '/alpha/as-beta')->controller(PageController::class)->defaults(['shellProduct' => 'beta']);
         $routes->add('beta_home', '/beta')->controller(PageController::class);
+    }
+
+    public function loadRoutes(LoaderInterface $loader): RouteCollection
+    {
+        $routes = $this->loadKernelRoutes($loader);
+        AssetRoutes::add($routes, '/sy');
+
+        return $routes;
     }
 }

@@ -26,7 +26,7 @@ final class ShellTest extends TestCase
         self::assertNotNull($page->querySelector('.sy-side-foot .sy-theme [data-theme-choice="auto"]'));
         self::assertNotNull($page->querySelector('.sy-side-foot .state'));
         self::assertStringContainsString('alpha 1.2.0 · symfony ', (string) $page->querySelector('.sy-side-foot')?->textContent);
-        self::assertSame('/assets/ui/switchyard.css', $page->querySelector('link[rel="stylesheet"]')?->getAttribute('href'));
+        self::assertStringStartsWith('/sy/assets/ui/switchyard.css?v=', (string) $page->querySelector('link[rel="stylesheet"]')?->getAttribute('href'));
         self::assertSame('Ctrl K', $page->querySelector('.sy-top .sy-search kbd')?->textContent);
         self::assertSame('test1', trim((string) $page->querySelector('.sy-top .sy-btn .sy-m')?->textContent));
         self::assertNotNull($page->querySelector('.sy-top .sy-btn .sy-dot.warning'));
@@ -49,7 +49,7 @@ final class ShellTest extends TestCase
         self::assertSame('/alpha/items', $active->getAttribute('href'));
         self::assertSame('page', $active->getAttribute('aria-current'));
         self::assertSame('count running', $active->querySelector('.count')?->getAttribute('class'));
-        self::assertSame('map', $page->querySelector('.sy-nav[href="/alpha"] .sy-icon')?->getAttribute('data-icon'));
+        self::assertStringEndsWith('#map', (string) $page->querySelector('.sy-nav[href="/alpha"] .sy-icon use')?->getAttribute('href'));
         self::assertNotNull($page->querySelector('.sy-nav[href="/alpha/items/settings"] .inline-icon'));
         self::assertSame('count', $page->querySelector('.sy-nav[href="/alpha/items/settings"] .count')?->getAttribute('class'));
     }

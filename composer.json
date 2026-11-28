@@ -4,8 +4,12 @@
     "type": "symfony-bundle",
     "license": "MIT",
     "keywords": ["symfony", "bundle", "back-office", "switchyard"],
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" }
+    ],
     "require": {
         "php": "^8.4",
+        "sevj/switchyard-ui": "^0.1",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",

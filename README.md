@@ -17,6 +17,7 @@ The kit is not on Packagist yet: declare its repository, then require it.
 
 ```json
 "repositories": [
+    { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" },
     { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit" }
 ]
 ```
@@ -127,6 +128,3 @@ volumes.
 docker compose run --rm php composer install
 docker compose run --rm php composer qa        # php-cs-fixer, PHPStan (level max), PHPUnit
 ```
-
-Until switchyard-ui is published, the tests stand in for its Twig functions and head template
-(`tests/Fixtures/StubUiExtension.php`, `tests/Fixtures/ui/`).
