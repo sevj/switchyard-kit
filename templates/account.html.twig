@@ -1,0 +1,42 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'account.title'|trans }}{% endblock %}
+{% block crumbs %}<span class="here">{{ 'account.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+<div class="sy-head"><div><h1>{{ 'account.title'|trans }}</h1><div class="sub">{{ user.email }} · {{ 'user.created'|trans({'%date%': user.createdAt|date('Y-m-d')}) }}</div></div></div>
+{% include '@SwitchyardKit/users/_flashes.html.twig' %}
+<div class="sy-cols">
+<form class="sy-panel sy-col" method="post" action="{{ path('switchyard_account') }}">
+<input type="hidden" name="_form" value="profile"><input type="hidden" name="_token" value="{{ sy_token('account.profile') }}">
+<div class="sy-ph"><h2>{{ 'account.profile'|trans }}</h2></div>
+<div class="sy-form">
+<div class="sy-field"><label for="a-name">{{ 'user.display_name'|trans }}</label><input id="a-name" name="display_name" value="{{ user.displayName }}"></div>
+<div class="sy-field"><label for="a-locale">{{ 'account.language'|trans }}</label><select id="a-locale" name="locale"><option value="">{{ 'account.language_browser'|trans }}</option><option value="en"{% if user.locale == 'en' %} selected{% endif %}>English</option><option value="fr"{% if user.locale == 'fr' %} selected{% endif %}>Français</option></select><small>{{ 'account.language_hint'|trans }}</small></div>
+<div class="sy-field"><span>{{ 'shell.theme.label'|trans }}</span><div class="sy-theme" role="group" aria-label="{{ 'shell.theme.label'|trans }}" style="max-width: 260px"><button type="button" data-theme-choice="auto" aria-pressed="true">{{ 'shell.theme.auto'|trans }}</button><button type="button" data-theme-choice="light" aria-pressed="false">{{ 'shell.theme.light'|trans }}</button><button type="button" data-theme-choice="dark" aria-pressed="false">{{ 'shell.theme.dark'|trans }}</button></div><small>{{ 'account.theme_hint'|trans }}</small></div>
+<div class="sy-form-actions"><button class="sy-btn pri" type="submit">{{ 'user.save'|trans }}</button></div>
+</div>
+</form>
+<div class="sy-col">
+<form class="sy-panel" method="post" action="{{ path('switchyard_account') }}">
+<input type="hidden" name="_form" value="password"><input type="hidden" name="_token" value="{{ sy_token('account.password') }}">
+<div class="sy-ph"><h2>{{ 'account.password'|trans }}</h2></div>
+<div class="sy-form">
+<div class="sy-field"><label for="a-current">{{ 'account.current_password'|trans }}</label><input id="a-current" type="password" name="current_password" autocomplete="current-password" required></div>
+<div class="sy-field"><label for="a-new">{{ 'user.new_password'|trans }}</label><input id="a-new" type="password" name="new_password" autocomplete="new-password" required><small>{{ 'user.password_hint'|trans }}</small></div>
+<div class="sy-form-actions"><button class="sy-btn" type="submit">{{ 'account.change_password'|trans }}</button></div>
+</div>
+</form>
+<section class="sy-panel" style="margin-top: 24px">
+<div class="sy-ph"><h2>{{ 'account.access'|trans }}</h2></div>
+<dl class="sy-kv" style="padding: 14px 20px 18px">
+{% if user.suiteAdmin %}<dt>{{ 'users.suite_admin'|trans }}</dt><dd>{{ 'user.suite_admin_hint'|trans }}</dd>{% endif %}
+{% for product in products %}
+{% set level = user.accessTo(product.id) %}
+<dt>{{ product.id }}</dt><dd>{% if level %}<span class="sy-badge neutral">{{ ('access.' ~ level.value)|trans|upper }}</span> {{ ('access.' ~ level.value ~ '_hint')|trans }}{% else %}<span class="sy-mu">{{ 'access.none'|trans }}</span>{% endif %}</dd>
+{% endfor %}
+</dl>
+</section>
+</div>
+</div>
+{% endblock %}

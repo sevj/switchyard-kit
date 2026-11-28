@@ -122,6 +122,77 @@ home URL), and, when a
 user is logged in, a user menu where the theme switch moves. The bar's suite search and health come
 with the suite features (later versions).
 
+## Users
+
+The suite can manage its own users: one login and one user screen for every installed product
+(suite.md, section 5). It is off by default and needs SecurityBundle and Doctrine DBAL.
+
+```yaml
+# config/packages/switchyard.yaml
+switchyard:
+    security:
+        enabled: true
+        connection: default        # a DoctrineBundle connection name, or a DBAL service id
+        table: switchyard_user
+```
+
+```
+bin/console switchyard:user:setup                 # creates the table; --dump-sql for a migration
+bin/console switchyard:user:create ops@example.com --suite-admin
+bin/console switchyard:user:create anna@example.com --access fluxx=operator --access tollbooth=viewer
+```
+
+Import the kit's routes (the login, the user screens and My account, under `/switchyard`):
+
+```yaml
+# config/routes/switchyard.yaml
+switchyard:
+    resource: .
+    type: switchyard
+```
+
+The kit registers the `switchyard_users` provider and a password hasher. The firewall and the access
+rules stay the host's:
+
+```yaml
+# config/packages/security.yaml
+security:
+    firewalls:
+        switchyard:
+            pattern: ^/switchyard
+            lazy: true
+            provider: switchyard_users
+            form_login:
+                login_path: switchyard_login
+                check_path: switchyard_login
+                enable_csrf: true
+            logout:
+                path: switchyard_logout
+    access_control:
+        - { path: ^/switchyard/login, roles: PUBLIC_ACCESS }
+        - { path: ^/switchyard/users, roles: ROLE_SWITCHYARD_ADMIN }
+        - { path: ^/switchyard/fluxx, roles: ROLE_FLUXX_VIEWER }
+        - { path: ^/switchyard/tollbooth, roles: ROLE_TOLLBOOTH_VIEWER }
+        - { path: ^/switchyard, roles: ROLE_USER }
+```
+
+Each user has, product by product, no access, viewer or operator, or is a suite admin. The roles
+follow:
+
+| | Roles |
+| --- | --- |
+| viewer of fluxx | `ROLE_FLUXX_VIEWER` |
+| operator of fluxx | `ROLE_FLUXX_VIEWER`, `ROLE_FLUXX_OPERATOR` |
+| suite admin | `ROLE_SWITCHYARD_ADMIN`, plus viewer and operator of every installed product |
+
+Every user gets `ROLE_USER`. A disabled user can't log in. The last active suite admin can't be
+disabled, demoted or deleted, and nobody can disable or delete their own account. My account lets
+every user change their name, password and language (applied by switchyard-ui to every product's
+pages).
+
+With several products, the user screens are the suite's own app, with its menu and the products
+below it; with one product, they show inside it.
+
 ## Development
 
 PHP is not needed on the host: everything runs in Docker. `vendor/` and the caches live in Docker

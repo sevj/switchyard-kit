@@ -13,3 +13,101 @@ shell:
     installed: Installed products
   user:
     label: Account
+    logout: Log out
+  nav:
+    users: Users
+    account: My account
+  products: Products
+login:
+  title: Log in
+  email: Email
+  password: Password
+  submit: Log in
+access:
+  none: no access
+  viewer: viewer
+  operator: operator
+  viewer_hint: every screen, read only
+  operator_hint: every screen, plus the operational actions
+users:
+  title: Users
+  crumb: users
+  count: '{1} 1 user|]1,Inf[ %count% users'
+  add: Add a user
+  filter: Filter the users
+  search: Email or name
+  search_submit: Search
+  search_reset: Reset
+  user: User
+  access: Access
+  last_login: Last login
+  status: Status
+  active: active
+  disabled: disabled
+  never: never logged in
+  you: you
+  suite_admin: Suite admin
+  empty: No user yet.
+  empty_search: No user matches "%query%".
+  shown: '%shown% of %count%'
+  pages: Pages
+user:
+  new: New user
+  created: created %date%
+  last_login: last login %date%
+  account: Account
+  email: Email
+  email_locked: The email is the login and can't be changed.
+  display_name: Display name
+  password: Password
+  new_password: New password
+  password_keep: leave empty to keep the current one
+  password_hint: 8 characters at least.
+  enabled: Active
+  enabled_hint: A disabled user can't log in; their access is kept.
+  access: Access
+  suite_admin_hint: 'The whole suite: every product, present and future, plus users and settings. Overrides the levels below.'
+  access_hint: Viewer reads every screen of the product; operator also runs its actions (relaunch, cancel, revoke a key…).
+  cancel: Cancel
+  save: Save
+  create: Create the user
+  disable: Disable
+  enable: Enable
+  disable_confirm: Disable %email%? They will no longer be able to log in.
+  enable_confirm: Enable %email% again?
+  delete: Delete
+  delete_title: Delete %email%?
+  delete_text: The account and its access are removed. What this user did keeps showing their email.
+  delete_confirm: Type the email to confirm
+  delete_keep: Keep the user
+  delete_submit: Delete the user
+  flash:
+    created: User created.
+    updated: User saved.
+    enabled: User enabled.
+    disabled: User disabled.
+    deleted: User deleted.
+  error:
+    email: Enter a valid email.
+    email_taken: A user already has this email.
+    password: The password needs 8 characters at least.
+    current_password: The current password is not right.
+    last_admin: The suite needs at least one active suite admin.
+    self: You can't disable or delete your own account.
+    confirm: Type the user's email exactly to delete it.
+    locale: Choose English, French or the browser's language.
+account:
+  title: My account
+  crumb: my account
+  profile: Profile
+  language: Language
+  language_browser: the browser's
+  language_hint: Applies to every product's pages.
+  theme_hint: Kept in this browser.
+  password: Password
+  current_password: Current password
+  change_password: Change the password
+  access: My access
+  flash:
+    profile: Profile saved.
+    password: Password changed.

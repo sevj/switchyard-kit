@@ -1,0 +1,49 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'users.title'|trans }}{% endblock %}
+{% block crumbs %}<span class="here">{{ 'users.crumb'|trans }}</span>{% endblock %}
+{% block search_placeholder %}{{ 'users.filter'|trans }}{% endblock %}
+{% block body %}
+<div class="sy-head">
+<div><h1>{{ 'users.title'|trans }}</h1><div class="sub">{{ 'users.count'|trans({'%count%': all}) }}</div></div>
+<div class="sy-actions"><a class="sy-btn pri" href="{{ path('switchyard_user_new') }}">{{ 'users.add'|trans }}</a></div>
+</div>
+{% include '@SwitchyardKit/users/_flashes.html.twig' %}
+<form class="sy-filters" method="get" action="{{ path('switchyard_users') }}" role="search">
+<label class="sy-flt query"><span class="sy-sr">{{ 'users.search'|trans }}</span><input type="search" name="q" value="{{ query }}" placeholder="{{ 'users.search'|trans }}"></label>
+<button class="sy-btn" type="submit">{{ 'users.search_submit'|trans }}</button>
+{% if query %}<a class="sy-btn ghost" href="{{ path('switchyard_users') }}">{{ 'users.search_reset'|trans }}</a>{% endif %}
+</form>
+<section class="sy-panel">
+{% if users is empty %}
+<div class="sy-empty">{{ query ? 'users.empty_search'|trans({'%query%': query}) : 'users.empty'|trans }}</div>
+{% else %}
+{% set columns = 'minmax(220px,1.6fr)' %}
+{% for product in products %}{% set columns = columns ~ ' 120px' %}{% endfor %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols:{{ columns }} 140px 110px;--min:{{ 470 + products|length * 120 }}px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'users.user'|trans }}</span>{% for product in products %}<span role="columnheader">{{ product.id }}</span>{% endfor %}<span role="columnheader">{{ 'users.last_login'|trans }}</span><span role="columnheader">{{ 'users.status'|trans }}</span></div>
+{% for user in users %}
+<a class="sy-tr" role="row" href="{{ path('switchyard_user', {id: user.id}) }}" data-search-text="{{ user.email }} {{ user.displayName }}">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'users.user'|trans }}</span><span class="strong{{ user.enabled ? '' : ' sy-mu' }}">{{ user.email }}{% if user.id == current_id %} <span class="sy-mu">· {{ 'users.you'|trans }}</span>{% endif %}</span><small>{{ user.displayName ?? '—' }}</small></span>
+{% if user.suiteAdmin %}
+<span role="cell" style="grid-column: span {{ products|length }}"><span class="sy-cell-label">{{ 'users.access'|trans }}</span><span class="sy-badge {{ user.enabled ? 'running' : 'off' }}">{{ 'users.suite_admin'|trans|upper }}</span></span>
+{% else %}
+{% for product in products %}
+{% set level = user.access[product.id] ?? null %}
+<span role="cell"><span class="sy-cell-label">{{ product.id }}</span>{% if level %}<span class="sy-badge {{ user.enabled ? 'neutral' : 'off' }}">{{ ('access.' ~ level.value)|trans|upper }}</span>{% else %}<span class="sy-mu">—</span>{% endif %}</span>
+{% endfor %}
+{% endif %}
+<span role="cell"><span class="sy-cell-label">{{ 'users.last_login'|trans }}</span>{% if user.lastLoginAt %}{{ user.lastLoginAt|date('Y-m-d H:i') }}{% else %}<span class="sy-mu">{{ 'users.never'|trans }}</span>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'users.status'|trans }}</span><span class="sy-dot {{ user.enabled ? 'ok' : 'off' }}"></span>{{ (user.enabled ? 'users.active' : 'users.disabled')|trans }}</span>
+</a>
+{% endfor %}
+</div>
+</div>
+<div class="sy-foot"><span>{{ 'users.shown'|trans({'%shown%': users|length, '%count%': total}) }}</span>
+{% if pages > 1 %}<nav class="sy-pages" aria-label="{{ 'users.pages'|trans }}">{% for p in 1..pages %}<a href="{{ path('switchyard_users', {q: query ?: null, page: p}) }}"{% if p == page %} aria-current="page"{% endif %}>{{ p }}</a>{% endfor %}</nav>{% endif %}
+</div>
+{% endif %}
+</section>
+{% endblock %}

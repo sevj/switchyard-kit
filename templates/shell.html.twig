@@ -36,7 +36,12 @@
 <summary class="sy-bar-user"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{{ sy_shell.user }}</summary>
 <div class="sy-menu" role="menu" aria-label="{{ 'shell.user.label'|trans }}">
 <div class="lbl">{{ sy_shell.user }}</div>
+{% if sy_shell.accountHref %}<a href="{{ sy_shell.accountHref }}" role="menuitem">{{ sy_icon('key') }}{{ 'shell.nav.account'|trans }}</a>
+<div class="sep"></div>
+{% endif %}
 {{ sy_theme_switch }}
+{% if sy_shell.logoutHref %}<a href="{{ sy_shell.logoutHref }}" role="menuitem">{{ sy_icon('logout') }}{{ 'shell.user.logout'|trans }}</a>
+{% endif %}
 </div>
 </details>
 {% endif %}
@@ -63,7 +68,10 @@
 
 <div class="sy-side-foot">
 {% block side_foot %}{% endblock %}
-{% if not sy_with_user_menu %}{{ sy_theme_switch }}
+{% if not sy_with_user_menu %}
+{% if sy_shell.user and (sy_shell.accountHref or sy_shell.logoutHref) %}<div class="state"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{% if sy_shell.accountHref %}<a href="{{ sy_shell.accountHref }}">{{ sy_shell.user }}</a>{% else %}{{ sy_shell.user }}{% endif %}{% if sy_shell.logoutHref %} · <a href="{{ sy_shell.logoutHref }}">{{ 'shell.user.logout'|trans }}</a>{% endif %}</div>
+{% endif %}
+{{ sy_theme_switch }}
 {% endif %}
 <div>{{ sy_shell.product.id }} {{ sy_shell.product.version }} · symfony {{ sy_shell.symfonyVersion }}</div>
 </div>

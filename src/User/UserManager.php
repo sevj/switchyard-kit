@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Switchyard\Kit\User;
+
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+
+/**
+ * Creates and changes users, with the rules the screens and the commands share.
+ */
+final readonly class UserManager
+{
+    public const int MIN_PASSWORD_LENGTH = 8;
+    public const array LOCALES = ['en', 'fr'];
+
+    public function __construct(
+        private UserStore $store,
+        private PasswordHasherFactoryInterface $hashers,
+    ) {
+    }
+
+    /**
+     * @param array<string, AccessLevel> $access
+     *
+     * @throws UserRuleException
+     */
+    public function create(string $email, string $plainPassword, ?string $displayName = null, bool $suiteAdmin = false, array $access = [], bool $enabled = true): User
+    {
+        $email = mb_strtolower(trim($email));
+
+        if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
+            throw new UserRuleException('user.error.email');
+        }
+
+        if (null !== $this->store->findByEmail($email)) {
+            throw new UserRuleException('user.error.email_taken');
+        }
+
+        return $this->store->insert(new User(
+            id: null,
+            email: $email,
+            password: $this->hash($plainPassword),
+            displayName: self::name($displayName),
+            enabled: $enabled,
+            suiteAdmin: $suiteAdmin,
+            access: $access,
+        ));
+    }
+
+    /**
+     * @param array<string, AccessLevel> $access
+     *
+     * @throws UserRuleException
+     */
+    public function update(User $user, ?string $displayName, bool $suiteAdmin, array $access, bool $enabled, ?string $plainPassword = null): User
+    {
+        if ($this->losesLastAdmin($user, $suiteAdmin && $enabled)) {
+            throw new UserRuleException('user.error.last_admin');
+        }
+
+        $updated = new User(
+            id: $user->id,
+            email: $user->email,
+            password: null === $plainPassword || '' === $plainPassword ? $user->password : $this->hash($plainPassword),
+            displayName: self::name($displayName),
+            enabled: $enabled,
+            suiteAdmin: $suiteAdmin,
+            access: $access,
+            extraRoles: $user->extraRoles,
+            locale: $user->locale,
+            createdAt: $user->createdAt,
+            lastLoginAt: $user->lastLoginAt,
+        );
+        $this->store->update($updated);
+
+        return $updated;
+    }
+
+    /**
+     * @throws UserRuleException
+     */
+    public function delete(User $user): void
+    {
+        if (null === $user->id || $this->losesLastAdmin($user, false)) {
+            throw new UserRuleException('user.error.last_admin');
+        }
+
+        $this->store->delete($user->id);
+    }
+
+    /**
+     * What a user changes on their own account: name and language.
+     *
+     * @throws UserRuleException
+     */
+    public function updateProfile(User $user, ?string $displayName, ?string $locale): User
+    {
+        if (null !== $locale && !\in_array($locale, self::LOCALES, true)) {
+            throw new UserRuleException('user.error.locale');
+        }
+
+        $updated = new User($user->id, $user->email, $user->password, self::name($displayName), $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $locale, $user->createdAt, $user->lastLoginAt);
+        $this->store->update($updated);
+
+        return $updated;
+    }
+
+    /**
+     * @throws UserRuleException
+     */
+    public function changePassword(User $user, string $currentPassword, string $newPassword): void
+    {
+        if (!$this->hashers->getPasswordHasher(User::class)->verify($user->password, $currentPassword)) {
+            throw new UserRuleException('user.error.current_password');
+        }
+
+        $this->store->update(new User($user->id, $user->email, $this->hash($newPassword), $user->displayName, $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $user->locale, $user->createdAt, $user->lastLoginAt));
+    }
+
+    /**
+     * @throws UserRuleException
+     */
+    private function hash(string $plainPassword): string
+    {
+        if (mb_strlen($plainPassword) < self::MIN_PASSWORD_LENGTH || '' === trim($plainPassword)) {
+            throw new UserRuleException('user.error.password');
+        }
+
+        return $this->hashers->getPasswordHasher(User::class)->hash($plainPassword);
+    }
+
+    /**
+     * Whether the change leaves the suite without an active suite admin.
+     */
+    private function losesLastAdmin(User $user, bool $stillActiveAdmin): bool
+    {
+        return $user->suiteAdmin && $user->enabled && !$stillActiveAdmin && $this->store->countActiveSuiteAdmins() <= 1;
+    }
+
+    private static function name(?string $displayName): ?string
+    {
+        $displayName = trim((string) $displayName);
+
+        return '' === $displayName ? null : $displayName;
+    }
+}

@@ -7,8 +7,10 @@ namespace Switchyard\Kit\Shell;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
 use Switchyard\Kit\Product\ProductInterface;
+use Switchyard\Kit\SwitchyardKitBundle;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -34,8 +36,13 @@ final readonly class ShellBuilder
     ) {
     }
 
+    public const string KIT = 'switchyard';
+    public const string KIT_MARK = '<svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>';
+
     /**
-     * @param ?string $productId the current product; null picks it from the current route's name
+     * @param ?string $productId the current product; null picks it from the current route's name. The kit's
+     *                           own pages pass `switchyard`: with several products they are the suite's
+     *                           app, with one product they show inside it (suite.md 2.2)
      */
     public function build(?string $productId = null): Shell
     {
@@ -52,8 +59,77 @@ final readonly class ShellBuilder
         /** @var array<string, mixed> $parameters */
         $parameters = \is_array($parameters) ? $parameters : [];
 
-        $current = $this->currentProduct($products, $productId, $route);
+        $kit = self::KIT === $productId || (null === $productId && null !== $route && str_starts_with($route, self::KIT.'_'));
+        $kitApp = $kit && \count($products) > 1;
+        $current = $kitApp ? self::KIT : ($kit ? array_key_first($products) : $this->currentProduct($products, $productId, $route));
+        $views = $this->productViews($products, $current);
+        $sections = $this->sections($current, $route, $parameters);
 
+        if ($kitApp) {
+            $currentView = new ShellProduct(self::KIT, 'Switchyard', SwitchyardKitBundle::VERSION, self::KIT_MARK, null, $this->homeUrl(), true);
+            $items = array_map(static fn (ShellProduct $view): ShellItem => new ShellItem($view->id, null, $view->href, $view->markIsMarkup() ? $view->mark : null, false, null, null), $views);
+
+            if ([] !== $items) {
+                $sections[] = new ShellSection('shell.products', 'switchyard', $items);
+            }
+        } else {
+            $currentView = array_values(array_filter($views, static fn (ShellProduct $view): bool => $view->current))[0];
+        }
+
+        $user = $this->tokens?->getToken()?->getUserIdentifier();
+
+        return new Shell(
+            $currentView,
+            $views,
+            \count($products),
+            $sections,
+            $this->environment,
+            Kernel::VERSION,
+            $user,
+            null === $user ? null : $this->url('switchyard_account'),
+            null === $user ? null : $this->url('switchyard_logout'),
+        );
+    }
+
+    /**
+     * Where to go when nothing else is asked: the first product the user can open.
+     */
+    public function homeUrl(): string
+    {
+        foreach ($this->productViews($this->indexProducts(), null) as $view) {
+            return $view->href;
+        }
+
+        return $this->url('switchyard_account') ?? '/';
+    }
+
+    /**
+     * The mark and name on the login page: Switchyard's with several products, else the product's.
+     *
+     * @return array{id: string, name: string, mark: string}
+     */
+    public function loginBrand(): array
+    {
+        $products = $this->indexProducts();
+
+        if (1 === \count($products)) {
+            $product = array_values($products)[0];
+
+            return ['id' => $product->id(), 'name' => $product->name(), 'mark' => $product->mark()];
+        }
+
+        return ['id' => self::KIT, 'name' => 'Switchyard', 'mark' => self::KIT_MARK];
+    }
+
+    /**
+     * The products the current user can open; the current one is always listed.
+     *
+     * @param array<string, ProductInterface> $products
+     *
+     * @return list<ShellProduct>
+     */
+    private function productViews(array $products, ?string $current): array
+    {
         $views = [];
 
         foreach ($products as $id => $product) {
@@ -63,20 +139,19 @@ final readonly class ShellBuilder
                 continue;
             }
 
-            $views[] = new ShellProduct(
-                $id,
-                $product->name(),
-                $product->version(),
-                $product->mark(),
-                $product->summary(),
-                $href,
-                $id === $current,
-            );
+            $views[] = new ShellProduct($id, $product->name(), $product->version(), $product->mark(), $product->summary(), $href, $id === $current);
         }
 
-        $currentView = array_values(array_filter($views, static fn (ShellProduct $view): bool => $view->current))[0];
+        return $views;
+    }
 
-        return new Shell($currentView, $views, \count($products), $this->sections($current, $route, $parameters), $this->environment, Kernel::VERSION, $this->tokens?->getToken()?->getUserIdentifier());
+    private function url(string $route): ?string
+    {
+        try {
+            return $this->urls->generate($route);
+        } catch (RouteNotFoundException) {
+            return null;
+        }
     }
 
     /**
