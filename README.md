@@ -217,6 +217,8 @@ text, translated by the product.
 | `Summary\ProductSummaryProviderInterface` | `switchyard.summary` | its card: up to three figures and three lines |
 | `Activity\ActivityProviderInterface` | `switchyard.activity` | what happened lately, newest first |
 | `Search\SearchProviderInterface` | `switchyard.search` | its search results, within a time budget |
+| `Attention\AttentionProviderInterface` | `switchyard.attention` | what needs attention now, shown in the suite bar ("2 critical"), for the products the user can open; a count of 0 hides an item |
+| `Account\AccountSectionProviderInterface` | `switchyard.account_section` | pages of the user's own area ("My notifications"), linked from My account and the suite bar's user menu; the product serves each page on its own route under `/switchyard/me/<id>` |
 
 ```php
 final class AcmeHealth implements HealthCheckProviderInterface

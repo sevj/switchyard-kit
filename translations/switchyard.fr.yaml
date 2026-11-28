@@ -104,6 +104,7 @@ account:
   title: Mon compte
   crumb: mon compte
   profile: Profil
+  sections: Autres réglages
   language: Langue
   language_browser: celle du navigateur
   language_hint: S'applique aux pages de tous les produits.

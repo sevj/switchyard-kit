@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit;
 
+use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
+use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LoginController;
@@ -45,7 +47,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '0.3.3';
+    public const string VERSION = '0.4.0';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -123,6 +125,8 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(HealthCheckProviderInterface::class)->addTag('switchyard.health');
         $builder->registerForAutoconfiguration(ProductSummaryProviderInterface::class)->addTag('switchyard.summary');
         $builder->registerForAutoconfiguration(ActivityProviderInterface::class)->addTag('switchyard.activity');
+        $builder->registerForAutoconfiguration(AttentionProviderInterface::class)->addTag('switchyard.attention');
+        $builder->registerForAutoconfiguration(AccountSectionProviderInterface::class)->addTag('switchyard.account_section');
         $builder->registerForAutoconfiguration(SearchProviderInterface::class)->addTag('switchyard.search');
 
         /** @var array{enabled: bool, connection: string, table: string} $security */
@@ -139,6 +143,8 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('security.token_storage')->nullOnInvalid(),
                 service('switchyard_kit.product_access'),
                 service('security.logout_url_generator')->nullOnInvalid(),
+                tagged_iterator('switchyard.attention'),
+                tagged_iterator('switchyard.account_section'),
             ]);
         $services->alias(ShellBuilder::class, 'switchyard_kit.shell_builder');
 

@@ -104,6 +104,7 @@ account:
   title: My account
   crumb: my account
   profile: Profile
+  sections: More settings
   language: Language
   language_browser: the browser's
   language_hint: Applies to every product's pages.

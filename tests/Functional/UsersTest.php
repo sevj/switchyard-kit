@@ -80,6 +80,33 @@ final class UsersTest extends TestCase
         );
     }
 
+    public function testTheSuiteBarShowsWhatNeedsAttentionInTheProductsTheUserCanOpen(): void
+    {
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/alpha/items');
+        $page = $this->content();
+
+        self::assertStringContainsString('<a class="sy-bar-health" href="/alpha/items" style="text-decoration: none" data-attention><span class="sy-dot bad"></span>2 critical</a>', $page);
+        self::assertStringContainsString('<span class="sy-bar-health"><span class="sy-dot warning"></span>1 beta warning</span>', $page);
+        self::assertStringNotContainsString('0 warnings', $page);
+
+        $this->login('viewer@example.com');
+        $this->client->request('GET', '/alpha/items');
+        self::assertStringContainsString('2 critical', $this->content());
+        self::assertStringNotContainsString('1 beta warning', $this->content());
+    }
+
+    public function testTheProductsAccountSectionsAreInTheUserMenuAndOnMyAccount(): void
+    {
+        $this->login('viewer@example.com');
+        $this->client->request('GET', '/alpha/items');
+        self::assertMatchesRegularExpression('#<a href="/alpha/items" role="menuitem"><svg[^>]*>.*?</svg>My notifications</a>#', $this->content());
+
+        $this->client->request('GET', '/switchyard/account');
+        self::assertStringContainsString('data-account-sections', $this->content());
+        self::assertStringContainsString('<dt><a href="/alpha/items">My notifications</a></dt><dd>What alpha tells you about.</dd>', $this->content());
+    }
+
     public function testASuiteAdminListsTheUsersWithAColumnPerProduct(): void
     {
         $this->login('admin@example.com');

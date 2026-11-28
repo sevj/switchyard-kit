@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Shell;
 
+use Switchyard\Kit\Account\AccountSection;
+use Switchyard\Kit\Attention\AttentionItem;
+
 /**
  * What the shell template renders: the current product, its menu and the installed products.
  *
@@ -12,8 +15,10 @@ namespace Switchyard\Kit\Shell;
 final readonly class Shell
 {
     /**
-     * @param list<ShellProduct> $products the products the current user can open
-     * @param list<ShellSection> $sections
+     * @param list<ShellProduct>   $products        the products the current user can open
+     * @param list<ShellSection>   $sections
+     * @param list<AttentionItem>  $attention       what needs attention in the products the user can open
+     * @param list<AccountSection> $accountSections the products' pages of the user's own area
      */
     public function __construct(
         public ShellProduct $product,
@@ -27,6 +32,8 @@ final readonly class Shell
         public ?string $logoutHref = null,
         public ?string $overviewHref = null,
         public ?string $searchHref = null,
+        public array $attention = [],
+        public array $accountSections = [],
     ) {
     }
 

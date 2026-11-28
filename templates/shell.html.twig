@@ -33,12 +33,17 @@
 </div>
 </details>
 {% if sy_shell.searchHref %}<form method="get" action="{{ sy_shell.searchHref }}" role="search" style="margin-left: 8px" data-suite-search="{{ sy_shell.searchHref }}" data-suite-search-text="{{ {label: 'search_dialog.label'|trans, placeholder: 'search.placeholder'|trans, all: 'search_dialog.all'|trans, short: 'search.too_short'|trans, none: 'search_dialog.none'|trans, error: 'search_dialog.error'|trans, late: 'search_dialog.late'|trans, failed: 'search_dialog.failed'|trans, summary: 'search_dialog.summary'|trans, hint: 'search_dialog.hint'|trans}|json_encode|e('html_attr') }}"><label class="sy-search" style="height: 28px; width: 260px"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg><span class="sy-sr">{{ 'shell.search.suite'|trans }}</span><input type="search" name="q" placeholder="{{ 'shell.search.suite'|trans }}" autocomplete="off"></label></form>{% endif %}
+{% for item in sy_shell.attention %}
+{% if item.url %}<a class="sy-bar-health" href="{{ item.url }}" style="text-decoration: none"{% if loop.first %} data-attention{% endif %}><span class="sy-dot {{ item.tone.value }}"></span>{{ item.label }}</a>{% else %}<span class="sy-bar-health"><span class="sy-dot {{ item.tone.value }}"></span>{{ item.label }}</span>{% endif %}
+{% endfor %}
 {% if sy_with_user_menu %}
 <details class="sy-user" data-menu>
 <summary class="sy-bar-user"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{{ sy_shell.user }}</summary>
 <div class="sy-menu" role="menu" aria-label="{{ 'shell.user.label'|trans }}">
 <div class="lbl">{{ sy_shell.user }}</div>
 {% if sy_shell.accountHref %}<a href="{{ sy_shell.accountHref }}" role="menuitem">{{ sy_icon('key') }}{{ 'shell.nav.account'|trans }}</a>
+{% for section in sy_shell.accountSections %}<a href="{{ section.url }}" role="menuitem">{{ sy_icon('chevron') }}{{ section.label }}</a>
+{% endfor %}
 <div class="sep"></div>
 {% endif %}
 {{ sy_theme_switch }}

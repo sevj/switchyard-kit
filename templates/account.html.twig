@@ -27,6 +27,15 @@
 <div class="sy-form-actions"><button class="sy-btn" type="submit">{{ 'account.change_password'|trans }}</button></div>
 </div>
 </form>
+{% if sy_shell.accountSections is not empty %}
+<section class="sy-panel" style="margin-top: 24px" data-account-sections>
+<div class="sy-ph"><h2>{{ 'account.sections'|trans }}</h2></div>
+<dl class="sy-kv" style="padding: 14px 20px 18px">
+{% for section in sy_shell.accountSections %}<dt><a href="{{ section.url }}">{{ section.label }}</a></dt><dd>{% if section.description %}{{ section.description }}{% else %}<span class="sy-mu">-</span>{% endif %}</dd>
+{% endfor %}
+</dl>
+</section>
+{% endif %}
 <section class="sy-panel" style="margin-top: 24px">
 <div class="sy-ph"><h2>{{ 'account.access'|trans }}</h2></div>
 <dl class="sy-kv" style="padding: 14px 20px 18px">

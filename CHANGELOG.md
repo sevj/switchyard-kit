@@ -6,6 +6,18 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
+### Added
+
+- `Attention\AttentionProviderInterface` and `AttentionItem` (tag `switchyard.attention`): what needs
+  attention in a product now, shown in the suite bar next to the search as a dot in its tone and a label,
+  linking to where it is handled. Asked once per page, only for the products the user can open; an item
+  with a count of 0 is hidden.
+- `Account\AccountSectionProviderInterface` and `AccountSection` (tag `switchyard.account_section`): pages a
+  product adds to the user's own area, listed on My account and in the suite bar's user menu. The product
+  serves each page on its own route under `/switchyard/me/<id>`.
+
 ## [0.3.3] - 2026-11-28
 
 ### Fixed
