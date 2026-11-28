@@ -13,6 +13,7 @@ final readonly class UserManager
 {
     public const int MIN_PASSWORD_LENGTH = 8;
     public const array LOCALES = ['en', 'fr'];
+    private const int PAGE = 500;
 
     public function __construct(
         private UserStore $store,
@@ -28,6 +29,34 @@ final readonly class UserManager
     public function setup(): bool
     {
         return [] !== $this->store->setup();
+    }
+
+    public function isSetUp(): bool
+    {
+        return $this->store->exists();
+    }
+
+    /**
+     * Every user, enabled or not, by email; none while the table is missing. For a product that picks
+     * users itself (Flagman's recipients by role): read `enabled`, `suiteAdmin`, `accessTo()` and `locale`.
+     *
+     * @return iterable<User>
+     */
+    public function all(): iterable
+    {
+        if (!$this->store->exists()) {
+            return;
+        }
+
+        for ($offset = 0;; $offset += self::PAGE) {
+            $users = $this->store->search('', self::PAGE, $offset);
+
+            yield from $users;
+
+            if (\count($users) < self::PAGE) {
+                return;
+            }
+        }
     }
 
     public function find(int $id): ?User

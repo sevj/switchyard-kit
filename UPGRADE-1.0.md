@@ -26,7 +26,8 @@ are gone. Use `UserManager`:
 
 | 0.x | 1.0 |
 | --- | --- |
-| `UserStore::setup()` / `exists()` | `UserManager::setup()` |
+| `UserStore::setup()` / `exists()` | `UserManager::setup()` / `isSetUp()` |
+| `UserStore::search('', …)` to read every user | `UserManager::all()` |
 | `UserStore::find()` / `findByEmail()` | `UserManager::find()` / `findByEmail()` |
 | `UserStore::insert(new User(…))` with a hash | `UserManager::import(email, passwordHash, …)` |
 | autowiring `UserProvider` | the service id `switchyard_kit.user_provider` |

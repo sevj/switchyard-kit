@@ -250,6 +250,22 @@ final class UsersTest extends TestCase
         self::assertStringContainsString('8 characters at least', $create->getDisplay());
     }
 
+    public function testAProductListsTheUsersAndImportsOnesWithTheirHash(): void
+    {
+        $manager = $this->manager();
+        self::assertTrue($manager->isSetUp());
+
+        $imported = $manager->import(' Legacy@Example.com ', '$2y$13$legacyhash', 'Legacy', access: ['alpha' => AccessLevel::Operator], createdAt: new \DateTimeImmutable('2024-01-02 03:04:05'));
+        self::assertNotNull($imported);
+        self::assertSame('legacy@example.com', $imported->email);
+        self::assertNull($manager->import('legacy@example.com', '$2y$13$otherhash'), 'an email already taken is left as it is');
+        self::assertSame('$2y$13$legacyhash', $manager->findByEmail('LEGACY@example.com')?->password);
+        self::assertSame('2024-01-02', $manager->find((int) $imported->id)?->createdAt->format('Y-m-d'));
+
+        $emails = array_map(static fn ($user): string => $user->email, [...$manager->all()]);
+        self::assertSame(['admin@example.com', 'legacy@example.com', 'viewer@example.com'], $emails);
+    }
+
     private function store(): UserStore
     {
         $store = $this->container()->get('switchyard_kit.user_store');

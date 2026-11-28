@@ -203,7 +203,8 @@ Code that handles users goes through `Switchyard\Kit\User\UserManager` (service
 
 | Method | Does |
 | --- | --- |
-| `setup()` | creates the table when it is missing; true when it did |
+| `setup()`, `isSetUp()` | creates the table when it is missing (true when it did); whether it exists |
+| `all()` | every user by email, enabled or not, none while the table is missing: for a product that picks users itself (recipients by role) |
 | `find(id)`, `findByEmail(email)` | a user, or null |
 | `create(email, plainPassword, displayName, suiteAdmin, access, enabled)` | a new user; throws `UserRuleException` |
 | `import(email, passwordHash, displayName, suiteAdmin, access, enabled, createdAt)` | a user brought over from another user base with the hash it has (Symfony rehashes it at the next login), or null when the email is taken |
