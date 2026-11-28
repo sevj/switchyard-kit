@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Http\Logout\LogoutUrlGenerator;
 
 /**
  * Assembles the shell from the registered products and navigation providers.
@@ -33,11 +34,26 @@ final readonly class ShellBuilder
         private string $environment,
         private ?TokenStorageInterface $tokens = null,
         private ?ProductAccess $access = null,
+        private ?LogoutUrlGenerator $logoutUrls = null,
     ) {
     }
 
     public const string KIT = 'switchyard';
     public const string KIT_MARK = '<svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>';
+
+    /**
+     * The current firewall's logout path (a product's own, such as fluxx_logout), else the suite's.
+     */
+    private function logoutUrl(): ?string
+    {
+        try {
+            $path = $this->logoutUrls?->getLogoutPath();
+        } catch (\InvalidArgumentException) {
+            $path = null;
+        }
+
+        return null !== $path && '' !== $path ? $path : $this->url('switchyard_logout');
+    }
 
     /**
      * @param ?string $productId the current product; null picks it from the current route's name. The kit's
@@ -87,7 +103,7 @@ final readonly class ShellBuilder
             Kernel::VERSION,
             $user,
             null === $user ? null : $this->url('switchyard_account'),
-            null === $user ? null : $this->url('switchyard_logout'),
+            null === $user ? null : $this->logoutUrl(),
             \count($products) > 1 ? $this->url('switchyard_home') : null,
             \count($products) > 1 ? $this->url('switchyard_search') : null,
         );

@@ -6,6 +6,15 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-11-28
+
+### Fixed
+
+- The shell's Log out link uses the current firewall's logout path (Symfony's logout URL generator), so it
+  signs the user out on hosts whose firewall logs out through a product's route, such as Fluxx's
+  `fluxx_logout`, and shows even when the kit's own routes are not imported. Without a logout path on the
+  firewall it falls back to `switchyard_logout` as before.
+
 ## [0.3.2] - 2026-11-28
 
 ### Fixed

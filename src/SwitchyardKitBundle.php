@@ -45,7 +45,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '0.3.2';
+    public const string VERSION = '0.3.3';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -138,6 +138,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 param('kernel.environment'),
                 service('security.token_storage')->nullOnInvalid(),
                 service('switchyard_kit.product_access'),
+                service('security.logout_url_generator')->nullOnInvalid(),
             ]);
         $services->alias(ShellBuilder::class, 'switchyard_kit.shell_builder');
 
