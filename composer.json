@@ -5,7 +5,7 @@
     "license": "MIT",
     "keywords": ["symfony", "bundle", "back-office", "switchyard"],
     "repositories": [
-        { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" }
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui", "no-api": true }
     ],
     "require": {
         "php": "^8.4",
