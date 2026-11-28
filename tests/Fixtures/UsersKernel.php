@@ -126,6 +126,7 @@ final class UsersKernel extends Kernel
         if ($this->productCount > 1) {
             $services->set(BetaProduct::class);
             $services->set(BetaHealth::class);
+            $services->set(BetaSummary::class);
             $services->set(BetaActivity::class);
             $services->set(SlowSearch::class);
         }

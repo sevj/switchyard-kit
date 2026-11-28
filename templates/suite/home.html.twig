@@ -33,7 +33,8 @@
 {% endif %}
 {% if card.summary and card.summary.lines is not empty %}
 <div class="sy-feed" style="flex: 1">
-{% for line in card.summary.lines %}<div class="sy-feed-row">{% if line.at %}<time>{{ line.at|date('H:i') }}</time>{% else %}<time></time>{% endif %}<span class="sy-dot {{ line.tone ? line.tone.value : 'neutral' }}"></span><span>{% if line.url %}<a href="{{ line.url }}">{{ line.text }}</a>{% else %}{{ line.text }}{% endif %}</span></div>{% endfor %}
+{% set timed = card.summary.lines|filter(line => line.at is not null)|length > 0 %}
+{% for line in card.summary.lines %}<div class="sy-feed-row"{% if not timed %} style="grid-template-columns: 10px minmax(0, 1fr)"{% endif %}>{% if timed %}<time>{{ line.at ? line.at|date('H:i') : '' }}</time>{% endif %}<span class="sy-dot {{ line.tone ? line.tone.value : 'neutral' }}"></span><span>{% if line.url %}<a href="{{ line.url }}">{{ line.text }}</a>{% else %}{{ line.text }}{% endif %}</span></div>{% endfor %}
 </div>
 {% elseif not card.summary %}
 <div class="sy-empty" style="flex: 1">{{ card.failed ? 'overview.summary_failed'|trans : (card.product.summary ?? 'overview.no_summary'|trans) }}</div>

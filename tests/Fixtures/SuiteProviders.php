@@ -64,6 +64,19 @@ final class AlphaSummary implements ProductSummaryProviderInterface
     }
 }
 
+final class BetaSummary implements ProductSummaryProviderInterface
+{
+    public function product(): string
+    {
+        return 'beta';
+    }
+
+    public function summary(): ProductSummary
+    {
+        return new ProductSummary([], [new SummaryLine('Endpoint orders failing', Tone::Bad)]);
+    }
+}
+
 final class AlphaActivity implements ActivityProviderInterface
 {
     public function product(): string

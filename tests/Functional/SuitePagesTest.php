@@ -68,8 +68,9 @@ final class SuitePagesTest extends TestCase
         self::assertStringContainsString('Runs today', $html);
         self::assertStringNotContainsString('Ignored', $html);
         self::assertStringContainsString('Next run', $html);
-        // Beta has no summary provider: its card says so.
-        self::assertStringContainsString('No summary from this product.', $html);
+        // Beta's lines have no time: its card leaves the time column out instead of an empty one.
+        self::assertMatchesRegularExpression('~<div class="sy-feed-row" style="grid-template-columns: 10px minmax\(0, 1fr\)"><span class="sy-dot bad"></span><span>Endpoint orders failing</span>~', $html);
+        self::assertMatchesRegularExpression('~<div class="sy-feed-row"><time>14:00</time>~', $html);
         // Activity, newest first across products.
         self::assertLessThan(strpos($html, 'key rotated'), strpos($html, 'sync completed'));
         self::assertLessThan(strpos($html, 'sync failed<'), strpos($html, 'key rotated'));
