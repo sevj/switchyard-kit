@@ -9,8 +9,10 @@
 </div>
 
 <section class="sy-panel" style="margin-bottom: 24px">
-<div class="sy-ph"><h2>{{ 'overview.attention'|trans }} <small>{{ attention is empty ? 'overview.attention_none'|trans : 'overview.attention_count'|trans({'%count%': attention|length}) }}</small></h2>{% if sy_shell.overviewHref %}<a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_health') }}">{{ 'overview.all_checks'|trans }} →</a>{% endif %}</div>
-{% if attention is empty %}
+<div class="sy-ph"><h2>{{ 'overview.attention'|trans }} {% if reporting %}<small>{{ attention is empty ? 'overview.attention_none'|trans : 'overview.attention_count'|trans({'%count%': attention|length}) }}</small>{% endif %}</h2>{% if sy_shell.overviewHref %}<a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_health') }}">{{ 'overview.all_checks'|trans }} →</a>{% endif %}</div>
+{% if not reporting %}
+<div class="sy-empty">{{ 'health.none'|trans }}</div>
+{% elseif attention is empty %}
 <div class="sy-empty"><span class="sy-dot ok"></span> {{ 'overview.all_clear'|trans }}</div>
 {% else %}
 <div class="sy-checks">

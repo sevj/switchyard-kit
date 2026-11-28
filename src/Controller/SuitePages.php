@@ -38,6 +38,7 @@ final readonly class SuitePages
     {
         return new Response($this->twig->render('@SwitchyardKit/suite/home.html.twig', [
             'attention' => $this->health->attention(),
+            'reporting' => [] !== $this->health->byProduct(),
             'cards' => $this->overview->cards(),
             'activity' => $this->overview->activity(),
             'installed' => \count($this->products->all()),

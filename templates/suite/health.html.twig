@@ -7,7 +7,11 @@
 {% set total = 0 %}{% set bad = 0 %}
 {% for checks in groups %}{% set total = total + checks|length %}{% for check in checks %}{% if check.status.severity >= 2 %}{% set bad = bad + 1 %}{% endif %}{% endfor %}{% endfor %}
 <div class="sy-head">
+{% if groups is empty %}
+<div><h1>{{ 'health.title'|trans }}</h1></div>
+{% else %}
 <div><h1><span class="sy-badge {{ status.tone.value }} solid lg" style="vertical-align: 4px; margin-right: 10px">{{ ('health.status.' ~ status.value)|trans|upper }}</span>{{ bad > 0 ? 'health.problems'|trans({'%count%': bad}) : 'health.all_ok'|trans }}</h1><div class="sub">{{ 'health.summary'|trans({'%checks%': total, '%products%': groups|length}) }}</div></div>
+{% endif %}
 <div class="sy-actions"><div class="sy-segs" role="group" aria-label="{{ 'health.show'|trans }}"><a class="sy-seg{% if not problems %} sel{% endif %}" href="{{ path('switchyard_health') }}"{% if not problems %} aria-current="true"{% endif %}>{{ 'health.show_all'|trans }}</a><a class="sy-seg{% if problems %} sel{% endif %}" href="{{ path('switchyard_health', {show: 'problems'}) }}"{% if problems %} aria-current="true"{% endif %}>{{ 'health.show_problems'|trans }}</a></div></div>
 </div>
 {% if json %}<div class="sy-notice"><span class="sy-dot info"></span><div><b>{{ 'health.monitoring'|trans }}</b> <span class="sy-m">GET {{ path('switchyard_health_json') }}</span> {{ 'health.monitoring_text'|trans }}</div></div>{% endif %}
