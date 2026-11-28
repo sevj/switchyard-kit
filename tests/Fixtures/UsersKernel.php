@@ -29,6 +29,7 @@ final class UsersKernel extends Kernel
     use MicroKernelTrait {
         loadRoutes as private loadKernelRoutes;
     }
+    use RestoresExceptionHandler;
 
     public function __construct(private readonly int $productCount = 2)
     {
