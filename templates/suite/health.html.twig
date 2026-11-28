@@ -25,7 +25,7 @@
 {% set counts = {} %}
 {% for check in groups[product] %}{% set counts = counts|merge({(check.status.value): (counts[check.status.value] ?? 0) + 1}) %}{% endfor %}
 <section class="sy-panel" style="margin-bottom: 24px">
-<div class="sy-ph"><h2>{{ product }} {% set parts = [] %}{% for value in ['critical', 'warning', 'info', 'ok'] %}{% if counts[value] is defined %}{% set parts = parts|merge([('health.count.' ~ value)|trans({'%count%': counts[value]})]) %}{% endif %}{% endfor %}<small>{{ parts|join(' · ') }}</small></h2>{% if products[product] is defined %}<a class="sy-m" style="font-size: 12px" href="{{ path(products[product].homeRoute) }}">{{ 'overview.open'|trans({'%product%': product}) }} →</a>{% endif %}</div>
+<div class="sy-ph"><h2>{{ sy_product(product) }} {% set parts = [] %}{% for value in ['critical', 'warning', 'info', 'ok'] %}{% if counts[value] is defined %}{% set parts = parts|merge([('health.count.' ~ value)|trans({'%count%': counts[value]})]) %}{% endif %}{% endfor %}<small>{{ parts|join(' · ') }}</small></h2>{% if products[product] is defined %}<a class="sy-m" style="font-size: 12px" href="{{ path(products[product].homeRoute) }}">{{ 'overview.open'|trans({'%product%': product}) }} →</a>{% endif %}</div>
 <div class="sy-checks">
 {% for check in checks %}{% include '@SwitchyardKit/suite/_check.html.twig' with {check: check} only %}{% endfor %}
 </div>

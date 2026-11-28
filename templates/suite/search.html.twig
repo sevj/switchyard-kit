@@ -19,7 +19,7 @@
 <div class="sy-table" role="table" style="--cols: 40px minmax(0, 1fr)">
 {% for product, types in answer.groups %}
 {% for type, results in types %}
-<div class="sy-group" role="row">{{ product }} · {{ type|lower }}<span class="n">{{ results|length }}</span></div>
+<div class="sy-group" role="row">{{ sy_product(product, 14) }} · {{ type|lower }}<span class="n">{{ results|length }}</span></div>
 {% for result in results %}
 <a class="sy-tr{% if result.tone and result.tone.value == 'bad' %} bad{% endif %}" role="row" href="{{ result.url }}"><span role="cell"><span class="sy-dot {{ result.tone ? result.tone.value : 'neutral' }}"></span></span><span role="cell" class="cell-stack"><span class="strong">{{ result.label }}</span>{% if result.secondary %}<small>{{ result.secondary }}</small>{% endif %}</span></a>
 {% endfor %}

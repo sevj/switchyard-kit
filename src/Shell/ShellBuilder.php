@@ -165,6 +165,14 @@ final readonly class ShellBuilder
     }
 
     /**
+     * A product's mark (inline SVG or a template name), the suite's for "switchyard", null when unknown.
+     */
+    public function mark(string $productId): ?string
+    {
+        return self::KIT === $productId ? self::KIT_MARK : ($this->indexProducts()[$productId] ?? null)?->mark();
+    }
+
+    /**
      * @return array<string, ProductInterface>
      */
     private function indexProducts(): array

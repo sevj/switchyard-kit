@@ -161,7 +161,7 @@ final class SuitePagesTest extends TestCase
     {
         $this->login('admin@example.com');
         $this->client->request('GET', '/switchyard/search?q=viewer@');
-        self::assertStringContainsString('switchyard · users', $this->content());
+        self::assertStringContainsString('switchyard</span> · users', $this->content());
         self::assertStringContainsString('viewer@example.com', $this->content());
         self::assertStringContainsString('beta: too slow, skipped', $this->content());
 

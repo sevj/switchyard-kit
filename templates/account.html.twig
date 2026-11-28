@@ -33,7 +33,7 @@
 {% if user.suiteAdmin %}<dt>{{ 'users.suite_admin'|trans }}</dt><dd>{{ 'user.suite_admin_hint'|trans }}</dd>{% endif %}
 {% for product in products %}
 {% set level = user.accessTo(product.id) %}
-<dt>{{ product.id }}</dt><dd>{% if level %}<span class="sy-badge neutral">{{ ('access.' ~ level.value)|trans|upper }}</span> {{ ('access.' ~ level.value ~ '_hint')|trans }}{% else %}<span class="sy-mu">{{ 'access.none'|trans }}</span>{% endif %}</dd>
+<dt>{{ sy_product(product.id, 14) }}</dt><dd>{% if level %}<span class="sy-badge neutral">{{ ('access.' ~ level.value)|trans|upper }}</span> {{ ('access.' ~ level.value ~ '_hint')|trans }}{% else %}<span class="sy-mu">{{ 'access.none'|trans }}</span>{% endif %}</dd>
 {% endfor %}
 </dl>
 </section>

@@ -51,7 +51,7 @@
 <div class="sy-feed">
 {% for item in activity %}
 {% set entry = item.entry %}
-<div class="sy-feed-row"><time datetime="{{ entry.at|date('c') }}" title="{{ entry.at|date('Y-m-d H:i:s') }}">{{ entry.at|date('Y-m-d') == 'now'|date('Y-m-d') ? entry.at|date('H:i:s') : entry.at|date('m-d H:i') }}</time><span class="sy-dot {{ entry.tone ? entry.tone.value : 'neutral' }}"></span><span><b>{{ item.product }}</b> · {% if entry.url %}<a href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif %}{% if entry.actor %} <span class="sy-mu">· {{ entry.actor }}</span>{% endif %}</span></div>
+<div class="sy-feed-row"><time datetime="{{ entry.at|date('c') }}" title="{{ entry.at|date('Y-m-d H:i:s') }}">{{ entry.at|date('Y-m-d') == 'now'|date('Y-m-d') ? entry.at|date('H:i:s') : entry.at|date('m-d H:i') }}</time><span class="sy-dot {{ entry.tone ? entry.tone.value : 'neutral' }}"></span><span><b>{{ sy_product(item.product, 14) }}</b> · {% if entry.url %}<a href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif %}{% if entry.actor %} <span class="sy-mu">· {{ entry.actor }}</span>{% endif %}</span></div>
 {% endfor %}
 </div>
 {% endif %}
