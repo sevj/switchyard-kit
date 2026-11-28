@@ -32,5 +32,5 @@ interface ProductInterface
     /**
      * One line about the product's current state, for the launcher ("3 runs in progress"), already translated.
      */
-    public function summary(): ?string;
+    public function tagline(): ?string;
 }

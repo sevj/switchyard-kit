@@ -102,8 +102,11 @@ final class UsersTest extends TestCase
         $this->client->request('GET', '/alpha/items');
         self::assertMatchesRegularExpression('#<a href="/alpha/items" role="menuitem"><svg[^>]*>.*?</svg>My notifications</a>#', $this->content());
 
+        self::assertStringNotContainsString('Beta alerts', $this->content(), 'the viewer cannot open beta');
+
         $this->client->request('GET', '/switchyard/account');
         self::assertStringContainsString('data-account-sections', $this->content());
+        self::assertStringNotContainsString('Beta alerts', $this->content());
         self::assertStringContainsString('<dt><a href="/alpha/items">My notifications</a></dt><dd>What alpha tells you about.</dd>', $this->content());
     }
 
@@ -245,6 +248,22 @@ final class UsersTest extends TestCase
         $create->execute(['email' => 'short@example.com', '--password' => 'short']);
         self::assertSame(1, $create->getStatusCode());
         self::assertStringContainsString('8 characters at least', $create->getDisplay());
+    }
+
+    public function testAProductListsTheUsersAndImportsOnesWithTheirHash(): void
+    {
+        $manager = $this->manager();
+        self::assertTrue($manager->isSetUp());
+
+        $imported = $manager->import(' Legacy@Example.com ', '$2y$13$legacyhash', 'Legacy', access: ['alpha' => AccessLevel::Operator], createdAt: new \DateTimeImmutable('2024-01-02 03:04:05'));
+        self::assertNotNull($imported);
+        self::assertSame('legacy@example.com', $imported->email);
+        self::assertNull($manager->import('legacy@example.com', '$2y$13$otherhash'), 'an email already taken is left as it is');
+        self::assertSame('$2y$13$legacyhash', $manager->findByEmail('LEGACY@example.com')?->password);
+        self::assertSame('2024-01-02', $manager->find((int) $imported->id)?->createdAt->format('Y-m-d'));
+
+        $emails = array_map(static fn ($user): string => $user->email, [...$manager->all()]);
+        self::assertSame(['admin@example.com', 'legacy@example.com', 'viewer@example.com'], $emails);
     }
 
     private function store(): UserStore

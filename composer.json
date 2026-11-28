@@ -9,7 +9,7 @@
     ],
     "require": {
         "php": "^8.4",
-        "sevj/switchyard-ui": "^0.1.7",
+        "sevj/switchyard-ui": "^1.0",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
@@ -19,6 +19,10 @@
         "symfony/translation": "^7.4 || ^8.0",
         "symfony/twig-bundle": "^7.4 || ^8.0",
         "twig/twig": "^3.12"
+    },
+    "conflict": {
+        "doctrine/dbal": "<4.0",
+        "symfony/security-bundle": "<7.4"
     },
     "suggest": {
         "doctrine/dbal": "For the suite's user management (switchyard.security.enabled)",

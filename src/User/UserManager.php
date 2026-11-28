@@ -13,11 +13,94 @@ final readonly class UserManager
 {
     public const int MIN_PASSWORD_LENGTH = 8;
     public const array LOCALES = ['en', 'fr'];
+    private const int PAGE = 500;
 
     public function __construct(
         private UserStore $store,
         private PasswordHasherFactoryInterface $hashers,
     ) {
+    }
+
+    /**
+     * Creates the users table when it is missing.
+     *
+     * @return bool whether the table was created
+     */
+    public function setup(): bool
+    {
+        return [] !== $this->store->setup();
+    }
+
+    public function isSetUp(): bool
+    {
+        return $this->store->exists();
+    }
+
+    /**
+     * Every user, enabled or not, by email; none while the table is missing. For a product that picks
+     * users itself (Flagman's recipients by role): read `enabled`, `suiteAdmin`, `accessTo()` and `locale`.
+     *
+     * @return iterable<User>
+     */
+    public function all(): iterable
+    {
+        if (!$this->store->exists()) {
+            return;
+        }
+
+        for ($offset = 0;; $offset += self::PAGE) {
+            $users = $this->store->search('', self::PAGE, $offset);
+
+            yield from $users;
+
+            if (\count($users) < self::PAGE) {
+                return;
+            }
+        }
+    }
+
+    public function find(int $id): ?User
+    {
+        return $this->store->find($id);
+    }
+
+    public function findByEmail(string $email): ?User
+    {
+        return $this->store->findByEmail(mb_strtolower(trim($email)));
+    }
+
+    /**
+     * Brings over a user from another user base, with the password hash it already has: Symfony rehashes it
+     * at the next login when the algorithm changed. Leaves an existing user with the same email as it is.
+     *
+     * @param array<string, AccessLevel> $access
+     *
+     * @return User|null the imported user, or null when the email is already taken
+     *
+     * @throws UserRuleException when the email is not valid
+     */
+    public function import(string $email, string $passwordHash, ?string $displayName = null, bool $suiteAdmin = false, array $access = [], bool $enabled = true, ?\DateTimeImmutable $createdAt = null): ?User
+    {
+        $email = mb_strtolower(trim($email));
+
+        if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
+            throw new UserRuleException('user.error.email');
+        }
+
+        if (null !== $this->store->findByEmail($email)) {
+            return null;
+        }
+
+        return $this->store->insert(new User(
+            id: null,
+            email: $email,
+            password: $passwordHash,
+            displayName: self::name($displayName),
+            enabled: $enabled,
+            suiteAdmin: $suiteAdmin,
+            access: $access,
+            createdAt: $createdAt ?? new \DateTimeImmutable(),
+        ));
     }
 
     /**

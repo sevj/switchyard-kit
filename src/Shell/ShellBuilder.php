@@ -115,7 +115,7 @@ final readonly class ShellBuilder
             \count($products) > 1 ? $this->url('switchyard_home') : null,
             \count($products) > 1 ? $this->url('switchyard_search') : null,
             null === $user ? [] : $this->attentionItems($views),
-            null === $user ? [] : $this->accountSectionList(),
+            null === $user ? [] : $this->accountSectionList($views),
         );
     }
 
@@ -145,13 +145,20 @@ final readonly class ShellBuilder
     }
 
     /**
+     * @param list<ShellProduct> $views the products the user can open
+     *
      * @return list<AccountSection>
      */
-    private function accountSectionList(): array
+    private function accountSectionList(array $views): array
     {
+        $open = array_map(static fn (ShellProduct $view): string => $view->id, $views);
         $sections = [];
 
         foreach ($this->accountSections as $provider) {
+            if (!\in_array($provider->product(), $open, true)) {
+                continue;
+            }
+
             foreach ($provider->sections() as $section) {
                 $sections[] = $section;
             }
@@ -217,7 +224,7 @@ final readonly class ShellBuilder
                 continue;
             }
 
-            $views[] = new ShellProduct($id, $product->name(), $product->version(), $product->mark(), $product->summary(), $href, $id === $current);
+            $views[] = new ShellProduct($id, $product->name(), $product->version(), $product->mark(), $product->tagline(), $href, $id === $current);
         }
 
         return $views;

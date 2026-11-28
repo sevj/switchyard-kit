@@ -6,6 +6,27 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+
+The README's *Versioning* section says what 1.x promises; [UPGRADE-1.0.md](UPGRADE-1.0.md) lists the
+changes to make from 0.x.
+
+### Added
+- `UserManager::setup()`, `isSetUp()`, `all()`, `find()`, `findByEmail()` and `import()`, which brings over a user from another
+  user base with the password hash it has: what products and hosts used `UserStore` for.
+- Composer conflicts with `doctrine/dbal` below 4 and `symfony/security-bundle` below 7.4.
+
+### Changed
+- `ProductInterface::summary()` is renamed `tagline()`: the launcher's line, not the overview card.
+- `AccountSectionProviderInterface` gains `product()`; a product's account sections show only to users
+  who can open it.
+- Requires switchyard-ui 1.0.
+
+### Removed
+- `UserStore`, `UserProvider` and `User`'s constructor are `@internal`, and the `UserStore` and
+  `UserProvider` class aliases are gone: use `UserManager` and the `switchyard_kit.user_provider` id.
+  `SearchQuery`'s constructor is `@internal` too.
+
 ## [0.4.1] - 2026-11-28
 
 ### Fixed

@@ -14,7 +14,7 @@ final readonly class ShellProduct
         public string $name,
         public string $version,
         public string $mark,
-        public ?string $summary,
+        public ?string $tagline,
         public string $href,
         public bool $current,
     ) {
