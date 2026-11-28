@@ -163,3 +163,12 @@ search:
   none: Rien ne correspond à « %query% ».
   late: '%product% : trop lent, ignoré'
   failed: '%product% : la recherche a échoué'
+search_dialog:
+  label: Rechercher dans la suite
+  all: tous les produits
+  none: Rien ne correspond à « %query% ».
+  error: La recherche n'a pas répondu. Réessayez, ou ouvrez la page de recherche.
+  late: '%product% : trop lent, ignoré'
+  failed: '%product% : la recherche a échoué'
+  summary: '%count% résultats · %products% produits ont répondu en %ms% ms'
+  hint: ↑ ↓ naviguer · ↵ ouvrir · échap fermer

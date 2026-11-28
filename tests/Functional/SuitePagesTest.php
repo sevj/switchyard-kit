@@ -76,6 +76,13 @@ final class SuitePagesTest extends TestCase
         // The kit's menu leads with the overview and the health page.
         self::assertStringContainsString('href="/switchyard" aria-current="page"', $html);
         self::assertStringContainsString('href="/switchyard/health"', $html);
+        // The suite bar's field opens switchyard-ui's Ctrl K dialog, with the kit's texts.
+        self::assertStringContainsString('data-suite-search="/switchyard/search"', $html);
+        self::assertSame(1, preg_match('/data-suite-search-text="([^"]+)"/', $html, $text));
+        $texts = json_decode(html_entity_decode($text[1], \ENT_QUOTES | \ENT_HTML5), true);
+        self::assertIsArray($texts);
+        self::assertSame('Search the suite', $texts['label']);
+        self::assertSame('%product%: too slow, skipped', $texts['late']);
     }
 
     public function testAUserOnlySeesTheProductsTheyCanOpen(): void

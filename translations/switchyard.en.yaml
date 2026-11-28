@@ -163,3 +163,12 @@ search:
   none: Nothing matches "%query%".
   late: '%product%: too slow, skipped'
   failed: '%product%: search failed'
+search_dialog:
+  label: Search the suite
+  all: every product
+  none: Nothing matches "%query%".
+  error: The search did not answer. Try again, or open the search page.
+  late: '%product%: too slow, skipped'
+  failed: '%product%: search failed'
+  summary: '%count% results · %products% products answered in %ms% ms'
+  hint: ↑ ↓ move · ↵ open · esc close
