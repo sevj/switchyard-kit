@@ -6,6 +6,12 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-28
+
+### Fixed
+- The suite's own pages (overview, health, search, users, my account) and the login have a favicon:
+  Switchyard's mark. A product rendering the login itself may pass its own as `brand.favicon`.
+
 ## [0.3.3] - 2026-11-28
 
 ### Fixed
