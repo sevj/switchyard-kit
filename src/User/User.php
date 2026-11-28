@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\User;
 
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * A user of the suite: one login for every product, an access level per product, or suite admin.
  */
-final class User implements UserInterface, PasswordAuthenticatedUserInterface
+final class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     public const string SUITE_ADMIN = 'ROLE_SWITCHYARD_ADMIN';
 
@@ -80,6 +81,34 @@ final class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function eraseCredentials(): void
     {
+    }
+
+    /**
+     * Whether the session's user is still this one. A user is immutable, so when Symfony upgrades a
+     * password hash at login (a higher cost, another algorithm) the session keeps the old hash: that
+     * upgrade must not end the session, while a new password (same algorithm and cost) still does.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        if (!$user instanceof self
+            || $user->email !== $this->email
+            || $user->enabled !== $this->enabled
+            || $user->suiteAdmin !== $this->suiteAdmin
+            || $user->access != $this->access
+            || $user->extraRoles !== $this->extraRoles
+        ) {
+            return false;
+        }
+
+        return $user->password === $this->password || self::isRehash($this->password, $user->password);
+    }
+
+    private static function isRehash(string $before, string $after): bool
+    {
+        $old = password_get_info($before);
+        $new = password_get_info($after);
+
+        return null !== $old['algo'] && null !== $new['algo'] && ($old['algo'] !== $new['algo'] || $old['options'] != $new['options']);
     }
 
     /**

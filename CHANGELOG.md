@@ -6,6 +6,15 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-28
+
+### Fixed
+
+- Signing in no longer ends the session when Symfony upgrades the user's password hash at login (a
+  higher cost or another algorithm, as with users copied from another product): a suite user now tells
+  Symfony a rehash is the same user, while a new password, another access or a disabled account still
+  ends the session.
+
 ## [0.3.1] - 2026-11-28
 
 ### Fixed
