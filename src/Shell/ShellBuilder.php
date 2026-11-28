@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Shell;
 
+use Switchyard\Kit\Account\AccountSection;
+use Switchyard\Kit\Account\AccountSectionProviderInterface;
+use Switchyard\Kit\Attention\AttentionItem;
+use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
 use Switchyard\Kit\Product\ProductInterface;
@@ -23,8 +27,10 @@ use Symfony\Component\Security\Http\Logout\LogoutUrlGenerator;
 final readonly class ShellBuilder
 {
     /**
-     * @param iterable<ProductInterface>            $products
-     * @param iterable<NavigationProviderInterface> $navigation
+     * @param iterable<ProductInterface>                $products
+     * @param iterable<NavigationProviderInterface>     $navigation
+     * @param iterable<AttentionProviderInterface>      $attention
+     * @param iterable<AccountSectionProviderInterface> $accountSections
      */
     public function __construct(
         private iterable $products,
@@ -35,6 +41,8 @@ final readonly class ShellBuilder
         private ?TokenStorageInterface $tokens = null,
         private ?ProductAccess $access = null,
         private ?LogoutUrlGenerator $logoutUrls = null,
+        private iterable $attention = [],
+        private iterable $accountSections = [],
     ) {
     }
 
@@ -106,7 +114,50 @@ final readonly class ShellBuilder
             null === $user ? null : $this->logoutUrl(),
             \count($products) > 1 ? $this->url('switchyard_home') : null,
             \count($products) > 1 ? $this->url('switchyard_search') : null,
+            null === $user ? [] : $this->attentionItems($views),
+            null === $user ? [] : $this->accountSectionList(),
         );
+    }
+
+    /**
+     * @param list<ShellProduct> $views the products the user can open
+     *
+     * @return list<AttentionItem>
+     */
+    private function attentionItems(array $views): array
+    {
+        $open = array_map(static fn (ShellProduct $view): string => $view->id, $views);
+        $items = [];
+
+        foreach ($this->attention as $provider) {
+            if (!\in_array($provider->product(), $open, true)) {
+                continue;
+            }
+
+            foreach ($provider->attention() as $item) {
+                if ($item->count > 0) {
+                    $items[] = $item;
+                }
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return list<AccountSection>
+     */
+    private function accountSectionList(): array
+    {
+        $sections = [];
+
+        foreach ($this->accountSections as $provider) {
+            foreach ($provider->sections() as $section) {
+                $sections[] = $section;
+            }
+        }
+
+        return $sections;
     }
 
     /**

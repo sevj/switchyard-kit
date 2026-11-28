@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Tests\Fixtures;
 
+use Switchyard\Kit\Account\AccountSection;
+use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityEntry;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
+use Switchyard\Kit\Attention\AttentionItem;
+use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthStatus;
@@ -136,5 +140,40 @@ final class SlowSearch implements SearchProviderInterface
         }
 
         yield new SearchResult('Keys', 'too late', '/beta');
+    }
+}
+
+final class AlphaAttention implements AttentionProviderInterface
+{
+    public function product(): string
+    {
+        return 'alpha';
+    }
+
+    public function attention(): iterable
+    {
+        yield new AttentionItem('critical', '2 critical', 2, Tone::Bad, '/alpha/items');
+        yield new AttentionItem('warning', '0 warnings', 0, Tone::Warning, '/alpha/items');
+    }
+}
+
+final class BetaAttention implements AttentionProviderInterface
+{
+    public function product(): string
+    {
+        return 'beta';
+    }
+
+    public function attention(): iterable
+    {
+        yield new AttentionItem('warning', '1 beta warning', 1, Tone::Warning);
+    }
+}
+
+final class AlphaAccountSection implements AccountSectionProviderInterface
+{
+    public function sections(): iterable
+    {
+        yield new AccountSection('notifications', 'My notifications', '/alpha/items', 'What alpha tells you about.');
     }
 }

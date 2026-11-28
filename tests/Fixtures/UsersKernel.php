@@ -122,6 +122,8 @@ final class UsersKernel extends Kernel
         $services->set(AlphaSummary::class);
         $services->set(AlphaActivity::class);
         $services->set(AlphaSearch::class);
+        $services->set(AlphaAttention::class);
+        $services->set(AlphaAccountSection::class);
 
         if ($this->productCount > 1) {
             $services->set(BetaProduct::class);
@@ -129,6 +131,7 @@ final class UsersKernel extends Kernel
             $services->set(BetaSummary::class);
             $services->set(BetaActivity::class);
             $services->set(SlowSearch::class);
+            $services->set(BetaAttention::class);
         }
     }
 
