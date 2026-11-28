@@ -27,7 +27,9 @@ final class ShellTest extends TestCase
         self::assertNotNull($page->querySelector('.sy-side-foot .state'));
         self::assertStringContainsString('alpha 1.2.0 · symfony ', (string) $page->querySelector('.sy-side-foot')?->textContent);
         self::assertStringStartsWith('/sy/assets/ui/switchyard.css?v=', (string) $page->querySelector('link[rel="stylesheet"]')?->getAttribute('href'));
-        self::assertSame('Ctrl K', $page->querySelector('.sy-top .sy-search kbd')?->textContent);
+        $stylesheets = array_map(static fn (\Dom\Element $link): string => (string) $link->getAttribute('href'), iterator_to_array($page->querySelectorAll('link[rel="stylesheet"]')));
+        self::assertSame('/product.css', end($stylesheets), 'A product stylesheet loads after the UI\'s.');
+        self::assertSame('/', $page->querySelector('.sy-top .sy-search kbd')?->textContent);
         self::assertSame('test1', trim((string) $page->querySelector('.sy-top .sy-btn .sy-m')?->textContent));
         self::assertNotNull($page->querySelector('.sy-top .sy-btn .sy-dot.warning'));
         self::assertNotNull($page->querySelector('.sy-main .test-body'));

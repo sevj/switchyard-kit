@@ -1,6 +1,6 @@
 {% trans_default_domain 'switchyard' %}
 {#
-    The layout every product page extends. Blocks: title, head, side_header, side_foot, crumbs,
+    The layout every product page extends. Blocks: title, head, stylesheets, side_header, side_foot, crumbs,
     toolbar, search_placeholder, body, scripts. The current product comes from the route's name, or
     from a `shell_product` variable passed to the page.
 #}
@@ -16,6 +16,7 @@
 <title>{% block title %}{% endblock %} · {{ sy_shell.product.name }}</title>
 {% block head %}{% endblock %}
 {% include '@SwitchyardUi/_head.html.twig' %}
+{% block stylesheets %}{% endblock %}
 </head>
 <body>
 {% if sy_shell.suite %}
@@ -75,7 +76,7 @@
 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg>
 <span class="sy-sr">{{ 'shell.search.label'|trans }}</span>
 <input type="search" data-search placeholder="{% block search_placeholder %}{{ 'shell.search.placeholder'|trans }}{% endblock %}" autocomplete="off">
-<kbd>Ctrl K</kbd>
+<kbd>/</kbd>
 </label>
 {% block toolbar %}{% endblock %}
 <span class="sy-btn" title="{{ 'shell.environment'|trans }}"><span class="sy-dot {{ sy_shell.environment == 'prod' ? 'ok' : 'warning' }}"></span><span class="sy-m" style="font-size: 12px">{{ sy_shell.environment }}</span></span>

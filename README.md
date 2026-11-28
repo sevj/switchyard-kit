@@ -104,7 +104,8 @@ Product pages extend `@SwitchyardKit/shell.html.twig`:
 | Block | Where |
 | --- | --- |
 | `title` | the page title, followed by ` · <product name>` |
-| `head` | extra tags in `<head>` (a favicon) |
+| `head` | extra tags in `<head>`, before the UI's (a favicon) |
+| `stylesheets` | product stylesheets and scripts, after the UI's: a product's CSS appends to `@layer switchyard`, so it must load after `switchyard.css` |
 | `side_header` | below the brand in the side menu (Tollbooth's API switcher) |
 | `side_foot` | the product's state line at the bottom of the side menu |
 | `crumbs`, `toolbar` | the top bar, before and after the search field |

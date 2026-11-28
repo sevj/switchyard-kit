@@ -14,7 +14,7 @@ All notable changes to this package are documented in this file. The format foll
   product's side menu, with labels translated in the product's domain, icons from switchyard-ui or
   inline SVG, an active rule per entry, counters with a tone, and hidden entries.
 - `@SwitchyardKit/shell.html.twig`, the layout of every product page: Tollbooth's dashboard layout
-  with `sy-*` classes, the blocks `title`, `head`, `side_header`, `side_foot`, `crumbs`, `toolbar`,
+  with `sy-*` classes, the blocks `title`, `head`, `stylesheets`, `side_header`, `side_foot`, `crumbs`, `toolbar`,
   `search_placeholder`, `body` and `scripts`, and the suite bar with the product launcher and the user
   menu from two installed products.
 - The `sy_shell()` Twig function behind it, and the `switchyard` translation domain in English and
