@@ -20,7 +20,7 @@ All notable changes to this package are documented in this file. The format foll
   `ProductSummaryProviderInterface`, `ActivityProviderInterface`, `SearchProviderInterface`.
 - With several products, the suite bar's brand links to the overview and its field searches the suite. With
   switchyard-ui 0.1.5, the field also opens the Ctrl K search dialog, with each product's mark from
-  0.1.6 (switchyard-ui 0.1.6 or later is
+  0.1.6 (switchyard-ui 0.1.7 or later is
   required).
 - `sy_product(id, size)`: a product's mark before its id. The suite pages use it wherever they name a
   product (needs attention, health, activity, search, users, My account).
