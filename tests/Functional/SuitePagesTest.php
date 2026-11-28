@@ -155,6 +155,9 @@ final class SuitePagesTest extends TestCase
         self::assertSame(80, mb_strlen($results[0]['label']));
         self::assertStringEndsWith('…', $results[0]['label']);
         self::assertSame('first line', $results[0]['secondary']);
+        // Five per type: the busy Items type doesn't hide Keys.
+        self::assertSame('Keys', $body['groups'][1]['type']);
+        self::assertCount(1, $body['groups'][1]['results']);
         // The Ctrl K dialog shows each named product's mark, as inline markup.
         self::assertSame(['alpha', 'beta'], array_keys($body['marks']));
         self::assertStringStartsWith('<', $body['marks']['alpha']);

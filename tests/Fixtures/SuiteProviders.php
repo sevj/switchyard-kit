@@ -103,6 +103,9 @@ final class AlphaSearch implements SearchProviderInterface
         for ($i = 1; $i <= 10; ++$i) {
             yield new SearchResult('Items', str_repeat('item '.$query->text.' ', $i > 1 ? 1 : 20), '/alpha/items/'.$i, "first line\nsecond line", Tone::Ok);
         }
+
+        // Comes after ten items: the per-type limit must still let it through.
+        yield new SearchResult('Keys', 'key '.$query->text, '/alpha/keys/1');
     }
 }
 

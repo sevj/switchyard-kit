@@ -17,6 +17,7 @@ final readonly class SuiteSearch
 {
     public const int MIN_LENGTH = 2;
     public const int MAX_LABEL = 80;
+    public const int TYPES_PER_PRODUCT = 3;
 
     /**
      * @param iterable<SearchProviderInterface> $providers
@@ -51,8 +52,11 @@ final readonly class SuiteSearch
                 continue;
             }
 
-            $query = SearchQuery::within($text, $this->limit, $this->budgetMs);
+            // The limit applies to each type, so one busy type (endpoints) can't hide the others (models,
+            // keys); a product still shows three types' worth at most.
+            $query = SearchQuery::within($text, $this->limit * self::TYPES_PER_PRODUCT, $this->budgetMs);
             $count = 0;
+            $perType = [];
 
             try {
                 foreach ($provider->search($query) as $result) {
@@ -63,9 +67,16 @@ final readonly class SuiteSearch
                         continue 2;
                     }
 
+                    $perType[$result->type] ??= 0;
+
+                    if ($perType[$result->type] >= $this->limit) {
+                        continue;
+                    }
+
+                    ++$perType[$result->type];
                     $groups[$product][$result->type][] = self::tidy($result);
 
-                    if (++$count >= $this->limit) {
+                    if (++$count >= $query->limit) {
                         break;
                     }
                 }

@@ -89,7 +89,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                             ->min(10)
                             ->info('How long each product may take to answer the suite search before it is left out.')
                         ->end()
-                        ->integerNode('limit')->defaultValue(5)->min(1)->max(20)->info('Results per product.')->end()
+                        ->integerNode('limit')->defaultValue(5)->min(1)->max(20)->info('Results per type of each product (endpoints, keys…); a product shows at most three times this many.')->end()
                     ->end()
                 ->end()
             ->end();

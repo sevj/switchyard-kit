@@ -243,7 +243,7 @@ switchyard:
         token: '%env(SWITCHYARD_HEALTH_TOKEN)%'   # without a token, health.json answers 404
     search:
         budget_ms: 250                            # per product
-        limit: 5                                  # results per product
+        limit: 5                                  # results per type, three types' worth per product
 ```
 
 `/switchyard/health.json` is for monitoring tools, which rarely log in: make it public in the host's
