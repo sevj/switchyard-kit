@@ -97,16 +97,13 @@ final class SwitchyardKitBundle extends AbstractBundle
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        if (!self::usersEnabled($builder)) {
-            return;
-        }
-
-        // The kit's own pages (login, users, My account) get the suite's language like the products'.
+        // The kit's own pages (the suite pages, and the login and users when on) get the suite's language
+        // like the products': the user's, the configured one or the browser's.
         if ($builder->hasExtension('switchyard_ui')) {
             $builder->prependExtensionConfig('switchyard_ui', ['route_prefixes' => ['switchyard_']]);
         }
 
-        if (!$builder->hasExtension('security')) {
+        if (!self::usersEnabled($builder) || !$builder->hasExtension('security')) {
             return;
         }
 

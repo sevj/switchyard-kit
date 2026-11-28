@@ -100,6 +100,7 @@ final class TestKernel extends Kernel
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
+        $routes->import('.', 'switchyard');
         $routes->add('alpha_home', '/alpha')->controller(PageController::class);
         $routes->add('alpha_items', '/alpha/items')->controller(PageController::class);
         $routes->add('alpha_item', '/alpha/items/{id}')->controller(PageController::class);
