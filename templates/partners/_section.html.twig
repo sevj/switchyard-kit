@@ -1,6 +1,6 @@
 {% trans_default_domain 'switchyard' %}
 <section class="sy-panel" style="margin-bottom: 24px">
-<div class="sy-ph"><h2>{{ sy_product(product) }} <span>{{ section.title }}</span></h2>{% if section.url %}<a class="sy-m" style="font-size: 12px" href="{{ section.url }}">{{ 'partner.open'|trans({'%product%': product}) }} →</a>{% endif %}</div>
+<div class="sy-ph"><h2>{{ sy_product(product) }} <span class="sy-mu">·</span> <span>{{ section.title }}</span></h2>{% if section.url %}<a class="sy-m" style="font-size: 12px" href="{{ section.url }}">{{ 'partner.open'|trans({'%product%': product}) }} →</a>{% endif %}</div>
 {% if section.issues is not empty %}
 <div class="sy-checks">
 {% for issue in section.issues %}

@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
 ### Added
 - The suite's partner pages: `/switchyard/partners` lists every partner, worst first, and
   `/switchyard/partners/{key}` shows who it is (name, owner on our side, contacts, links, notes) and one
