@@ -1,5 +1,6 @@
 shell:
   environment: Kernel environment
+  menu: Menu
   theme:
     label: Theme
     auto: auto

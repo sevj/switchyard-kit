@@ -25,9 +25,9 @@
 <body>
 {% if sy_shell.suite %}
 <header class="sy-bar">
-{% if sy_shell.overviewHref %}<a class="sy-bar-brand" href="{{ sy_shell.overviewHref }}" style="color: inherit; text-decoration: none"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</a>{% else %}<span class="sy-bar-brand"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</span>{% endif %}
+{% if sy_shell.overviewHref %}<a class="sy-bar-brand" href="{{ sy_shell.overviewHref }}" style="color: inherit; text-decoration: none"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg><span>SWITCHYARD</span></a>{% else %}<span class="sy-bar-brand"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 4h14M1 12h6c3 0 5-8 8-8" style="stroke: var(--sy-accent)"></path><path d="M1 12h14" style="stroke: var(--sy-edge)"></path></svg>SWITCHYARD</span>{% endif %}
 <details class="sy-launcher" data-menu>
-<summary class="sy-launch">{{ sy_icon('grid', 'sm') }}{{ 'shell.launcher.label'|trans }}</summary>
+<summary class="sy-launch">{{ sy_icon('grid', 'sm') }}<span class="sy-launch-label">{{ 'shell.launcher.label'|trans }}</span></summary>
 <div class="sy-menu" role="menu" aria-label="{{ 'shell.launcher.label'|trans }}">
 <div class="lbl">{{ 'shell.launcher.installed'|trans }}</div>
 {% for product in sy_shell.products %}
@@ -35,13 +35,13 @@
 {% endfor %}
 </div>
 </details>
-{% if sy_shell.searchHref %}<form method="get" action="{{ sy_shell.searchHref }}" role="search" style="margin-left: 8px" data-suite-search="{{ sy_shell.searchHref }}" data-suite-search-text="{{ {label: 'search_dialog.label'|trans, placeholder: 'search.placeholder'|trans, all: 'search_dialog.all'|trans, short: 'search.too_short'|trans, none: 'search_dialog.none'|trans, error: 'search_dialog.error'|trans, late: 'search_dialog.late'|trans, failed: 'search_dialog.failed'|trans, summary: 'search_dialog.summary'|trans, hint: 'search_dialog.hint'|trans}|json_encode|e('html_attr') }}"><label class="sy-search" style="height: 28px; width: 260px"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg><span class="sy-sr">{{ 'shell.search.suite'|trans }}</span><input type="search" name="q" placeholder="{{ 'shell.search.suite'|trans }}" autocomplete="off"></label></form>{% endif %}
+{% if sy_shell.searchHref %}<form method="get" action="{{ sy_shell.searchHref }}" role="search" style="margin-left: 8px" data-suite-search="{{ sy_shell.searchHref }}" data-suite-search-text="{{ {label: 'search_dialog.label'|trans, placeholder: 'search.placeholder'|trans, all: 'search_dialog.all'|trans, short: 'search.too_short'|trans, none: 'search_dialog.none'|trans, error: 'search_dialog.error'|trans, late: 'search_dialog.late'|trans, failed: 'search_dialog.failed'|trans, summary: 'search_dialog.summary'|trans, hint: 'search_dialog.hint'|trans}|json_encode|e('html_attr') }}"><label class="sy-search"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg><span class="sy-sr">{{ 'shell.search.suite'|trans }}</span><input type="search" name="q" placeholder="{{ 'shell.search.suite'|trans }}" autocomplete="off"></label></form>{% endif %}
 {% for item in sy_shell.attention %}
 {% if item.url %}<a class="sy-bar-health" href="{{ item.url }}" style="text-decoration: none"{% if loop.first %} data-attention{% endif %}><span class="sy-dot {{ item.tone.value }}"></span>{{ item.label }}</a>{% else %}<span class="sy-bar-health"><span class="sy-dot {{ item.tone.value }}"></span>{{ item.label }}</span>{% endif %}
 {% endfor %}
 {% if sy_with_user_menu %}
 <details class="sy-user" data-menu>
-<summary class="sy-bar-user"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span>{{ sy_shell.user }}</summary>
+<summary class="sy-bar-user"><span class="sy-avatar">{{ sy_shell.user|slice(0, 2)|upper }}</span><span class="sy-bar-name">{{ sy_shell.user }}</span></summary>
 <div class="sy-menu" role="menu" aria-label="{{ 'shell.user.label'|trans }}">
 <div class="lbl">{{ sy_shell.user }}</div>
 {% if sy_shell.accountHref %}<a href="{{ sy_shell.accountHref }}" role="menuitem">{{ sy_icon('key') }}{{ 'shell.nav.account'|trans }}</a>
@@ -60,7 +60,7 @@
 {% endif %}
 <div class="sy-app">
 
-<nav class="sy-side" aria-label="{{ sy_shell.product.name }}">
+<nav class="sy-side" id="sy-side" aria-label="{{ sy_shell.product.name }}">
 <a class="sy-brand" href="{{ sy_shell.product.href }}">
 {% if sy_shell.product.markIsMarkup %}{{ sy_shell.product.mark|raw }}{% else %}{{ include(sy_shell.product.mark) }}{% endif %}
 <span>{{ sy_shell.product.id }}</span>
@@ -91,6 +91,7 @@
 
 <main class="sy-main">
 <div class="sy-top">
+<button type="button" class="sy-btn sy-nav-toggle" data-nav-toggle aria-controls="sy-side" aria-expanded="false" aria-label="{{ 'shell.menu'|trans }}" title="{{ 'shell.menu'|trans }}">{{ sy_icon('menu', 'sm') }}</button>
 <div class="sy-crumbs">{% block crumbs %}{% endblock %}</div>
 <label class="sy-search">
 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="stroke: var(--sy-faint)" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle><path d="m9.5 9.5 3 3"></path></svg>
@@ -99,7 +100,7 @@
 <kbd>/</kbd>
 </label>
 {% block toolbar %}{% endblock %}
-<span class="sy-btn" title="{{ 'shell.environment'|trans }}"><span class="sy-dot {{ sy_shell.environment == 'prod' ? 'ok' : 'warning' }}"></span><span class="sy-m" style="font-size: 12px">{{ sy_shell.environment }}</span></span>
+<span class="sy-env" title="{{ 'shell.environment'|trans }}"><span class="sy-dot {{ sy_shell.environment == 'prod' ? 'ok' : 'warning' }}"></span>{{ sy_shell.environment }}</span>
 </div>
 {% block body %}{% endblock %}
 </main>

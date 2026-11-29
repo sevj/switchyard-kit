@@ -6,6 +6,11 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- On a phone, the shell's sidebar becomes a menu: a toggle at the start of the page header opens it
+  (switchyard-ui 1.4 `data-nav-toggle` and the `menu` icon: raise the constraint at release), the top bar keeps
+  one row, and the environment pill (now `.sy-env`, no longer a button look-alike) leaves the page header.
+
 ## [1.3.1] - 2026-11-29
 
 ### Fixed
