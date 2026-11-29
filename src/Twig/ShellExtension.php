@@ -64,8 +64,9 @@ final class ShellExtension extends AbstractExtension
             return $name;
         }
 
-        $box = \sprintf('<span class="sy-product-mark" aria-hidden="true" style="display: inline-flex; flex: none; width: %1$dpx; height: %1$dpx; overflow: hidden; vertical-align: -3px">%2$s</span>', $size, $markup);
+        // switchyard-ui styles .sy-product and .sy-product-mark; only a size other than 16 px is set here.
+        $box = \sprintf('<span class="sy-product-mark" aria-hidden="true"%s>%s</span>', 16 === $size ? '' : \sprintf(' style="--mark: %dpx"', $size), $markup);
 
-        return \sprintf('<span class="sy-product" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap">%s%s</span>', $box, $name);
+        return \sprintf('<span class="sy-product">%s%s</span>', $box, $name);
     }
 }
