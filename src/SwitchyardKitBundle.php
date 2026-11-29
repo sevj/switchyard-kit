@@ -6,6 +6,7 @@ namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
 use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
+use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
@@ -201,7 +202,8 @@ final class SwitchyardKitBundle extends AbstractBundle
             ]);
 
         $services->set('switchyard_kit.twig.shell', ShellExtension::class)
-            ->args([service('switchyard_kit.shell_builder')])
+            // The alerting product (Flagman) registers it; without it, sy_alert_rule_url() gives null.
+            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid()])
             ->tag('twig.extension');
 
         $services->set('switchyard_kit.route_loader', RouteLoader::class)

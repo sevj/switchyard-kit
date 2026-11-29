@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Twig;
 
+use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\Shell;
 use Switchyard\Kit\Shell\ShellBuilder;
@@ -19,8 +20,10 @@ use Twig\TwigFunction;
  */
 final class ShellExtension extends AbstractExtension
 {
-    public function __construct(private readonly ShellBuilder $builder)
-    {
+    public function __construct(
+        private readonly ShellBuilder $builder,
+        private readonly ?AlertRuleLinkInterface $alertRules = null,
+    ) {
     }
 
     public function getFunctions(): array
@@ -28,12 +31,24 @@ final class ShellExtension extends AbstractExtension
         return [
             new TwigFunction('sy_shell', $this->shell(...)),
             new TwigFunction('sy_product', $this->product(...), ['needs_environment' => true, 'is_safe' => ['html']]),
+            new TwigFunction('sy_alert_rule_url', $this->alertRuleUrl(...)),
         ];
     }
 
     public function shell(?string $product = null): Shell
     {
         return $this->builder->build($product);
+    }
+
+    /**
+     * Where to create an alert rule on $alertType, pre-filled with $attributes, for a "Create an alert" link:
+     * null without an alerting product (Flagman), for an unknown type or a user who may not create rules.
+     *
+     * @param array<string, string|int|bool> $attributes
+     */
+    public function alertRuleUrl(string $alertType, array $attributes = []): ?string
+    {
+        return $this->alertRules?->newRuleUrl($alertType, array_map(static fn (string|int|bool $value): string => \is_bool($value) ? ($value ? 'true' : 'false') : (string) $value, $attributes));
     }
 
     /**

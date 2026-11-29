@@ -6,6 +6,11 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- `sy_alert_rule_url(type, attributes = {})`: the address of a new alert rule on a type, pre-filled, from the
+  alerting product's `Switchyard\Contracts\Signal\AlertRuleLinkInterface` (switchyard-contracts ^1.4), or null
+  without one. A product shows its "Create an alert" link only when it is not null.
+
 ### Changed
 - On a phone, the shell's sidebar becomes a menu: a toggle at the start of the page header opens it
   (switchyard-ui 1.4 `data-nav-toggle` and the `menu` icon: raise the constraint at release), the top bar keeps
