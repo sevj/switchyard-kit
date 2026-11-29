@@ -18,7 +18,7 @@
 {% set issues = [] %}{% for section in row.sections %}{% set issues = issues|merge(section.issues) %}{% endfor %}
 <div class="sy-tr{% if row.tone == 'critical' %} bad{% elseif row.tone == 'warning' %} warn{% endif %}" role="row" data-search-text="{{ row.identity.key }} {{ row.identity.name|lower }}">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'partners.col.partner'|trans }}</span><a class="strong" href="{{ path('switchyard_partner', {key: row.identity.key}) }}"><span class="sy-dot {{ {critical: 'bad', warning: 'warning', ok: 'ok'}[row.tone] ?? 'neutral' }}"></span> {{ row.identity.name }}</a><small class="sy-m sy-mu">{{ row.identity.key }}</small></span>
-<span role="cell"><span class="sy-cell-label">{{ 'partners.col.products'|trans }}</span>{% for product in row.sections|keys %}{{ sy_product(product, 16) }} {% else %}<span class="sy-mu">—</span>{% endfor %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'partners.col.products'|trans }}</span>{% for product in row.sections|keys %}{{ sy_product(product, 16, true) }} {% else %}<span class="sy-mu">—</span>{% endfor %}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'partners.col.owner'|trans }}</span>{{ row.identity.owner ?? '—' }}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'partners.col.attention'|trans }}</span>{% if issues is empty %}<span class="sy-mu">—</span>{% else %}{{ (issues|first).message|sy_truncate(70) }}{% if issues|length > 1 %} <small class="sy-mu">{{ 'partners.more'|trans({'%count%': issues|length - 1}) }}</small>{% endif %}{% endif %}</span>
 </div>

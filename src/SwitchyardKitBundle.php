@@ -54,7 +54,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '1.3.0';
+    public const string VERSION = '1.3.1';
 
     protected string $extensionAlias = 'switchyard';
 

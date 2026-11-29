@@ -37,12 +37,13 @@ final class ShellExtension extends AbstractExtension
     }
 
     /**
-     * The product's mark and id, kept together on one line. An unknown id shows the id alone.
+     * The product's mark and id (or, `named`, its display name), kept together on one line. An unknown
+     * id shows the id alone.
      */
-    public function product(Environment $twig, string $id, int $size = 16): string
+    public function product(Environment $twig, string $id, int $size = 16, bool $named = false): string
     {
         $markup = (new MarkRenderer($this->builder, $twig))->render($id);
-        $name = htmlspecialchars($id, \ENT_QUOTES | \ENT_HTML5);
+        $name = htmlspecialchars(($named ? $this->builder->productName($id) : null) ?? $id, \ENT_QUOTES | \ENT_HTML5);
 
         if (null === $markup) {
             return $name;
