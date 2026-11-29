@@ -69,7 +69,7 @@ final class SuitePagesTest extends TestCase
         self::assertStringNotContainsString('Ignored', $html);
         self::assertStringContainsString('Next run', $html);
         // Beta's lines have no time: its card leaves the time column out instead of an empty one.
-        self::assertMatchesRegularExpression('~<div class="sy-feed-row" style="grid-template-columns: 10px minmax\(0, 1fr\)"><span class="sy-dot bad"></span><span>Endpoint orders failing</span>~', $html);
+        self::assertMatchesRegularExpression('~<div class="sy-feed-row untimed"><span class="sy-dot bad"></span><span>Endpoint orders failing</span>~', $html);
         self::assertMatchesRegularExpression('~<div class="sy-feed-row"><time>14:00</time>~', $html);
         // Activity, newest first across products.
         self::assertLessThan(strpos($html, 'key rotated'), strpos($html, 'sync completed'));
