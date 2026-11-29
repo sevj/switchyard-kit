@@ -17,6 +17,12 @@ All notable changes to this package are documented in this file. The format foll
   one row, and the environment pill (now `.sy-env`, no longer a button look-alike) leaves the page header.
 - `sy_product()` no longer writes inline styles: switchyard-ui 1.4 styles `.sy-product` and `.sy-product-mark`, and a
   size other than 16 px is passed as `--mark`.
+- The suite pages use switchyard-ui's building blocks instead of inline styles (UI audit): the overview's
+  product cards in a `.sy-grid` (no hole with five products, the version moved to the card's foot, figures
+  aligned when a label wraps), a long check detail kept to two lines with the whole text in a tooltip, the
+  partner page's issues with their message in the wide column, `.sy-split` for the account and user forms
+  (no more empty band under a panel header, no 48 px gap), `.sy-pad`, `.more`, the partner trend as
+  `.sy-spark-line`.
 
 ## [1.3.1] - 2026-11-29
 

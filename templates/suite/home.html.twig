@@ -8,7 +8,7 @@
 <div><h1>{{ 'overview.title'|trans }}</h1><div class="sub">{{ 'overview.products'|trans({'%count%': installed}) }}</div></div>
 </div>
 
-<section class="sy-panel" style="margin-bottom: 24px">
+<section class="sy-panel">
 <div class="sy-ph"><h2>{{ 'overview.attention'|trans }} {% if reporting %}<small>{{ attention is empty ? 'overview.attention_none'|trans : 'overview.attention_count'|trans({'%count%': attention|length}) }}</small>{% endif %}</h2>{% if sy_shell.overviewHref %}<a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_health') }}">{{ 'overview.all_checks'|trans }} →</a>{% endif %}</div>
 {% if not reporting %}
 <div class="sy-empty">{{ 'health.none'|trans }}</div>
@@ -21,25 +21,25 @@
 {% endif %}
 </section>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 24px">
+<div class="sy-grid">
 {% for card in cards %}
-<section class="sy-panel" style="margin: 0; display: flex; flex-direction: column">
-<div class="sy-ph"><h2 style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; width: 22px; height: 22px; overflow: hidden">{% if card.markIsMarkup %}{{ card.product.mark|raw }}{% else %}{{ include(card.product.mark) }}{% endif %}</span>{{ card.product.id }} <small>{{ card.product.version }}</small></h2>
+<section class="sy-panel">
+<div class="sy-ph"><h2><span class="sy-product"><span class="sy-product-mark" aria-hidden="true" style="--mark: 22px">{% if card.markIsMarkup %}{{ card.product.mark|raw }}{% else %}{{ include(card.product.mark) }}{% endif %}</span>{{ card.product.id }}</span></h2>
 {% if card.status %}{% if card.problems > 0 %}<span class="sy-badge {{ card.status.tone.value }}">{{ ('health.problems')|trans({'%count%': card.problems})|upper }}</span>{% else %}<span class="sy-badge ok">{{ 'health.status.ok'|trans|upper }}</span>{% endif %}{% endif %}</div>
 {% if card.summary and card.summary.figures is not empty %}
-<div class="sy-stats" style="margin: 0; border: 0; border-bottom: 1px solid var(--sy-line); grid-template-columns: repeat({{ card.summary.figures|length }}, minmax(0, 1fr))">
-{% for figure in card.summary.figures %}<div class="sy-stat"><div class="sy-th">{{ figure.label }}</div><div class="v{% if figure.tone %} {{ figure.tone.value }}{% endif %}">{% if figure.url %}<a href="{{ figure.url }}" style="color: inherit">{{ figure.value }}</a>{% else %}{{ figure.value }}{% endif %}</div></div>{% endfor %}
+<div class="sy-stats flush" style="--n: {{ card.summary.figures|length }}">
+{% for figure in card.summary.figures %}<div class="sy-stat"><div class="sy-th">{{ figure.label }}</div><div class="v{% if figure.tone %} {{ figure.tone.value }}{% endif %}">{% if figure.url %}<a href="{{ figure.url }}">{{ figure.value }}</a>{% else %}{{ figure.value }}{% endif %}</div></div>{% endfor %}
 </div>
 {% endif %}
 {% if card.summary and card.summary.lines is not empty %}
-<div class="sy-feed" style="flex: 1">
+<div class="sy-feed">
 {% set timed = card.summary.lines|filter(line => line.at is not null)|length > 0 %}
-{% for line in card.summary.lines %}<div class="sy-feed-row"{% if not timed %} style="grid-template-columns: 10px minmax(0, 1fr)"{% endif %}>{% if timed %}<time>{{ line.at ? line.at|date('H:i') : '' }}</time>{% endif %}<span class="sy-dot {{ line.tone ? line.tone.value : 'neutral' }}"></span><span>{% if line.url %}<a href="{{ line.url }}">{{ line.text }}</a>{% else %}{{ line.text }}{% endif %}</span></div>{% endfor %}
+{% for line in card.summary.lines %}<div class="sy-feed-row{% if not timed %} untimed{% endif %}">{% if timed %}<time>{{ line.at ? line.at|date('H:i') : '' }}</time>{% endif %}<span class="sy-dot {{ line.tone ? line.tone.value : 'neutral' }}"></span><span>{% if line.url %}<a href="{{ line.url }}">{{ line.text }}</a>{% else %}{{ line.text }}{% endif %}</span></div>{% endfor %}
 </div>
 {% elseif not card.summary %}
-<div class="sy-empty" style="flex: 1">{{ card.failed ? 'overview.summary_failed'|trans : (card.product.summary ?? 'overview.no_summary'|trans) }}</div>
+<div class="sy-empty">{{ card.failed ? 'overview.summary_failed'|trans : (card.product.summary ?? 'overview.no_summary'|trans) }}</div>
 {% endif %}
-<div class="sy-foot" style="margin-top: auto"><span>{{ card.product.name }}</span><a href="{{ card.href }}">{{ 'overview.open'|trans({'%product%': card.product.id}) }} →</a></div>
+<div class="sy-foot"><span>{{ card.product.name }} <span class="sy-mu">{{ card.product.version }}</span></span><a href="{{ card.href }}">{{ 'overview.open'|trans({'%product%': card.product.id}) }} →</a></div>
 </section>
 {% endfor %}
 </div>

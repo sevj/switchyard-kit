@@ -1,21 +1,21 @@
 {% trans_default_domain 'switchyard' %}
-<section class="sy-panel" style="margin-bottom: 24px">
-<div class="sy-ph"><h2>{{ sy_product(product, 16, true) }} <span class="sy-mu">·</span> <span>{{ section.title }}</span></h2>{% if section.url %}<a style="font-size: 12px; display: inline-flex; align-items: center; gap: 4px" href="{{ section.url }}">{{ ('partner.open'|trans({'%product%': '%mark%'})|e|replace({'%mark%': sy_product(product, 14, true)}))|raw }} →</a>{% endif %}</div>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ sy_product(product, 16, true) }} <span class="sy-mu">·</span> <span>{{ section.title }}</span></h2>{% if section.url %}<a class="more" href="{{ section.url }}">{{ ('partner.open'|trans({'%product%': '%mark%'})|e|replace({'%mark%': sy_product(product, 14, true)}))|raw }} →</a>{% endif %}</div>
 {% if section.issues is not empty %}
 <div class="sy-checks">
 {% for issue in section.issues %}
 {% set tone = {critical: 'critical', warning: 'warning', ok: 'ok'}[issue.tone.value] ?? 'neutral' %}
-<div class="sy-check-row{% if issue.tone.value in ['critical', 'warning'] %} {{ tone }}{% endif %}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ issue.message }}</span><span class="sy-mu">{% if issue.since %}{{ 'partner.since'|trans({'%time%': issue.since|date('d/m H:i')}) }}{% endif %}</span>{% if issue.url %}<a class="t" href="{{ issue.url }}">{{ 'health.see'|trans }} →</a>{% else %}<span class="t"></span>{% endif %}</div>
+<div class="sy-check-row{% if issue.tone.value in ['critical', 'warning'] %} {{ tone }}{% endif %}"><span class="sy-dot {{ tone }}"></span><span class="n sy-mu">{% if issue.since %}{{ 'partner.since'|trans({'%time%': issue.since|date('d/m H:i')}) }}{% endif %}</span><span>{{ issue.message }}</span>{% if issue.url %}<a class="t" href="{{ issue.url }}">{{ 'health.see'|trans }} →</a>{% else %}<span class="t"></span>{% endif %}</div>
 {% endfor %}
 </div>
 {% endif %}
 {% if section.facts is not empty %}
-<dl class="sy-kv" style="padding: 14px 20px">
+<dl class="sy-kv sy-pad">
 {% for fact in section.facts %}<dt>{{ fact.label }}</dt><dd>{% if fact.url %}<a href="{{ fact.url }}">{{ fact.value }}</a>{% else %}{{ fact.value }}{% endif %}</dd>{% endfor %}
 </dl>
 {% endif %}
 {% if section.trend %}
 {% set peak = max(1, max(section.trend)) %}{% set step = 300 / max(1, section.trend|length - 1) %}
-<div style="padding: 0 20px 14px"><svg width="300" height="36" viewBox="0 0 300 36" role="img" aria-label="{{ 'partner.trend'|trans }}"><polyline fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--sy-accent)" points="{% for value in section.trend %}{{ (loop.index0 * step)|round(1) }},{{ (34 - value / peak * 32)|round(1) }} {% endfor %}"></polyline></svg></div>
+<div class="sy-pad"><svg width="300" height="36" viewBox="0 0 300 36" role="img" aria-label="{{ 'partner.trend'|trans }}"><polyline class="sy-spark-line" points="{% for value in section.trend %}{{ (loop.index0 * step)|round(1) }},{{ (34 - value / peak * 32)|round(1) }} {% endfor %}"></polyline></svg></div>
 {% endif %}
 </section>
