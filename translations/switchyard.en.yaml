@@ -31,6 +31,7 @@ shell:
   nav:
     overview: Overview
     health: Health
+    partners: Partners
     users: Users
     account: My account
   products: Products
@@ -188,3 +189,41 @@ search_dialog:
   failed: '%product%: search failed'
   summary: 'results: %count% · products that answered: %products% · %ms% ms'
   hint: ↑ ↓ move · ↵ open · esc close
+partners:
+  title: Partners
+  crumb: partners
+  summary: '{0}No partner yet|{1}1 partner, what every product knows about it|]1,Inf[%count% partners, what every product knows about each'
+  none: No partner yet. Declare them under switchyard.partners, or a product will list the ones it works with.
+  new: New partner
+  create: Create the partner
+  more: '+%count% more'
+  col:
+    partner: Partner
+    products: Products
+    owner: Owner
+    attention: Needs attention
+partner:
+  identity: Who
+  owner: Owner on our side
+  owner_hint: Who looks after this partner here, an email or a name.
+  contacts: Contacts
+  contacts_hint: 'One per line: name | email | phone | role (technical, business, on-call).'
+  no_contact: No contact yet.
+  links: Links
+  links_hint: 'One per line: label | https://… (status page, documentation, ticket queue).'
+  notes: Notes
+  name: Name
+  key: Partner key
+  key_hint: 'The same key in every product: lower case, digits, - and _ (carrier, acme-erp).'
+  edit: Edit
+  saved: Saved.
+  edited: edited here
+  reset: back to the configured value
+  updated: 'edited by %who% on %date%'
+  open: 'Open in %product%'
+  since: 'since %time%'
+  trend: Recent activity
+  no_section: No product works with this partner yet.
+  error:
+    key: 'A partner key is lower case: a letter, then letters, digits, - or _.'
+    taken: A partner already has this key.

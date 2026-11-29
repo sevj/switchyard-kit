@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Routing;
 
 use Switchyard\Kit\Controller\LoginController;
+use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Symfony\Component\Config\Loader\Loader;
@@ -35,6 +36,10 @@ final class RouteLoader extends Loader
         $this->add($routes, 'switchyard_health', '/health', SuitePages::class.'::health');
         $this->add($routes, 'switchyard_health_json', '/health.json', SuitePages::class.'::healthJson');
         $this->add($routes, 'switchyard_search', '/search', SuitePages::class.'::search');
+        $this->add($routes, 'switchyard_partners', '/partners', PartnerPages::class.'::list');
+        $this->add($routes, 'switchyard_partner_new', '/partners/new', PartnerPages::class.'::create', ['GET', 'POST']);
+        $this->add($routes, 'switchyard_partner', '/partners/{key}', PartnerPages::class.'::show', ['GET'], ['key' => '[a-z][a-z0-9_-]*']);
+        $this->add($routes, 'switchyard_partner_edit', '/partners/{key}/edit', PartnerPages::class.'::edit', ['GET', 'POST'], ['key' => '[a-z][a-z0-9_-]*']);
 
         if (!$this->users) {
             return $routes;

@@ -1,0 +1,29 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'partners.title'|trans }}{% endblock %}
+{% block crumbs %}{% if sy_shell.overviewHref %}<a href="{{ sy_shell.overviewHref }}">{{ 'overview.crumb'|trans }}</a> <span class="slash">/</span> {% endif %}<span class="here">{{ 'partners.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+<div class="sy-head">
+<div><h1>{{ 'partners.title'|trans }}</h1><div class="sub">{{ 'partners.summary'|trans({'%count%': rows|length}) }}</div></div>
+{% if can_create %}<div class="sy-actions"><a class="sy-btn pri" href="{{ path('switchyard_partner_new') }}">{{ 'partners.new'|trans }}</a></div>{% endif %}
+</div>
+<section class="sy-panel">
+{% if rows is empty %}
+<div class="sy-empty">{{ 'partners.none'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: minmax(220px, 1.4fr) minmax(160px, 1fr) minmax(200px, 1.4fr) minmax(220px, 1.6fr); --min: 820px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'partners.col.partner'|trans }}</span><span role="columnheader">{{ 'partners.col.products'|trans }}</span><span role="columnheader">{{ 'partners.col.owner'|trans }}</span><span role="columnheader">{{ 'partners.col.attention'|trans }}</span></div>
+{% for row in rows %}
+{% set issues = [] %}{% for section in row.sections %}{% set issues = issues|merge(section.issues) %}{% endfor %}
+<div class="sy-tr{% if row.tone == 'critical' %} bad{% elseif row.tone == 'warning' %} warn{% endif %}" role="row" data-search-text="{{ row.identity.key }} {{ row.identity.name|lower }}">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'partners.col.partner'|trans }}</span><a class="strong" href="{{ path('switchyard_partner', {key: row.identity.key}) }}"><span class="sy-dot {{ {critical: 'bad', warning: 'warning', ok: 'ok'}[row.tone] ?? 'neutral' }}"></span> {{ row.identity.name }}</a><small class="sy-m sy-mu">{{ row.identity.key }}</small></span>
+<span role="cell"><span class="sy-cell-label">{{ 'partners.col.products'|trans }}</span>{% for product in row.sections|keys %}{{ sy_product(product, 16) }} {% else %}<span class="sy-mu">—</span>{% endfor %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'partners.col.owner'|trans }}</span>{{ row.identity.owner ?? '—' }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'partners.col.attention'|trans }}</span>{% if issues is empty %}<span class="sy-mu">—</span>{% else %}{{ (issues|first).message|sy_truncate(70) }}{% if issues|length > 1 %} <small class="sy-mu">{{ 'partners.more'|trans({'%count%': issues|length - 1}) }}</small>{% endif %}{% endif %}</span>
+</div>
+{% endfor %}
+</div></div>
+{% endif %}
+</section>
+{% endblock %}

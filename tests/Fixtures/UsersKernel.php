@@ -91,6 +91,16 @@ final class UsersKernel extends Kernel
             'security' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
             'health' => ['token' => 'health-secret'],
             'search' => ['budget_ms' => 100],
+            'partners' => [
+                'carrier' => [
+                    'name' => 'Carrier Express',
+                    'owner' => 'ops@example.com',
+                    'contacts' => [['name' => 'Jane Roe', 'email' => 'it@carrier.example', 'role' => 'technical']],
+                    'links' => ['status' => 'https://status.carrier.example'],
+                ],
+                'notary' => ['name' => 'Notary Office'],
+            ],
+            'partner_storage' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
         ]);
 
         $container->extension('security', [
@@ -125,6 +135,7 @@ final class UsersKernel extends Kernel
         $services->set(AlphaSearch::class);
         $services->set(AlphaAttention::class);
         $services->set(AlphaAccountSection::class);
+        $services->set(AlphaPartners::class);
 
         if ($this->productCount > 1) {
             $services->set(BetaProduct::class);
