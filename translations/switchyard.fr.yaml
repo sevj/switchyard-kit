@@ -31,6 +31,7 @@ shell:
   nav:
     overview: Vue d'ensemble
     health: Santé
+    partners: Partenaires
     users: Utilisateurs
     account: Mon compte
   products: Produits
@@ -188,3 +189,41 @@ search_dialog:
   failed: '%product% : la recherche a échoué'
   summary: 'résultats : %count% · produits ayant répondu : %products% · %ms% ms'
   hint: ↑ ↓ naviguer · ↵ ouvrir · échap fermer
+partners:
+  title: Partenaires
+  crumb: partenaires
+  summary: '{0}Aucun partenaire|{1}1 partenaire, ce que chaque produit en sait|]1,Inf[%count% partenaires, ce que chaque produit sait de chacun'
+  none: Aucun partenaire. Déclarez-les sous switchyard.partners, ou un produit listera ceux avec qui il travaille.
+  new: Nouveau partenaire
+  create: Créer le partenaire
+  more: '+%count% autres'
+  col:
+    partner: Partenaire
+    products: Produits
+    owner: Responsable
+    attention: À regarder
+partner:
+  identity: Qui
+  owner: Responsable chez nous
+  owner_hint: Qui suit ce partenaire ici, un email ou un nom.
+  contacts: Contacts
+  contacts_hint: 'Un par ligne : nom | email | téléphone | rôle (technique, métier, astreinte).'
+  no_contact: Aucun contact.
+  links: Liens
+  links_hint: 'Un par ligne : libellé | https://… (page de statut, documentation, support).'
+  notes: Notes
+  name: Nom
+  key: Clé partenaire
+  key_hint: 'La même clé dans chaque produit : minuscules, chiffres, - et _ (carrier, acme-erp).'
+  edit: Modifier
+  saved: Enregistré.
+  edited: modifié ici
+  reset: revenir à la valeur de la configuration
+  updated: 'modifié par %who% le %date%'
+  open: 'Ouvrir dans %product%'
+  since: 'depuis %time%'
+  trend: Activité récente
+  no_section: Aucun produit ne travaille encore avec ce partenaire.
+  error:
+    key: 'Une clé partenaire est en minuscules : une lettre, puis des lettres, chiffres, - ou _.'
+    taken: Un partenaire a déjà cette clé.

@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit;
 
+use Doctrine\DBAL\Connection;
+use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
 use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
+use Switchyard\Kit\Command\SetupPartnersCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LoginController;
+use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Navigation\KitNavigation;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
+use Switchyard\Kit\Partner\PartnerDirectory;
+use Switchyard\Kit\Partner\PartnerSearch;
+use Switchyard\Kit\Partner\PartnerStore;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Routing\RouteLoader;
 use Switchyard\Kit\Search\SearchProviderInterface;
@@ -47,7 +54,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '1.2.0';
+    public const string VERSION = '1.3.0';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -81,6 +88,40 @@ final class SwitchyardKitBundle extends AbstractBundle
                             ->defaultNull()
                             ->info('The token monitoring tools send to /switchyard/health.json ("Authorization: Bearer <token>" or ?token=), such as "%env(SWITCHYARD_HEALTH_TOKEN)%". Without one, the endpoint answers 404.')
                         ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('partners')
+                    ->info('Who the partners are, by partner key (the same in every product): name, owner, contacts, links, notes. Editable from /switchyard/partners when partner_storage is on.')
+                    ->useAttributeAsKey('key')
+                    ->validate()
+                        ->ifTrue(static fn (array $partners): bool => [] !== array_filter(array_keys($partners), static fn (int|string $key): bool => !PartnerDirectory::valid((string) $key)))
+                        ->thenInvalid('Partner keys are lower-case slugs ([a-z][a-z0-9_-]*): %s')
+                    ->end()
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('name')->defaultNull()->end()
+                            ->scalarNode('owner')->defaultNull()->info('Who, on our side, looks after this partner: an email or a name.')->end()
+                            ->scalarNode('notes')->defaultNull()->end()
+                            ->arrayNode('contacts')
+                                ->arrayPrototype()
+                                    ->children()
+                                        ->scalarNode('name')->defaultValue('')->end()
+                                        ->scalarNode('email')->defaultValue('')->end()
+                                        ->scalarNode('phone')->defaultValue('')->end()
+                                        ->scalarNode('role')->defaultValue('')->info('technical, business, on-call…')->end()
+                                    ->end()
+                                ->end()
+                            ->end()
+                            ->arrayNode('links')->useAttributeAsKey('label')->scalarPrototype()->end()->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('partner_storage')
+                    ->canBeEnabled()
+                    ->info('Keep what is edited about partners from the screens in a table (switchyard_partner), on top of the configuration. Needs Doctrine DBAL.')
+                    ->children()
+                        ->scalarNode('connection')->defaultValue('default')->end()
+                        ->scalarNode('table')->defaultValue('switchyard_partner')->end()
                     ->end()
                 ->end()
                 ->arrayNode('search')
@@ -128,6 +169,9 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(AttentionProviderInterface::class)->addTag('switchyard.attention');
         $builder->registerForAutoconfiguration(AccountSectionProviderInterface::class)->addTag('switchyard.account_section');
         $builder->registerForAutoconfiguration(SearchProviderInterface::class)->addTag('switchyard.search');
+        if (interface_exists(PartnerSectionProviderInterface::class)) {
+            $builder->registerForAutoconfiguration(PartnerSectionProviderInterface::class)->addTag('switchyard.partner_section_provider');
+        }
 
         /** @var array{enabled: bool, connection: string, table: string} $security */
         $security = $config['security'];
@@ -165,6 +209,7 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->tag('routing.loader');
 
         $this->loadSuitePages($config, $container, $security['enabled']);
+        $this->loadPartners($config, $container);
 
         if (!$security['enabled']) {
             return;
@@ -272,6 +317,57 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.navigation', KitNavigation::class)
             ->args([$users, service('security.authorization_checker')->nullOnInvalid()])
             ->tag('switchyard.navigation');
+    }
+
+    /**
+     * The suite's partner pages: identities from the configuration and the screens, sections from the products.
+     *
+     * @param array<array-key, mixed> $config
+     */
+    private function loadPartners(array $config, ContainerConfigurator $container): void
+    {
+        /** @var array<string, array{name: ?string, owner: ?string, notes: ?string, contacts: list<array{name: string, email: string, phone: string, role: string}>, links: array<string, string>}> $partners */
+        $partners = $config['partners'];
+        /** @var array{enabled: bool, connection: string, table: string} $storage */
+        $storage = $config['partner_storage'];
+        $services = $container->services();
+
+        if ($storage['enabled']) {
+            if (!class_exists(Connection::class)) {
+                throw new \LogicException('switchyard.partner_storage keeps partners with Doctrine DBAL. Run "composer require doctrine/dbal", or turn it off.');
+            }
+            $connection = str_contains($storage['connection'], '.') ? $storage['connection'] : \sprintf('doctrine.dbal.%s_connection', $storage['connection']);
+            $services->set('switchyard_kit.partner_store', PartnerStore::class)
+                ->args([service($connection), $storage['table']]);
+            $services->set('switchyard_kit.command.setup_partners', SetupPartnersCommand::class)
+                ->args([service('switchyard_kit.partner_store')])
+                ->tag('console.command');
+        }
+
+        $services->set('switchyard_kit.partners', PartnerDirectory::class)
+            ->args([
+                $partners,
+                tagged_iterator('switchyard.partner_section_provider'),
+                $storage['enabled'] ? service('switchyard_kit.partner_store') : null,
+                service('logger')->nullOnInvalid(),
+            ]);
+        $services->alias(PartnerDirectory::class, 'switchyard_kit.partners');
+
+        $services->set(PartnerPages::class)
+            ->args([
+                service('twig'),
+                service('router'),
+                service('switchyard_kit.partners'),
+                service(FormGuard::class),
+                service('security.authorization_checker')->nullOnInvalid(),
+                service('security.token_storage')->nullOnInvalid(),
+            ])
+            ->public()
+            ->tag('controller.service_arguments');
+
+        $services->set('switchyard_kit.partner_search', PartnerSearch::class)
+            ->args([service('switchyard_kit.partners'), service('router'), service('translator')->nullOnInvalid()])
+            ->tag('switchyard.search');
     }
 
     /**

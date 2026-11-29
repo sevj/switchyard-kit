@@ -1,0 +1,26 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% set title = partner ? partner.name : 'partners.new'|trans %}
+{% block title %}{{ title }}{% endblock %}
+{% block crumbs %}<a href="{{ path('switchyard_partners') }}">{{ 'partners.crumb'|trans }}</a> <span class="slash">/</span> {% if partner %}<a href="{{ path('switchyard_partner', {key: partner.key}) }}">{{ partner.name }}</a> <span class="slash">/</span> <span class="here">{{ 'partner.edit'|trans }}</span>{% else %}<span class="here">{{ title }}</span>{% endif %}{% endblock %}
+{% macro reset(partner, field) %}{% if partner and partner.differsFromConfiguration(field) %}<label class="sy-mu" style="font-size: 12px; display: block; margin-top: 4px"><input type="checkbox" name="reset[{{ field }}]" value="1"> {{ 'partner.reset'|trans({}, 'switchyard') }}</label>{% endif %}{% endmacro %}
+{% block body %}
+<div class="sy-head"><div><h1>{{ title }}</h1>{% if partner %}<div class="sub sy-m">{{ partner.key }}</div>{% endif %}</div></div>
+<form method="post" action="{{ partner ? path('switchyard_partner_edit', {key: partner.key}) : path('switchyard_partner_new') }}">
+<input type="hidden" name="_token" value="{{ sy_token('partner.save', key) }}">
+<section class="sy-panel">
+<div class="sy-form">
+{% if not partner %}
+<div class="sy-field"><label for="p-key">{{ 'partner.key'|trans }}</label><input id="p-key" name="key" value="{{ values.key }}" pattern="[a-z][a-z0-9_\-]*" required class="sy-m"><small{% if errors.key is defined %} class="sy-field-error"{% endif %}>{{ (errors.key ?? 'partner.key_hint')|trans }}</small></div>
+{% endif %}
+<div class="sy-field"><label for="p-name">{{ 'partner.name'|trans }}</label><input id="p-name" name="name" value="{{ values.name }}" maxlength="190">{{ _self.reset(partner, 'name') }}</div>
+<div class="sy-field"><label for="p-owner">{{ 'partner.owner'|trans }}</label><input id="p-owner" name="owner" value="{{ values.owner }}" maxlength="190"><small>{{ 'partner.owner_hint'|trans }}</small>{{ _self.reset(partner, 'owner') }}</div>
+<div class="sy-field"><label for="p-contacts">{{ 'partner.contacts'|trans }}</label><textarea id="p-contacts" name="contacts" rows="4" class="sy-m">{{ values.contacts }}</textarea><small>{{ 'partner.contacts_hint'|trans }}</small>{{ _self.reset(partner, 'contacts') }}</div>
+<div class="sy-field"><label for="p-links">{{ 'partner.links'|trans }}</label><textarea id="p-links" name="links" rows="3" class="sy-m">{{ values.links }}</textarea><small>{{ 'partner.links_hint'|trans }}</small>{{ _self.reset(partner, 'links') }}</div>
+<div class="sy-field"><label for="p-notes">{{ 'partner.notes'|trans }}</label><textarea id="p-notes" name="notes" rows="4">{{ values.notes }}</textarea>{{ _self.reset(partner, 'notes') }}</div>
+</div>
+</section>
+<div class="sy-form-actions" style="margin-top: 16px"><a class="sy-btn" href="{{ partner ? path('switchyard_partner', {key: partner.key}) : path('switchyard_partners') }}">{{ 'user.cancel'|trans }}</a><button class="sy-btn pri" type="submit">{{ (partner ? 'user.save' : 'partners.create')|trans }}</button></div>
+</form>
+{% endblock %}

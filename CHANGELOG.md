@@ -6,6 +6,20 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
+### Added
+- The suite's partner pages: `/switchyard/partners` lists every partner, worst first, and
+  `/switchyard/partners/{key}` shows who it is (name, owner on our side, contacts, links, notes) and one
+  section per product that works with it, through `switchyard-contracts`'
+  `Partner\PartnerSectionProviderInterface` (autoconfigured; tag `switchyard.partner_section_provider`).
+  Partners come from `switchyard.partners`, from the screens, and from the products' own partner keys.
+- `switchyard.partner_storage` (off by default, needs Doctrine DBAL): what is edited from the screens is kept
+  in `switchyard_partner` and wins over the configuration field by field, with "back to the configured
+  value"; `switchyard:partner:setup` creates the table (`--dump-sql` for a migration). Suite admins create
+  partners; editing needs the suite admin or the operator level on a product that knows the partner.
+- Partners in the suite search (Ctrl K) and in the suite's menu.
+
 ## [1.2.0] - 2026-11-28
 
 ### Added
