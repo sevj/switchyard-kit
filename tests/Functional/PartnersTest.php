@@ -57,6 +57,7 @@ final class PartnersTest extends TestCase
         self::assertStringNotContainsString('Not A Key', $html);
         self::assertLessThan(strpos($html, 'partners/bank'), strpos($html, 'partners/carrier'));
         self::assertStringContainsString('No ack file since 08:00', $html);
+        self::assertStringContainsString('</span>Alpha</span>', $html, 'The products column names each product next to its mark.');
         self::assertStringNotContainsString('New partner', $html);
     }
 
@@ -73,6 +74,7 @@ final class PartnersTest extends TestCase
         self::assertStringContainsString('No ack file since 08:00', $html);
         self::assertStringContainsString('since 29/11 08:30', $html);
         self::assertStringContainsString('<polyline', $html);
+        self::assertMatchesRegularExpression('#href="/alpha/items/carrier">Open in <span class="sy-product"[^>]*><span class="sy-product-mark"[^>]*>.+?</span>Alpha</span> →</a>#s', $html, 'The section link carries the product\'s mark and name.');
         self::assertStringNotContainsString('/switchyard/partners/carrier/edit', $html);
 
         $this->client->request('GET', '/switchyard/partners/unknown');

@@ -6,6 +6,13 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-11-29
+
+### Fixed
+- The partner pages show each product by its mark and name ("Signalbox"), not its lower-case id:
+  in the list's products column, in each section's title and in its "Open in …" link.
+  `sy_product(id, size, named: true)` renders the name; without it, the id as before.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added

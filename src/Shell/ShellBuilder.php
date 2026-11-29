@@ -248,6 +248,14 @@ final readonly class ShellBuilder
     }
 
     /**
+     * A product's display name ("Signalbox"), "Switchyard" for the suite, null when unknown.
+     */
+    public function productName(string $productId): ?string
+    {
+        return self::KIT === $productId ? 'Switchyard' : ($this->indexProducts()[$productId] ?? null)?->name();
+    }
+
+    /**
      * @return array<string, ProductInterface>
      */
     private function indexProducts(): array
