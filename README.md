@@ -339,6 +339,31 @@ final class FlagmanSchema extends DbalSchemaProvider
 Dates: the `utc_datetime_immutable` type is the same column as `datetime_immutable`, always written and read
 in UTC whatever PHP's time zone.
 
+## Skills for coding agents
+
+Each Switchyard package ships the skills that teach a coding agent (Claude Code, and the tools that read
+`.claude/skills`) to use it in an application: `skills/<name>/SKILL.md` in the package. The kit ships
+`switchyard`, for installing the products, securing them, creating their tables, running their workers and
+wiring them together; each product ships its own.
+
+```
+bin/console switchyard:skills:install            # copies them into .claude/skills
+bin/console switchyard:skills:install --check    # exit code 1 when one is missing or outdated
+```
+
+Run it after each install or update, or let Composer do it:
+
+```json
+"scripts": {
+    "post-install-cmd": ["@php bin/console switchyard:skills:install"],
+    "post-update-cmd": ["@php bin/console switchyard:skills:install"]
+}
+```
+
+A skill the command installed is replaced at each run (it leaves a `.switchyard-skill.json` beside it); a
+skill of the same name written by hand is left alone unless `--force`. `--target` installs elsewhere.
+Commit the skills with the application.
+
 ## Versioning
 
 Semantic Versioning, from 1.0. The public API is:

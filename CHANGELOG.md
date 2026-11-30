@@ -16,6 +16,11 @@ All notable changes to this package are documented in this file. The format foll
 - `/switchyard/health` redirects (301) to `/switchyard#produits`, and "Health" leaves the suite's menu.
 
 ### Added
+- Skills for coding agents: `bin/console switchyard:skills:install` copies the skills each installed Switchyard
+  package ships (`skills/<name>/` in the package) into the application's `.claude/skills`, `--check` tells
+  whether they match the installed versions. The kit ships `switchyard`: installing the products, securing them,
+  their tables, their workers and how they work together. Add the command to Composer's `post-install-cmd` and
+  `post-update-cmd` scripts.
 - One install for every product's tables: `bin/console switchyard:setup` creates and updates the tables of
   every installed product (`--dump-sql` for a migration, `--check` exits 1 when one is behind, `--product=`
   for some only). A product declares its tables with `Schema\SchemaProviderInterface` (tag `switchyard.schema`,

@@ -14,6 +14,7 @@ use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
+use Switchyard\Kit\Command\InstallSkillsCommand;
 use Switchyard\Kit\Command\LinksCheckCommand;
 use Switchyard\Kit\Command\SetupCommand;
 use Switchyard\Kit\Command\SetupPartnersCommand;
@@ -479,6 +480,10 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.ordered.product'),
                 service('switchyard_kit.schema_health'),
             ])
+            ->tag('console.command');
+
+        $services->set('switchyard_kit.command.skills_install', InstallSkillsCommand::class)
+            ->args([param('kernel.project_dir')])
             ->tag('console.command');
     }
 
