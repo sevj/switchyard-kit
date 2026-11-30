@@ -121,21 +121,12 @@ framework:
 ```yaml
 # config/routes/fluxx.yaml
 fluxx:
-    resource: '../../vendor/sevj/fluxx/config/routes.yaml'
+    resource: '@FluxxBundle/config/routes.yaml'
 ```
 
-Import it by its path, relative to `config/routes/`: `@FluxxBundle` points at the package's `src/` directory, where the routes file is not.
+Fluxx 2.7 and older: import `'../../vendor/sevj/fluxx/config/routes.yaml'` instead (`@FluxxBundle` pointed at `src/`), replace a `resource: routing.controllers` import in `config/routes.yaml` by `resource: ../src/Controller/` with `type: attribute` (it loaded Fluxx's controllers again at `/`), and tag the workflows with `_instanceof` (below). Check with `bin/console debug:router fluxx_home`: the path is `/switchyard/fluxx`.
 
-A Symfony 7.3+ skeleton's `config/routes.yaml` imports `resource: routing.controllers`, which loads Fluxx's controllers again without their prefix: they answer at `/` and `/switchyard/fluxx` is a 404. Import the application's controllers by directory instead, and check with `bin/console debug:router fluxx_home` (path `/switchyard/fluxx`):
-
-```yaml
-# config/routes.yaml
-controllers:
-    resource: ../src/Controller/
-    type: attribute
-```
-
-Workflows are services implementing `Fluxx\Workflow\WorkflowInterface`, tagged `fluxx.workflow`; with `autoconfigure`, tag them in `services.yaml` (`_instanceof: { Fluxx\Workflow\WorkflowInterface: { tags: [fluxx.workflow] } }`). Writing them is the `fluxx` skill's subject.
+Workflows are services implementing `Fluxx\Workflow\WorkflowInterface`, tagged `fluxx.workflow` by autoconfiguration (Fluxx 2.7 and older: `_instanceof: { Fluxx\Workflow\WorkflowInterface: { tags: [fluxx.workflow] } }` in `services.yaml`). Writing them is the `fluxx` skill's subject.
 
 Worker: `bin/console messenger:consume fluxx --time-limit=3600 --memory-limit=256M`, as many as the throughput needs. Without Headway, cron `fluxx:runtime:self-heal` every 5 minutes, `fluxx:prune:runs` and `fluxx:prune:payloads` nightly.
 
