@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-30
+
 ### Changed
 - `/switchyard` is the suite's general page: one sentence on how the suite is doing (with the tracks blocked on
   the yard plan), what needs attention (three lines, then "+ N more"), and one folding block per product with its
@@ -24,6 +26,19 @@ All notable changes to this package are documented in this file. The format foll
 - `switchyard:setup` and the "Database tables" check see the products' tables through the application's
   `doctrine.dbal.schema_filter`: a filter that keeps them out of `doctrine:migrations:diff` no longer hides them
   from the command, which created them again.
+- Yard plan: maintaining or watching a product no longer draws a track. Every product would otherwise have one from
+  the scheduler and one from the alerting product, crossing the plan. Its station shows them as two badges instead
+  (a clock: its maintenance is scheduled; a pulse: alert rules watch it), red when one of their links has a
+  problem; the links stay in the list below the plan. Scheduling one of a product's objects (a workflow) is part of
+  the flow and stays a track. A legend under the plan explains the tracks and the badges.
+- The general page opens with a block for Switchyard and the application, in place of the headline sentence and the list of what needs
+  attention (the problems stay in their products' blocks): the suite's own checks, PHP, Symfony, the environment, the
+  disk, the cache and the logs, the database the products are installed on (engine, version, size), and every
+  package of the suite (products, kit, ui, contracts) with the version installed and whether a newer one is
+  published. The latest versions are read from each package's GitHub tags and kept 12 hours (`switchyard.updates`;
+  needs `symfony/http-client`; `enabled: false` for a server that may not call api.github.com). Each product's
+  block shows what it takes in the database: its tables (declared by its schema provider, else named after it),
+  their size, their rows and the largest, and the tables declared but missing.
 - One install for every product's tables: `bin/console switchyard:setup` creates and updates the tables of
   every installed product (`--dump-sql` for a migration, `--check` exits 1 when one is behind, `--product=`
   for some only). A product declares its tables with `Schema\SchemaProviderInterface` (tag `switchyard.schema`,

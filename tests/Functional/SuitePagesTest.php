@@ -70,13 +70,17 @@ final class SuitePagesTest extends TestCase
         $html = $this->content();
 
         self::assertSame(200, $this->httpStatus());
-        // The sentence counts the critical problems, and points at the worst.
-        self::assertStringContainsString('One critical problem.', $html);
-        self::assertStringContainsString('The most serious: storage, the database does not answer', $html);
-        // Needs attention: beta's critical check before alpha's warning; alpha's ok check is left out.
-        $attention = substr($html, (int) strpos($html, 'id="gp-attention"'), (int) strpos($html, 'id="produits"') - (int) strpos($html, 'id="gp-attention"'));
-        self::assertLessThan(strpos($attention, 'sync failed twice'), strpos($attention, 'the database does not answer'));
-        self::assertStringNotContainsString('2 alive', $attention);
+        // No headline sentence over the page: each problem shows in its product's block, which opens by itself.
+        self::assertStringNotContainsString('One critical problem.', $html);
+        self::assertStringContainsString('the database does not answer', $html);
+        // No list of what needs attention: the suite's block comes first, with what every product shares (the
+        // application, the packages), and the problems stay in their products' blocks.
+        self::assertStringNotContainsString('id="gp-attention"', $html);
+        $suite = substr($html, (int) strpos($html, 'id="switchyard"'), (int) strpos($html, 'id="produits"') - (int) strpos($html, 'id="switchyard"'));
+        self::assertStringContainsString('Switchyard and the application', $suite);
+        self::assertStringContainsString('<dt>PHP</dt><dd class="sy-m">'.\PHP_VERSION, $suite);
+        self::assertStringContainsString('sevj/switchyard-kit', $suite);
+        self::assertStringContainsString('not checked', $suite, 'no HTTP client in the test: nothing is asked of GitHub');
         // One block per product, open when it has a problem: its problems, its ok checks folded, its duration,
         // its headline (two facts at most), its facts and its probes.
         self::assertStringContainsString('<details class="sy-panel gp-prod" id="alpha" open>', $html);

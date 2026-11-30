@@ -41,6 +41,15 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 .yd-lbl{position:absolute;transform:translate(-50%,-50%);font:11px var(--sy-mono);color:var(--sy-muted);background:var(--sy-bg);padding:1px 5px;white-space:nowrap;text-decoration:none}
 .yd-lbl:hover{color:var(--sy-text)}
 .yd-lbl .yd-alert{vertical-align:-2px;margin-right:4px}
+.yd-badges{display:inline-flex;gap:4px;margin-left:auto}
+.yd-st b .yd-badges+.yd-alert,.yd-head .yd-badges+.yd-alert{margin-left:2px}
+.yd-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:18px;border:1px solid var(--sy-line);background:var(--sy-tint-accent);color:var(--sy-accent)}
+.yd-badge .sy-icon{width:12px;height:12px}
+.yd-badge.bad{border-color:var(--sy-bad);background:transparent;color:var(--sy-bad)}
+.yd-legend{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:12px 18px;border-top:1px solid var(--sy-line);font-size:12px;color:var(--sy-text-soft)}
+.yd-legend>span{display:inline-flex;align-items:center;gap:8px}
+.yd-legend svg.line{width:34px;height:8px;overflow:visible}
+.yd-legend .yd-badge{position:static}
 .yd-list{border-top:1px solid var(--sy-line);scroll-margin-top:80px}
 .yd-list-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--sy-line)}
 .yd-list-head h2{margin:0;font-size:15px;font-weight:600}
@@ -82,17 +91,17 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% set b = station.box %}
 {% if station.open %}
 <div class="yd-st open{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px">
-{% if toggle_route and not yard.all %}<a class="yd-head" href="{{ path(toggle_route, station.toggle ? {open: station.toggle} : {}) }}">{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}<span class="yd-fold">{{ 'links.map.fold'|trans }}</span></a>{% else %}<span class="yd-head">{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
+{% if toggle_route and not yard.all %}<a class="yd-head" href="{{ path(toggle_route, station.toggle ? {open: station.toggle} : {}) }}">{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}<span class="yd-fold">{{ 'links.map.fold'|trans }}</span></a>{% else %}<span class="yd-head">{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
 {% for row in station.rows %}
 {% if row.url %}<a class="yd-row{{ row.problem ? ' problem' : '' }}" href="{{ row.url }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span><span class="id">{{ row.id }}</span>{% if row.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</a>{% else %}<span class="yd-row{{ row.problem ? ' problem' : '' }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span><span class="id">{{ row.id }}</span>{% if row.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
 {% endfor %}
 </div>
 {% else %}
-{% set summary = station.summary|map(s => s.count ~ ' ' ~ s.type)|join(' · ') %}
+{% set summary = (station.summary|map(s => s.count ~ ' ' ~ s.type)|merge(station.serves|map((n, t) => ('links.map.serves.' ~ t)|trans({'%count%': n}))))|join(' · ') %}
 {% if toggle_route and station.summary is not empty %}
-<a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
+<a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
 {% else %}
-<div class="yd-st{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px"><b>{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary ?: 'links.map.no_link'|trans }}</i></div>
+<div class="yd-st{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px"><b>{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary ?: (station.badges is empty ? 'links.map.no_link'|trans : '') }}</i></div>
 {% endif %}
 {% endif %}
 {% endfor %}
@@ -105,12 +114,24 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% endfor %}
 </div>
 </div>
+{% if not yard.empty %}
+<div class="yd-legend" role="list" aria-label="{{ 'links.legend.label'|trans }}">
+<span role="listitem"><svg class="line" viewBox="0 0 34 8" aria-hidden="true"><path class="yd-t flowing" d="M1 4 L33 4"></path><path class="yd-train" d="M1 4 L33 4"></path></svg>{{ 'links.legend.flowing'|trans }}</span>
+<span role="listitem"><svg class="line" viewBox="0 0 34 8" aria-hidden="true"><path class="yd-t quiet" d="M1 4 L33 4"></path></svg>{{ 'links.legend.quiet'|trans }}</span>
+<span role="listitem"><svg class="line" viewBox="0 0 34 8" aria-hidden="true"><path class="yd-t undeclared" d="M1 4 L33 4"></path></svg>{{ 'links.legend.undeclared'|trans }}</span>
+<span role="listitem">{{ _self.alert('links.state.blocked') }}{{ 'links.legend.blocked'|trans }}</span>
+<span role="listitem"><span class="yd-badge" aria-hidden="true">{{ sy_icon('clock', 'sm') }}</span>{{ 'links.legend.maintained'|trans }}</span>
+<span role="listitem"><span class="yd-badge" aria-hidden="true">{{ sy_icon('pulse', 'sm') }}</span>{{ 'links.legend.watched'|trans }}</span>
+<span role="listitem"><span class="yd-badge bad" aria-hidden="true">{{ sy_icon('clock', 'sm') }}</span>{{ 'links.legend.badge_problem'|trans }}</span>
+</div>
+{% endif %}
 
 {#- Every link of the plan in one table: the problems first, then what flows, then what was quiet in the last hour.
     Chips filter by product or by partners, a label of the plan filters on its pair of stations (#track-N). -#}
-{% if yard.tracks is not empty %}
 {% set items = [] %}
 {% for track in yard.tracks %}{% for item in track.links %}{% set items = items|merge([item|merge({pair: track.id})]) %}{% endfor %}{% endfor %}
+{% for station in yard.stations %}{% for badge in station.badges %}{% for item in badge.links %}{% set items = items|merge([item|merge({pair: badge.id})]) %}{% endfor %}{% endfor %}{% endfor %}
+{% if items is not empty %}
 {% set groups = {problem: items|filter(i => i.state in ['blocked', 'undeclared']), flowing: items|filter(i => i.state == 'flowing'), quiet: items|filter(i => i.state not in ['blocked', 'undeclared', 'flowing'])} %}
 {% set products = yard.stations|map(s => s.id)|filter(p => items|filter(i => i.from.product == p or i.to.product == p)|length > 0) %}
 {% set outside = items|filter(i => i.from.product is null or i.to.product is null)|length %}
@@ -211,6 +232,9 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {%- endmacro %}
 
 {#- The mark of a problem on the plan: an alert icon, rather than painting the element red. -#}
+{% macro badges(station) -%}
+{%- if station.badges is not empty %}<span class="yd-badges">{% for badge in station.badges %}<span class="yd-badge{{ badge.problem ? ' bad' : '' }}" role="img" aria-label="{{ ('links.badge.' ~ badge.type)|trans({'%count%': badge.count}) }}{{ badge.problem ? ' · ' ~ ('links.state.' ~ badge.state)|trans : '' }}" title="{{ ('links.badge.' ~ badge.type)|trans({'%count%': badge.count}) }}{{ badge.problem ? ' · ' ~ ('links.state.' ~ badge.state)|trans : '' }}">{{ sy_icon(badge.type == 'maintained' ? 'clock' : 'pulse', 'sm') }}</span>{% endfor %}</span>{% endif -%}
+{%- endmacro %}
 {% macro alert(key) -%}
 <span class="yd-alert" role="img" aria-label="{{ key|trans }}" title="{{ key|trans }}">{{ sy_icon('alert', 'sm') }}</span>
 {%- endmacro %}

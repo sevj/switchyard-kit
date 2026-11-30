@@ -3,15 +3,11 @@
 {% set shell_product = 'switchyard' %}
 {% block title %}{{ 'overview.title'|trans }}{% endblock %}
 {% block crumbs %}<span class="here">{{ 'overview.crumb'|trans }}</span>{% endblock %}
+{% macro size(bytes) %}{% set units = 'general.storage.units'|trans|split('|') %}{% set step = 0 %}{% set value = bytes %}{% for i in 1..4 %}{% if value >= 1024 %}{% set value = value / 1024 %}{% set step = step + 1 %}{% endif %}{% endfor %}{{ step == 0 ? value : value|number_format(value >= 100 ? 0 : 1, ',', ' ') }} {{ units[step] }}{% endmacro %}
 {% block body %}
 {#- The suite's general page: one sentence on how the suite is doing, what needs someone, then each product's health (its former health page). -#}
 <style>
 @layer switchyard {
-.gp-hello{display:flex;flex-direction:column;gap:12px;max-width:760px;padding:8px 0 4px;margin-bottom:12px}
-.gp-hello h1{margin:0;font-size:52px;line-height:1.02;font-weight:600;letter-spacing:-.03em}
-.gp-hello h1.warning{color:var(--sy-warn)}
-.gp-hello h1.bad{color:var(--sy-bad)}
-.gp-hello p{margin:0;font-size:17px;line-height:1.5;color:var(--sy-text-soft)}
 .gp-row{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:10px 18px;border-top:1px solid var(--sy-line-soft);font-size:13px}
 .gp-row:first-child{border-top:0}
 .gp-row .n{display:flex;gap:8px;align-items:baseline;min-width:0}
@@ -35,39 +31,70 @@
 .gp-side .sy-kv{margin:0;grid-template-columns:110px minmax(0,1fr)}
 .gp-side dd{overflow-wrap:anywhere}
 .gp-probe{font:12px var(--sy-mono);overflow-wrap:anywhere}
+.gp-pkgs{border-top:1px solid var(--sy-line-soft)}
+.gp-pkg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:center;padding:8px 18px;border-top:1px solid var(--sy-line-soft);font-size:12px}
+.gp-pkg.head{border-top:0;font:11px var(--sy-mono);color:var(--sy-muted);text-transform:uppercase;letter-spacing:.04em}
+.gp-pkg>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-suite{margin-bottom:8px;scroll-margin-top:80px}
+.gp-suite .sy-ph h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gp-tables{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.gp-missing{margin:8px 0 0;font-size:12px;color:var(--sy-text-soft)}
 .gp-ok>summary{padding:10px 18px;border-top:1px solid var(--sy-line-soft);font:12px var(--sy-mono);color:var(--sy-muted);cursor:pointer}
-@media (max-width:820px){.gp-body{grid-template-columns:minmax(0,1fr)}.gp-body:not(.single) .gp-checks{border-right:0;border-bottom:1px solid var(--sy-line)}.gp-row{grid-template-columns:minmax(0,1fr)}.gp-row .t{text-align:left}.gp-hello h1{font-size:38px}}
+@media (max-width:820px){.gp-body{grid-template-columns:minmax(0,1fr)}.gp-body:not(.single) .gp-checks{border-right:0;border-bottom:1px solid var(--sy-line)}.gp-row{grid-template-columns:minmax(0,1fr)}.gp-row .t{text-align:left}}
 }
 </style>
 
-{% set problems = attention|merge(more) %}
-{% set critical = problems|filter(item => item.check.status.value == 'critical')|length %}
-<div class="gp-hello">
-{% if not reporting %}
-<h1>{{ 'general.sentence.none'|trans }}</h1>
-<p>{{ 'general.sentence.none_text'|trans }}</p>
-{% elseif problems is empty %}
-<h1>{{ 'general.sentence.fine'|trans }}</h1>
-<p>{{ 'general.sentence.fine_text'|trans({'%checks%': checks, '%products%': blocks|length}) }}{% if blocked > 0 %} <a href="{{ path('switchyard_yard') }}">{{ 'general.sentence.blocked'|trans({'%count%': blocked}) }}</a>.{% endif %}</p>
-{% else %}
-{% set first = problems|first %}
-<h1 class="{{ critical > 0 ? 'bad' : 'warning' }}">{{ critical > 0 ? 'general.sentence.critical'|trans({'%count%': critical}) : 'general.sentence.watch'|trans({'%count%': problems|length}) }}</h1>
-<p>{% if critical == 0 %}{{ 'general.sentence.nothing_critical'|trans }} {% endif %}{{ 'general.sentence.worst'|trans({'%what%': first.check.label, '%detail%': first.check.detail ?? ('health.status.' ~ first.check.status.value)|trans}) }}{% if blocked > 0 %} <a href="{{ path('switchyard_yard') }}">{{ 'general.sentence.blocked'|trans({'%count%': blocked}) }}</a>.{% endif %}</p>
-<div><a class="sy-btn pri" href="{{ first.check.url ?? ('#' ~ first.product) }}">{{ 'general.sentence.see'|trans({'%what%': first.check.label}) }} →</a></div>
-{% endif %}
-</div>
 
-{% if problems is not empty %}
-<section class="sy-panel" aria-labelledby="gp-attention">
-<div class="sy-ph"><h2 id="gp-attention">{{ 'general.attention'|trans }} <small>{{ 'general.attention_count'|trans({'%count%': problems|length}) }}</small></h2></div>
-<div>
-{% for item in attention %}
-<div class="gp-row"><span class="n"><span class="sy-dot {{ item.check.status.tone.value }}"></span><b style="font-weight: 500">{{ sy_product(item.product, 14, true) }} · {{ item.check.label }}</b></span><span class="sy-mu">{{ item.check.detail ?? ('health.status.' ~ item.check.status.value)|trans }}</span><a class="t" href="{{ item.check.url ?? ('#' ~ item.product) }}">{{ 'health.see'|trans }} →</a></div>
+{#- The suite and the application the products run in: what they all share, shown once. -#}
+{% set app = suite.application %}
+{% set db = suite.database %}
+{% set own = suite.block %}
+{% set updates = suite.packages|filter(p => p.updateAvailable)|length %}
+<section class="sy-panel gp-suite" id="switchyard">
+<div class="sy-ph"><h2>{{ sy_mark('switchyard', 20) }} {{ 'general.suite.title'|trans }}
+{% if own and own.problems is not empty %}<span class="sy-badge {{ own.status.tone.value }}">{{ ('general.badge.' ~ own.status.value)|trans({'%count%': own.problems|length})|upper }}</span>{% else %}<span class="sy-badge ok">{{ 'health.status.ok'|trans|upper }}</span>{% endif %}
+{% if updates > 0 %}<span class="sy-badge info">{{ 'general.suite.updates'|trans({'%count%': updates})|upper }}</span>{% endif %}
+</h2></div>
+<div class="gp-body">
+<div class="gp-checks">
+{% if own %}
+{% for check in own.problems|merge(own.ok) %}
+<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{% if check.url %}<a href="{{ check.url }}">{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</a>{% else %}{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}{% endif %}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
+{% endfor %}
+{% endif %}
+{% if suite.packages is not empty %}
+<div class="gp-pkgs" role="table" aria-label="{{ 'general.suite.packages'|trans }}">
+<div class="gp-pkg head" role="row"><span role="columnheader">{{ 'general.suite.packages'|trans }}</span><span role="columnheader">{{ 'general.suite.installed'|trans }}</span><span role="columnheader">{{ 'general.suite.latest'|trans }}</span></div>
+{% for package in suite.packages %}
+<div class="gp-pkg" role="row"><span class="sy-m" role="cell"><span class="sy-dot {{ package.updateAvailable ? 'info' : (package.latest or package.branch ? 'ok' : 'neutral') }}"></span> {{ package.package }}</span><span class="sy-m" role="cell">{% if package.branch %}{{ 'general.version.branch'|trans({'%branch%': package.branch}) }}{% if package.reference %} <span class="sy-mu">· {{ package.reference }}</span>{% endif %}{% else %}v{{ package.installed|trim('v', 'left') }}{% endif %}</span><span role="cell">{% if package.updateAvailable %}<a class="sy-badge info" href="{{ package.releases }}" target="_blank" rel="noopener" title="{{ 'general.version.changelog'|trans }}">{{ 'general.version.update'|trans({'%version%': package.latest})|upper }}</a>{% elseif package.latest %}<a class="sy-m sy-mu" href="{{ package.releases }}" target="_blank" rel="noopener">v{{ package.latest }}{% if package.isRelease %} · {{ 'general.version.up_to_date'|trans }}{% endif %}</a>{% else %}<span class="sy-m sy-mu">{{ suite.checking ? 'general.version.unknown'|trans : 'general.version.not_checked'|trans }}</span>{% endif %}</span></div>
 {% endfor %}
 </div>
-{% if more is not empty %}<div class="gp-more">{{ 'general.more'|trans({'%count%': more|length}) }} · {{ more|map(item => item.check.label)|join(', ') }}</div>{% endif %}
-</section>
 {% endif %}
+</div>
+<div class="gp-side">
+{% if app %}
+<div><div class="sy-th" style="margin-bottom: 8px">{{ 'general.suite.application'|trans }}</div>
+<dl class="sy-kv">
+<dt>PHP</dt><dd class="sy-m">{{ app.php }}{% if app.opcache %} · OPcache{% endif %}</dd>
+<dt>Symfony</dt><dd class="sy-m">{{ app.symfony }}</dd>
+<dt>{{ 'general.suite.environment'|trans }}</dt><dd class="sy-m">{{ app.environment }}{% if app.debug %} · debug{% endif %}</dd>
+{% if app.disk_free is not null %}<dt>{{ 'general.suite.disk'|trans }}</dt><dd class="sy-m">{{ 'general.suite.disk_free'|trans({'%free%': _self.size(app.disk_free), '%total%': app.disk_total is not null ? _self.size(app.disk_total) : '?'}) }}</dd>{% endif %}
+<dt>{{ 'general.suite.cache'|trans }}</dt><dd class="sy-m">{{ app.cache.partial ? '> ' : '' }}{{ _self.size(app.cache.bytes) }}</dd>
+<dt>{{ 'general.suite.logs'|trans }}</dt><dd class="sy-m">{{ app.logs.partial ? '> ' : '' }}{{ _self.size(app.logs.bytes) }}</dd>
+</dl></div>
+{% endif %}
+{% if db %}
+<div><div class="sy-th" style="margin-bottom: 8px">{{ 'general.storage.title'|trans }}</div>
+<dl class="sy-kv">
+<dt>{{ 'general.suite.engine'|trans }}</dt><dd class="sy-m">{{ db.platform }}{% if db.version %} {{ db.version }}{% endif %}</dd>
+{% if db.name %}<dt>{{ 'general.suite.database'|trans }}</dt><dd class="sy-m">{{ db.name }}</dd>{% endif %}
+<dt>{{ 'general.storage.size'|trans }}</dt><dd class="sy-m">{{ db.bytes is not null ? _self.size(db.bytes) : 'general.storage.unknown'|trans }}</dd>
+{% if own and own.storage %}<dt>{{ 'general.suite.own_tables'|trans }}</dt><dd class="sy-m">{{ own.storage.count }}{% if own.storage.bytes is not null %} · {{ _self.size(own.storage.bytes) }}{% endif %}</dd>{% endif %}
+</dl></div>
+{% endif %}
+</div>
+</div>
+</section>
 
 <div class="gp-title" id="produits"><h2>{{ 'general.products'|trans }}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'general.products_sub'|trans({'%checks%': checks, '%time%': 'now'|date('H:i')}) }}</span></div>
 
@@ -81,7 +108,7 @@
 <span class="sy-m sy-mu" style="font-size: 12px">{{ 'general.checks'|trans({'%count%': block.checks}) }}{% for fact in block.headline %} · {{ fact }}{% endfor %}</span>
 {% if block.href %}<a class="sy-m" style="margin-left: auto; font-size: 12px" href="{{ block.href }}">{{ 'overview.open'|trans({'%product%': block.id}) }} →</a>{% endif %}
 </summary>
-<div class="gp-body{{ block.facts is empty and block.probes is empty ? ' single' : '' }}">
+<div class="gp-body{{ block.facts is empty and block.probes is empty and block.storage is null ? ' single' : '' }}">
 <div class="gp-checks">
 {% for check in block.problems %}
 <div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{% if check.url %}<a href="{{ check.url }}">{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</a>{% else %}{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}{% endif %}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
@@ -100,11 +127,23 @@
 {% endif %}
 {% endif %}
 </div>
-{% if block.facts is not empty or block.probes is not empty %}
+{% if block.facts is not empty or block.probes is not empty or block.storage is not null %}
 <div class="gp-side">
 {% if block.facts is not empty %}
 <div><div class="sy-th" style="margin-bottom: 8px">{{ 'general.facts'|trans }}</div>
 <dl class="sy-kv">{% for fact in block.facts %}<dt>{{ fact.label }}</dt><dd class="sy-m">{{ fact.value }}</dd>{% endfor %}</dl></div>
+{% endif %}
+{% if block.storage is not null %}
+{% set storage = block.storage %}
+<div><div class="sy-th" style="margin-bottom: 8px">{{ 'general.storage.title'|trans }}</div>
+<dl class="sy-kv">
+<dt>{{ 'general.storage.tables'|trans }}</dt><dd class="sy-m">{{ storage.count }}</dd>
+<dt>{{ 'general.storage.size'|trans }}</dt><dd class="sy-m">{{ storage.bytes is not null ? _self.size(storage.bytes) : 'general.storage.unknown'|trans }}</dd>
+<dt>{{ 'general.storage.rows'|trans }}</dt><dd class="sy-m">{{ storage.rows is not null ? 'general.storage.estimate'|trans({'%count%': storage.rows|number_format(0, ',', ' ')}) : 'general.storage.unknown'|trans }}</dd>
+{% if storage.count > 0 %}<dt>{{ 'general.storage.largest'|trans }}</dt><dd class="sy-m gp-tables">{% for table in storage.largest(3) %}<span>{{ table.name }}{% if table.bytes is not null %} <span class="sy-mu">· {{ _self.size(table.bytes) }}</span>{% endif %}</span>{% endfor %}</dd>{% endif %}
+</dl>
+{% if storage.missing is not empty %}<p class="gp-missing"><span class="sy-dot warning"></span> {{ 'general.storage.missing'|trans({'%count%': storage.missing|length, '%tables%': storage.missing|join(', ')}) }}</p>{% endif %}
+</div>
 {% endif %}
 {% if block.probes is not empty %}
 <div style="display: flex; flex-direction: column; gap: 6px"><div class="sy-th">{{ 'general.probes'|trans }}</div>
@@ -117,6 +156,7 @@
 {% else %}
 <section class="sy-panel"><div class="sy-empty">{{ 'health.none'|trans }}</div></section>
 {% endfor %}
+
 
 {% if json %}
 <section class="sy-panel sy-pad" style="display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap">
