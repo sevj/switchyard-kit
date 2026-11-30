@@ -320,7 +320,7 @@ final class FlagmanSchema extends DbalSchemaProvider
 
     protected function upgradeSteps(): array
     {
-        return [new UpgradeStep('0.3-utc-dates', ['flagman_rule'], static fn (Connection $connection): array => [
+        return [new UpgradeStep('0.3-utc-dates', [], static fn (Connection $connection): array => [
             // the conversion the comparison cannot write, for $connection's platform
         ])];
     }
@@ -330,8 +330,9 @@ final class FlagmanSchema extends DbalSchemaProvider
 - Missing tables are created, existing ones altered to match the definition; a table the product no
   longer defines is never dropped.
 - An upgrade step runs once per database, before the comparison, and is recorded in
-  `switchyard_schema_version`. On a fresh install the steps are only recorded. With `--dump-sql`, the tables
-  a pending step names are left out of the comparison: the step brings them to their definition.
+  `switchyard_schema_version`. On a fresh install the steps are only recorded. With `--dump-sql`, the
+  comparison is worked out before the steps run and may repeat their type changes, which are then no-ops;
+  a step names a table in `$tables` only when the comparison would be wrong after it (a table it rebuilds).
 - The suite's health shows a "Database tables" warning while a product is behind.
 
 Dates: the `utc_datetime_immutable` type is the same column as `datetime_immutable`, always written and read

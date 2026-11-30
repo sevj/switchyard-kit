@@ -537,8 +537,8 @@ final class SwitchyardKitBundle extends AbstractBundle
         parent::boot();
 
         // For the products that read and write through DBAL without DoctrineBundle's type list.
-        if (class_exists(Type::class) && !Type::hasType(UtcDateTimeImmutableType::NAME)) {
-            Type::addType(UtcDateTimeImmutableType::NAME, UtcDateTimeImmutableType::class);
+        if (class_exists(Type::class)) {
+            UtcDateTimeImmutableType::register();
         }
     }
 

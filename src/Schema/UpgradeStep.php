@@ -11,14 +11,20 @@ use Doctrine\DBAL\Connection;
  * date becoming a date column, an epoch becoming a date). It runs once per database: `switchyard:setup`
  * records it in `switchyard_schema_version`.
  *
- * A step brings the tables it names to their definition. On a fresh install, where none of the product's
- * tables exist yet, the steps are recorded without running: the tables are created in their final form.
+ * `switchyard:setup` runs the steps first, then compares the tables with their definition. With
+ * `--dump-sql` the comparison is worked out before any step has run, so it may repeat a step's type
+ * change: harmless, the column already has that type when the migration reaches it. Name a table in
+ * `$tables` only when its comparison would be wrong after the step, such as a table the step rebuilds;
+ * the dump then leaves that table out of the comparison, foreign keys and indexes included.
+ *
+ * On a fresh install, where none of the product's tables exist yet, the steps are recorded without
+ * running: the tables are created in their final form.
  */
 final readonly class UpgradeStep
 {
     /**
      * @param string                                 $name   stable and unique within the product, such as "0.7-utc-dates"
-     * @param list<string>                           $tables the tables it changes: `--dump-sql` leaves them out of the comparison
+     * @param list<string>                           $tables the tables `--dump-sql` leaves out of the comparison, usually none
      * @param \Closure(Connection): iterable<string> $sql    the statements, for the connection's platform
      */
     public function __construct(
