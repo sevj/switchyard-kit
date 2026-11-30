@@ -34,9 +34,23 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
     }
 
     /**
-     * Adds the product's tables to the schema, as they should be in this version.
+     * Adds the product's tables to the schema, as they should be in this version. A product whose tables
+     * come ready-made (Doctrine ORM's SchemaTool) overrides schema() instead.
      */
-    abstract protected function define(Schema $schema): void;
+    protected function define(Schema $schema): void
+    {
+    }
+
+    /**
+     * The product's tables as they should be in this version: by default, the ones define() adds.
+     */
+    protected function schema(): Schema
+    {
+        $schema = new Schema();
+        $this->define($schema);
+
+        return $schema;
+    }
 
     /**
      * @return list<UpgradeStep> in the order they run
@@ -237,9 +251,7 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
     private function definition(): Schema
     {
         if (null === $this->definition) {
-            $schema = new Schema();
-            $this->define($schema);
-            $this->definition = $schema;
+            $this->definition = $this->schema();
         }
 
         return $this->definition;
