@@ -1,5 +1,6 @@
 shell:
   environment: Environnement du kernel
+  menu: Menu
   theme:
     label: Thème
     auto: auto
@@ -31,6 +32,7 @@ shell:
   nav:
     overview: Vue d'ensemble
     health: Santé
+    yard: Plan de voies
     partners: Partenaires
     users: Utilisateurs
     account: Mon compte
@@ -227,3 +229,190 @@ partner:
   error:
     key: 'Une clé partenaire est en minuscules : une lettre, puis des lettres, chiffres, - ou _.'
     taken: Un partenaire a déjà cette clé.
+links:
+  badge:
+    maintained: '{1} Maintenu : 1 tâche planifiée|]1,Inf[ Maintenu : %count% tâches planifiées'
+    watched: '{1} Surveillé : 1 règle d''alerte|]1,Inf[ Surveillé : %count% règles d''alerte'
+  legend:
+    label: Légende du plan
+    flowing: voie active ; les tirets qui défilent montrent le trafic de la dernière heure
+    quiet: calme, rien vu depuis une heure
+    undeclared: trafic vu mais lien non déclaré
+    blocked: lien en échec
+    maintained: maintenance planifiée
+    watched: produit surveillé
+    badge_problem: en rouge, elle a un problème
+  sentence:
+    empty: Aucun lien déclaré pour l'instant.
+    empty_text: Les produits déclarent les liens de leur configuration ; l'hôte déclare les siens avec #[Link]. Lancez bin/console switchyard:links:check.
+  map:
+    problem: Un lien a un problème ici
+    label: Plan de voies
+    links: '{1} 1 lien|]1,Inf[ %count% liens'
+    more: '+ %count% partenaires'
+    system: système interne
+    unfold: déplier ↓
+    serves:
+      maintained: '{1} maintient 1 produit|]1,Inf[ maintient %count% produits'
+      watched: '{1} surveille 1 produit|]1,Inf[ surveille %count% produits'
+    unfold_label: 'Déplier %product% en ses objets'
+    fold: replier ↑
+    no_link: aucun lien
+    seen: '[0,1] %count% vu|]1,Inf[ %count% vus'
+    failed: '%count% en échec'
+    not_seen: rien vu depuis une heure
+  partner:
+    title: Liens
+    whole: tout le plan de voies
+  list:
+    title: Liens
+    of: "%shown% sur %total%"
+    filter: Filtrer les liens
+    all: tous
+    problems: à regarder
+    outside: partenaires et systèmes internes
+    pair: "paire : %pair%"
+    pair_clear: Voir toutes les paires
+    search: chercher un objet, un partenaire…
+    empty: Aucun lien pour ce filtre.
+    group:
+      problem: À regarder
+      flowing: Circulent
+      quiet: Calmes, rien vu dans l’heure
+  col:
+    from: De
+    kind: Lien
+    to: Vers
+    state: État
+    seen: Vus · 1 h
+    failed: En échec
+    last: Dernier
+  kind:
+    delivers: livre à
+    starts: lance
+    reads: lit
+    schedules: planifie
+    calls: appelle
+    sends: envoie à
+    answers: répond à
+    watches: surveille
+  state:
+    flowing: circule
+    quiet: calme
+    blocked: bloqué
+    undeclared: non déclaré
+  health:
+    undeclared: Liens non déclarés
+    all_declared: Tous les liens vus depuis une heure sont déclarés.
+    blocked: Liens bloqués
+    none_blocked: Le dernier échange est passé sur chaque lien.
+  signal:
+    undeclared: Lien non déclaré
+    undeclared_help: Du trafic est passé dans la dernière heure sur un lien que le code ne déclare pas.
+    product: Produit
+    kind: Type de lien
+  block:
+    title: Voies
+    window: la dernière heure
+    incoming: Ce qui arrive
+    outgoing: Ce qui part
+    in:
+      delivers: Livré par
+      starts: Lancé par
+      reads: Lu par
+      schedules: Planifié par
+      calls: Appelé par
+      sends: Envoyé par
+      answers: Réponses apportées par
+      watches: Surveillé par
+    out:
+      delivers: Livre à
+      starts: Lance
+      reads: Lit
+      schedules: Planifie
+      calls: Appelle
+      sends: Envoie à
+      answers: Répond à
+      watches: Surveille
+    type:
+      source: source
+      api: API
+      workflow: workflow
+      client: client
+      channel: canal de fichiers
+      job: job
+      rule: règle
+      partner: partenaire
+      system: système interne
+      step: étape
+      run: exécution
+      execution: exécution
+  page:
+    crumb: plan de voies
+general:
+  sentence:
+    none: Aucun produit ne donne encore sa santé.
+    none_text: Les contrôles des produits s'affichent ici une fois installés.
+    fine: Tout va bien.
+    fine_text: '%checks% contrôles au vert sur %products% produits.'
+    critical: '{1} Un problème critique.|]1,Inf[ %count% problèmes critiques.'
+    watch: '{1} Un point à surveiller.|]1,Inf[ %count% points à surveiller.'
+    nothing_critical: Rien de critique.
+    worst: 'Le plus sérieux : %what%, %detail%'
+    blocked: '{1} 1 voie bloquée sur le plan|]1,Inf[ %count% voies bloquées sur le plan'
+    see: 'Voir %what%'
+  attention: À surveiller
+  attention_count: '{1} 1 · le plus grave d''abord|]1,Inf[ %count% · le plus grave d''abord'
+  more: '+ %count% autres'
+  products: Produits
+  products_sub: '%checks% contrôles · vérifiés à %time% · un produit avec un problème s''ouvre seul'
+  checks: '{1} 1 contrôle|]1,Inf[ %count% contrôles'
+  ok_checks: '{1} + 1 contrôle ok|]1,Inf[ + %count% contrôles ok'
+  badge:
+    warning: '{1} 1 avertissement|]1,Inf[ %count% avertissements'
+    critical: '{1} 1 critique|]1,Inf[ %count% critiques'
+    info: '{1} 1 note|]1,Inf[ %count% notes'
+    ok: ok
+  facts: Faits
+  probes: Sondes
+  version:
+    branch: 'branche %branch%'
+    update: '%version% disponible'
+    up_to_date: à jour
+    latest: 'dernière %version%'
+    unknown: dernière inconnue
+    not_checked: non vérifiée
+    changelog: Ce qui a changé
+  storage:
+    title: Base de données
+    tables: Tables
+    size: Taille
+    rows: Lignes
+    estimate: '≈ %count%'
+    largest: Les plus grosses
+    missing: '{1} 1 table manquante : %tables%|]1,Inf[ %count% tables manquantes : %tables%'
+    unknown: non donnée par cette base
+    units: 'o|Ko|Mo|Go|To'
+  suite:
+    title: Switchyard et l'application
+    updates: '{1} 1 mise à jour|]1,Inf[ %count% mises à jour'
+    packages: Paquets
+    installed: Installé
+    latest: Dernière publiée
+    application: Application
+    environment: Environnement
+    disk: Disque
+    disk_free: '%free% libres sur %total%'
+    cache: Cache
+    logs: Logs
+    engine: Moteur
+    database: Base
+    own_tables: Tables de la suite
+  monitoring: Pour la supervision
+  monitoring_text: 200 tant que rien n'est critique, 503 sinon, avec chaque contrôle ; jeton requis. Les sondes de chaque produit sont dans son bloc.
+schema:
+  health:
+    label: Tables en base
+    ok: Les tables de chaque produit correspondent à sa version.
+    product: '{1} %product% : 1 changement en attente|]1,Inf[ %product% : %count% changements en attente'
+    run: Lancez bin/console switchyard:setup.

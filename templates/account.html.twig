@@ -6,8 +6,8 @@
 {% block body %}
 <div class="sy-head"><div><h1>{{ 'account.title'|trans }}</h1><div class="sub">{{ user.email }} · {{ 'user.created'|trans({'%date%': user.createdAt|date('Y-m-d')}) }}</div></div></div>
 {% include '@SwitchyardKit/users/_flashes.html.twig' %}
-<div class="sy-cols">
-<form class="sy-panel sy-col" style="flex: 1 1 380px" method="post" action="{{ path('switchyard_account') }}">
+<div class="sy-split even">
+<form class="sy-panel" method="post" action="{{ path('switchyard_account') }}">
 <input type="hidden" name="_form" value="profile"><input type="hidden" name="_token" value="{{ sy_token('account.profile') }}">
 <div class="sy-ph"><h2>{{ 'account.profile'|trans }}</h2></div>
 <div class="sy-form">
@@ -19,7 +19,7 @@
 <div class="sy-form-actions"><button class="sy-btn pri" type="submit">{{ 'user.save'|trans }}</button></div>
 </div>
 </form>
-<div class="sy-col" style="flex: 1 1 380px">
+<div>
 <form class="sy-panel" method="post" action="{{ path('switchyard_account') }}">
 <input type="hidden" name="_form" value="password"><input type="hidden" name="_token" value="{{ sy_token('account.password') }}">
 <div class="sy-ph"><h2>{{ 'account.password'|trans }}</h2></div>
@@ -30,17 +30,17 @@
 </div>
 </form>
 {% if sy_shell.accountSections is not empty %}
-<section class="sy-panel" style="margin-top: 24px" data-account-sections>
+<section class="sy-panel" data-account-sections>
 <div class="sy-ph"><h2>{{ 'account.sections'|trans }}</h2></div>
-<dl class="sy-kv" style="padding: 14px 20px 18px">
+<dl class="sy-kv sy-pad">
 {% for section in sy_shell.accountSections %}<dt><a href="{{ section.url }}">{{ section.label }}</a></dt><dd>{% if section.description %}{{ section.description }}{% else %}<span class="sy-mu">-</span>{% endif %}</dd>
 {% endfor %}
 </dl>
 </section>
 {% endif %}
-<section class="sy-panel" style="margin-top: 24px">
+<section class="sy-panel">
 <div class="sy-ph"><h2>{{ 'account.access'|trans }}</h2></div>
-<dl class="sy-kv" style="padding: 14px 20px 18px">
+<dl class="sy-kv sy-pad">
 {% if user.suiteAdmin %}<dt>{{ 'users.suite_admin'|trans }}</dt><dd>{{ 'user.suite_admin_hint'|trans }}</dd>{% endif %}
 {% for product in products %}
 {% set level = user.accessTo(product.id) %}

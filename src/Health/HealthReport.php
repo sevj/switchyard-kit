@@ -16,6 +16,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class HealthReport implements ResetInterface
 {
+    /** The id under which the kit reports its own checks, listed before the products. */
+    public const string SUITE = 'switchyard';
+
     /** @var array<string, array<string, list<HealthCheck>>> by scope ("all" or "openable"), then product */
     private array $checks = [];
 
@@ -50,7 +53,8 @@ final class HealthReport implements ResetInterface
         foreach ($this->providers as $provider) {
             $product = $provider->product();
 
-            if (!isset($installed[$product]) || (!$all && !$this->products->canOpen($product))) {
+            // "switchyard" is the suite itself (the kit's own checks, such as the links): always there.
+            if (self::SUITE !== $product && (!isset($installed[$product]) || (!$all && !$this->products->canOpen($product)))) {
                 continue;
             }
 
@@ -70,7 +74,7 @@ final class HealthReport implements ResetInterface
 
         $ordered = [];
 
-        foreach (array_keys($installed) as $product) {
+        foreach ([self::SUITE, ...array_keys($installed)] as $product) {
             if (isset($gathered[$product])) {
                 $ordered[$product] = self::worstFirst($gathered[$product]);
             }

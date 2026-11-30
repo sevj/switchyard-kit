@@ -10,15 +10,22 @@
 </div>
 {% if saved %}<div class="sy-notice" role="status"><span class="sy-dot ok"></span>{{ 'partner.saved'|trans }}</div>{% endif %}
 
-<section class="sy-panel" style="margin-bottom: 24px">
+<section class="sy-panel">
 <div class="sy-ph"><h2>{{ 'partner.identity'|trans }}</h2></div>
-<dl class="sy-kv" style="padding: 14px 20px">
+<dl class="sy-kv sy-pad">
 <dt>{{ 'partner.owner'|trans }}</dt><dd>{{ partner.owner ?? '—' }}{% if partner.differsFromConfiguration('owner') %} <small class="sy-mu">{{ 'partner.edited'|trans }}</small>{% endif %}</dd>
 <dt>{{ 'partner.contacts'|trans }}</dt><dd>{% for contact in partner.contacts %}<div>{{ contact.name }}{% if contact.role %} <span class="sy-chip">{{ contact.role }}</span>{% endif %}{% if contact.email %} · <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% endif %}{% if contact.phone %} · <span class="sy-m">{{ contact.phone }}</span>{% endif %}</div>{% else %}<span class="sy-mu">{{ 'partner.no_contact'|trans }}</span>{% endfor %}{% if partner.differsFromConfiguration('contacts') %} <small class="sy-mu">{{ 'partner.edited'|trans }}</small>{% endif %}</dd>
 {% if partner.links is not empty %}<dt>{{ 'partner.links'|trans }}</dt><dd>{% for label, url in partner.links %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</dd>{% endif %}
 {% if partner.notes %}<dt>{{ 'partner.notes'|trans }}</dt><dd style="white-space: pre-line">{{ partner.notes }}</dd>{% endif %}
 </dl>
 </section>
+
+{% if yard and not yard.empty %}
+<section class="sy-panel" aria-labelledby="partner-yard">
+<div class="sy-ph"><h2 id="partner-yard">{{ 'links.partner.title'|trans }} <small>{{ 'links.map.links'|trans({'%count%': yard.links}) }}</small></h2><a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_yard') }}">{{ 'links.partner.whole'|trans }} →</a></div>
+{% include '@SwitchyardKit/suite/_yard.html.twig' with {yard: yard, toggle_route: null} only %}
+</section>
+{% endif %}
 
 {% for product, section in sections %}
 {% include '@SwitchyardKit/partners/_section.html.twig' with {product: product, section: section} only %}

@@ -1,0 +1,19 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'links.map.label'|trans }}{% endblock %}
+{% block crumbs %}<span class="here">{{ 'links.page.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+{# The yard plan on its own page: what feeds what, and whether it flows (links.md, section 6). #}
+{#- The plan speaks for itself: blocked tracks are red on it and in the list below. Only an empty plan says why. -#}
+{% if yard.empty %}
+<div class="sy-head"><div>
+<h1>{{ 'links.sentence.empty'|trans }}</h1>
+<p class="sy-mu" style="margin: 6px 0 0">{{ 'links.sentence.empty_text'|trans }}</p>
+</div></div>
+{% endif %}
+
+<section class="sy-panel" aria-label="{{ 'links.map.label'|trans }}">
+{% include '@SwitchyardKit/suite/_yard.html.twig' with {yard: yard, toggle_route: 'switchyard_yard'} only %}
+</section>
+{% endblock %}

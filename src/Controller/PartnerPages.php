@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Controller;
 
+use Switchyard\Kit\Link\YardView;
 use Switchyard\Kit\Partner\PartnerDirectory;
 use Switchyard\Kit\Partner\PartnerIdentity;
 use Switchyard\Kit\Partner\PartnerStore;
@@ -33,6 +34,7 @@ final readonly class PartnerPages
         private FormGuard $guard,
         private ?AuthorizationCheckerInterface $authorization = null,
         private ?TokenStorageInterface $tokens = null,
+        private ?YardView $yard = null,
     ) {
     }
 
@@ -64,6 +66,7 @@ final readonly class PartnerPages
             'tone' => PartnerDirectory::tone($sections),
             'can_edit' => $this->partners->editable() && $this->canEdit($key),
             'saved' => $request->query->getBoolean('saved'),
+            'yard' => $this->yard?->partner($key),
         ]));
     }
 

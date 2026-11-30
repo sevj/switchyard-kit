@@ -76,6 +76,8 @@ final class UsersKernel extends Kernel
             'secret' => 'test',
             'test' => true,
             'http_method_override' => false,
+            // The general page never asks GitHub for the latest versions in a test.
+            'http_client' => ['enabled' => false],
             'handle_all_throwables' => true,
             'php_errors' => ['log' => true],
             'router' => ['utf8' => true],
@@ -130,6 +132,7 @@ final class UsersKernel extends Kernel
         $services->set(AlphaProduct::class);
         $services->set(AlphaNavigation::class);
         $services->set(AlphaHealth::class);
+        $services->set(AlphaDetails::class);
         $services->set(AlphaSummary::class);
         $services->set(AlphaActivity::class);
         $services->set(AlphaSearch::class);

@@ -32,7 +32,7 @@ final readonly class KitNavigation implements NavigationProviderInterface
         $sections = [
             new NavSection([
                 new NavItem('shell.nav.overview', 'switchyard_home', icon: 'grid', domain: 'switchyard'),
-                new NavItem('shell.nav.health', 'switchyard_health', icon: 'pulse', domain: 'switchyard'),
+                new NavItem('shell.nav.yard', 'switchyard_yard', icon: 'map', domain: 'switchyard'),
                 new NavItem('shell.nav.partners', 'switchyard_partners', icon: 'swap', domain: 'switchyard', active: static fn (string $route): bool => str_starts_with($route, 'switchyard_partner')),
             ]),
         ];

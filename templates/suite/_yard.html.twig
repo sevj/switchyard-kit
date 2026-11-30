@@ -1,0 +1,240 @@
+{% trans_default_domain 'switchyard' %}
+{#
+ # The yard plan (links.md, section 6). `yard` is a YardPlan, `toggle_route` the page whose ?open= unfolds a
+ # station (null on a partner's page, where every station is open). Positions come from YardPlan; this only
+ # draws. No script: a station unfolds through a link, a track opens its list below the map through an anchor.
+ #}
+<style>
+@layer switchyard {
+.yd-wrap{overflow-x:auto;padding:8px 0}
+.yd-map{position:relative;font-family:var(--sy-sans)}
+.yd-map>svg{position:absolute;left:0;top:0;overflow:visible}
+.yd-t{fill:none;stroke-width:2;stroke:var(--sy-line-strong);vector-effect:non-scaling-stroke}
+.yd-t.quiet{stroke:var(--sy-line);stroke-dasharray:3 4}
+.yd-t.blocked{stroke:var(--sy-line-strong)}
+.yd-t.undeclared{stroke:var(--sy-line-strong);stroke-dasharray:6 5}
+.yd-train{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke:var(--sy-accent);stroke-dasharray:4 12;animation:yd-dash 1.2s linear infinite}
+@keyframes yd-dash{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.yd-train{animation:none}}
+.yd-st{position:absolute;box-sizing:border-box;padding:10px;background:var(--sy-panel);border:1px solid var(--sy-line-strong);display:flex;flex-direction:column;gap:4px;color:var(--sy-text);text-decoration:none}
+a.yd-st:hover,.yd-st a.yd-head:hover{border-color:var(--sy-accent)}
+.yd-alert{display:inline-flex;flex:none;color:var(--sy-bad)}
+.yd-alert .sy-icon{width:13px;height:13px}
+.yd-st b .yd-alert{margin-left:auto}
+.yd-head .yd-alert{margin-left:8px}
+.yd-head .yd-fold{margin-left:auto}
+.yd-row .id{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.yd-lbl.icon{padding:1px 3px;line-height:0}
+.yd-lbl.icon .yd-alert{margin:0}
+.yd-st b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;white-space:nowrap}
+.yd-st i,.yd-st .yd-fold{font:normal 11px var(--sy-mono);color:var(--sy-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yd-st.open{padding:8px 6px;gap:0}
+.yd-st .yd-head{display:flex;justify-content:space-between;align-items:center;padding:0 6px 8px;color:var(--sy-text);text-decoration:none;font-weight:600;font-size:14px}
+.yd-row{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;font:12px var(--sy-mono);color:var(--sy-text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+a.yd-row:hover{background:var(--sy-row-hover)}
+.yd-row .yd-alert{margin-left:auto}
+.yd-row .k{flex:none;min-width:52px;font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
+.yd-side{position:absolute;box-sizing:border-box;font:12px var(--sy-mono);color:var(--sy-text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
+.yd-side.out{text-align:left}
+.yd-side.in{text-align:right;padding-right:6px}
+.yd-side .sys{font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
+.yd-lbl{position:absolute;transform:translate(-50%,-50%);font:11px var(--sy-mono);color:var(--sy-muted);background:var(--sy-bg);padding:1px 5px;white-space:nowrap;text-decoration:none}
+.yd-lbl:hover{color:var(--sy-text)}
+.yd-lbl .yd-alert{vertical-align:-2px;margin-right:4px}
+.yd-badges{display:inline-flex;gap:4px;margin-left:auto}
+.yd-st b .yd-badges+.yd-alert,.yd-head .yd-badges+.yd-alert{margin-left:2px}
+.yd-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:18px;border:1px solid var(--sy-line);background:var(--sy-tint-accent);color:var(--sy-accent)}
+.yd-badge .sy-icon{width:12px;height:12px}
+.yd-badge.bad{border-color:var(--sy-bad);background:transparent;color:var(--sy-bad)}
+.yd-legend{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:12px 18px;border-top:1px solid var(--sy-line);font-size:12px;color:var(--sy-text-soft)}
+.yd-legend>span{display:inline-flex;align-items:center;gap:8px}
+.yd-legend svg.line{width:34px;height:8px;overflow:visible}
+.yd-legend .yd-badge{position:static}
+.yd-list{border-top:1px solid var(--sy-line);scroll-margin-top:80px}
+.yd-list-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--sy-line)}
+.yd-list-head h2{margin:0;font-size:15px;font-weight:600}
+.yd-list-head h2 small{margin-left:6px;font:12px var(--sy-mono);color:var(--sy-muted);font-weight:400}
+.yd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.yd-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--sy-line);background:var(--sy-panel);color:var(--sy-text-soft);font:12px var(--sy-mono);cursor:pointer}
+.yd-chip[aria-pressed="true"]{border-color:var(--sy-accent);background:var(--sy-tint-accent);color:var(--sy-text)}
+.yd-chip .n{color:var(--sy-muted)}
+.yd-chip.bad .n{color:var(--sy-bad)}
+.yd-pair{display:inline-flex;align-items:center;gap:8px;padding:4px 9px;border:1px solid var(--sy-accent);background:var(--sy-tint-accent);font:12px var(--sy-mono)}
+.yd-pair[hidden]{display:none}
+.yd-pair button{border:0;background:none;padding:0;color:var(--sy-accent);font:inherit;cursor:pointer}
+.yd-search{margin-left:auto;width:240px;max-width:100%;padding:5px 9px;border:1px solid var(--sy-line);background:var(--sy-bg);color:var(--sy-text);font:12px var(--sy-mono)}
+.yd-list .sy-table-wrap{margin:0}
+.yd-list .sy-tr[hidden]{display:none}
+.yd-sep>span{grid-column:1/-1;font:500 10px var(--sy-sans);letter-spacing:.07em;text-transform:uppercase;color:var(--sy-muted)}
+.sy-tr.yd-sep{background:var(--sy-bg)}
+.yd-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.yd-kind{white-space:nowrap}
+.yd-step{display:block;font:11px var(--sy-mono);overflow-wrap:anywhere}
+.yd-failed{color:var(--sy-bad)}
+.yd-type{font:10px var(--sy-sans);letter-spacing:.06em;text-transform:uppercase}
+}
+</style>
+<div class="yd-wrap">
+<div class="yd-map" role="group" aria-label="{{ 'links.map.label'|trans }}" style="width: 100%; min-width: {{ (yard.width * 0.88)|round }}px; height: {{ yard.height }}px">
+<svg width="100%" height="{{ yard.height }}" viewBox="0 0 {{ yard.width }} {{ yard.height }}" preserveAspectRatio="none" aria-hidden="true">
+{% for track in yard.tracks %}<path class="yd-t {{ track.state }}" d="{{ track.path }}"></path>{% if track.moving and track.state != 'undeclared' %}<path class="yd-train" d="{{ track.path }}"></path>{% endif %}
+{% endfor %}
+</svg>
+{% for side in yard.sides %}
+<div class="yd-side {{ side.inbound ? 'in' : 'out' }}{{ side.problem ? ' problem' : '' }}" style="left: {{ (side.box.x * 100 / yard.width)|round(3) }}%; top: {{ side.box.y }}px; width: {{ (side.box.w * 100 / yard.width)|round(3) }}%">
+{%- if side.kind == 'more' -%}{{ 'links.map.more'|trans({'%count%': side.folded}) }}
+{%- elseif side.kind == 'partner' -%}<a href="{{ path('switchyard_partner', {key: side.key}) }}" title="{{ side.key }}">{{ side.label }}</a>{% if side.problem %}{{ _self.alert('links.map.problem') }}{% endif %}
+{%- else -%}<span class="sys">{{ 'links.map.system'|trans }}</span> {{ side.label }}{% if side.problem %}{{ _self.alert('links.map.problem') }}{% endif %}{%- endif -%}
+</div>
+{% endfor %}
+{% for station in yard.stations %}
+{% set b = station.box %}
+{% if station.open %}
+<div class="yd-st open{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px">
+{% if toggle_route and not yard.all %}<a class="yd-head" href="{{ path(toggle_route, station.toggle ? {open: station.toggle} : {}) }}">{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}<span class="yd-fold">{{ 'links.map.fold'|trans }}</span></a>{% else %}<span class="yd-head">{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
+{% for row in station.rows %}
+{% if row.url %}<a class="yd-row{{ row.problem ? ' problem' : '' }}" href="{{ row.url }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span><span class="id">{{ row.id }}</span>{% if row.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</a>{% else %}<span class="yd-row{{ row.problem ? ' problem' : '' }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span><span class="id">{{ row.id }}</span>{% if row.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
+{% endfor %}
+</div>
+{% else %}
+{% set summary = (station.summary|map(s => s.count ~ ' ' ~ s.type)|merge(station.serves|map((n, t) => ('links.map.serves.' ~ t)|trans({'%count%': n}))))|join(' · ') %}
+{% if toggle_route and station.summary is not empty %}
+<a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
+{% else %}
+<div class="yd-st{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px"><b>{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary ?: (station.badges is empty ? 'links.map.no_link'|trans : '') }}</i></div>
+{% endif %}
+{% endif %}
+{% endfor %}
+{#- A partner's or a system's track carries no label; when it has a problem, the alert icon alone marks its middle. -#}
+{% for track in yard.tracks|filter(t => not t.labelled and t.state in ['blocked', 'undeclared'] and t.between|filter(n => n.product is null)|length > 0) %}
+<a class="yd-lbl icon {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{{ _self.alert('links.state.' ~ track.state) }}</a>
+{% endfor %}
+{% for track in yard.tracks|filter(t => t.labelled) %}
+<a class="yd-lbl {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{% if track.state in ['blocked', 'undeclared'] %}{{ _self.alert('links.state.' ~ track.state) }}{% endif %}{% if track.count == 1 %}{{ ('links.kind.' ~ track.links[0].kind)|trans }}{% else %}{{ 'links.map.links'|trans({'%count%': track.count}) }}{% endif %}{% if track.state in ['blocked', 'undeclared'] %} · {{ ('links.state.' ~ track.state)|trans }}{% endif %}</a>
+{% endfor %}
+</div>
+</div>
+{% if not yard.empty %}
+<div class="yd-legend" role="list" aria-label="{{ 'links.legend.label'|trans }}">
+<span role="listitem"><svg class="line" viewBox="0 0 34 8" aria-hidden="true"><path class="yd-t flowing" d="M1 4 L33 4"></path><path class="yd-train" d="M1 4 L33 4"></path></svg>{{ 'links.legend.flowing'|trans }}</span>
+<span role="listitem"><svg class="line" viewBox="0 0 34 8" aria-hidden="true"><path class="yd-t quiet" d="M1 4 L33 4"></path></svg>{{ 'links.legend.quiet'|trans }}</span>
+<span role="listitem"><svg class="line" viewBox="0 0 34 8" aria-hidden="true"><path class="yd-t undeclared" d="M1 4 L33 4"></path></svg>{{ 'links.legend.undeclared'|trans }}</span>
+<span role="listitem">{{ _self.alert('links.state.blocked') }}{{ 'links.legend.blocked'|trans }}</span>
+<span role="listitem"><span class="yd-badge" aria-hidden="true">{{ sy_icon('clock', 'sm') }}</span>{{ 'links.legend.maintained'|trans }}</span>
+<span role="listitem"><span class="yd-badge" aria-hidden="true">{{ sy_icon('pulse', 'sm') }}</span>{{ 'links.legend.watched'|trans }}</span>
+<span role="listitem"><span class="yd-badge bad" aria-hidden="true">{{ sy_icon('clock', 'sm') }}</span>{{ 'links.legend.badge_problem'|trans }}</span>
+</div>
+{% endif %}
+
+{#- Every link of the plan in one table: the problems first, then what flows, then what was quiet in the last hour.
+    Chips filter by product or by partners, a label of the plan filters on its pair of stations (#track-N). -#}
+{% set items = [] %}
+{% for track in yard.tracks %}{% for item in track.links %}{% set items = items|merge([item|merge({pair: track.id})]) %}{% endfor %}{% endfor %}
+{% for station in yard.stations %}{% for badge in station.badges %}{% for item in badge.links %}{% set items = items|merge([item|merge({pair: badge.id})]) %}{% endfor %}{% endfor %}{% endfor %}
+{% if items is not empty %}
+{% set groups = {problem: items|filter(i => i.state in ['blocked', 'undeclared']), flowing: items|filter(i => i.state == 'flowing'), quiet: items|filter(i => i.state not in ['blocked', 'undeclared', 'flowing'])} %}
+{% set products = yard.stations|map(s => s.id)|filter(p => items|filter(i => i.from.product == p or i.to.product == p)|length > 0) %}
+{% set outside = items|filter(i => i.from.product is null or i.to.product is null)|length %}
+<div class="yd-list" data-yd-list>
+<div class="yd-list-head">
+<h2 id="yd-links-title">{{ 'links.list.title'|trans }} <small data-yd-count data-total="{{ items|length }}" data-of="{{ 'links.list.of'|trans }}">{{ items|length }}</small></h2>
+<div class="yd-chips" role="group" aria-label="{{ 'links.list.filter'|trans }}">
+<button type="button" class="yd-chip" data-yd-filter="all" aria-pressed="true">{{ 'links.list.all'|trans }} <span class="n">{{ items|length }}</span></button>
+{% if groups.problem is not empty %}<button type="button" class="yd-chip bad" data-yd-filter="problem" aria-pressed="false">{{ 'links.list.problems'|trans }} <span class="n">{{ groups.problem|length }}</span></button>{% endif %}
+{% for p in products %}<button type="button" class="yd-chip" data-yd-filter="{{ p }}" aria-pressed="false">{{ sy_product(p, 12) }} <span class="n">{{ items|filter(i => i.from.product == p or i.to.product == p)|length }}</span></button>{% endfor %}
+{% if outside > 0 %}<button type="button" class="yd-chip" data-yd-filter="outside" aria-pressed="false">{{ 'links.list.outside'|trans }} <span class="n">{{ outside }}</span></button>{% endif %}
+</div>
+<span class="yd-pair" data-yd-pair hidden><span data-yd-pair-label data-text="{{ 'links.list.pair'|trans }}"></span><button type="button" data-yd-pair-clear aria-label="{{ 'links.list.pair_clear'|trans }}">×</button></span>
+<input class="yd-search" type="search" id="yd-search" data-yd-search placeholder="{{ 'links.list.search'|trans }}" aria-label="{{ 'links.list.search'|trans }}">
+</div>
+<div class="sy-table-wrap"><div class="sy-table" role="table" aria-labelledby="yd-links-title" style="--cols: minmax(210px, 1.5fr) minmax(150px, 1fr) minmax(210px, 1.5fr) minmax(100px, 0.55fr) 84px 84px 64px; --min: 1000px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'links.col.from'|trans }}</span><span role="columnheader">{{ 'links.col.kind'|trans }}</span><span role="columnheader">{{ 'links.col.to'|trans }}</span><span role="columnheader">{{ 'links.col.state'|trans }}</span><span role="columnheader" class="yd-num">{{ 'links.col.seen'|trans }}</span><span role="columnheader" class="yd-num">{{ 'links.col.failed'|trans }}</span><span role="columnheader" class="yd-num">{{ 'links.col.last'|trans }}</span></div>
+{% for group, list in groups|filter(l => l is not empty) %}
+<div class="sy-tr yd-sep" role="row" data-yd-sep="{{ group }}"><span role="cell">{{ ('links.list.group.' ~ group)|trans }} · <span data-yd-sep-count>{{ list|length }}</span></span></div>
+{% for item in list %}
+{% set sides = [item.from.product ?? 'outside', item.to.product ?? 'outside'] %}
+<div class="sy-tr{{ group == 'problem' ? ' bad' : '' }}" role="row" data-yd-row data-group="{{ group }}" data-sides="{{ sides|join(' ') }}" data-pair="{{ item.pair }}" data-text="{{ [item.from.label, item.from.product, item.to.label, item.to.product, item.label]|filter(v => v)|join(' ')|lower }}">
+<span role="cell"><span class="sy-cell-label">{{ 'links.col.from'|trans }}</span>{{ _self.end(item.from) }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'links.col.kind'|trans }}</span><span class="yd-kind">{{ ('links.kind.' ~ item.kind)|trans }}</span>{% if item.label %}<span class="sy-mu yd-step">{{ item.label }}</span>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'links.col.to'|trans }}</span>{{ _self.end(item.to) }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'links.col.state'|trans }}</span><span class="sy-dot {{ {flowing: 'ok', quiet: 'neutral', blocked: 'bad', undeclared: 'bad'}[item.state] }}"></span> {{ ('links.state.' ~ item.state)|trans }}</span>
+<span role="cell" class="sy-m yd-num"><span class="sy-cell-label">{{ 'links.col.seen'|trans }}</span>{{ item.count > 0 ? item.count : '·' }}</span>
+<span role="cell" class="sy-m yd-num{{ item.failed > 0 ? ' yd-failed' : '' }}"><span class="sy-cell-label">{{ 'links.col.failed'|trans }}</span>{{ item.failed > 0 ? item.failed : '·' }}</span>
+<span role="cell" class="sy-m yd-num"><span class="sy-cell-label">{{ 'links.col.last'|trans }}</span>{{ item.lastAt ? item.lastAt|date('H:i') : '—' }}</span>
+</div>
+{% endfor %}
+{% endfor %}
+</div></div>
+<p class="sy-empty" data-yd-empty hidden>{{ 'links.list.empty'|trans }}</p>
+</div>
+<script>
+{#- The filters of the table: a chip, the search, a pair from a label of the plan (or #track-N in the address). -#}
+(function () {
+  var list = document.querySelector('[data-yd-list]');
+  if (!list || list.dataset.ready) { return; }
+  list.dataset.ready = '1';
+  var rows = list.querySelectorAll('[data-yd-row]'), filter = 'all', pair = null;
+  var search = list.querySelector('[data-yd-search]'), count = list.querySelector('[data-yd-count]');
+  var pairBox = list.querySelector('[data-yd-pair]'), pairLabel = list.querySelector('[data-yd-pair-label]');
+  function apply() {
+    var q = search.value.trim().toLowerCase(), shown = 0, groups = {};
+    rows.forEach(function (row) {
+      var sides = row.dataset.sides.split(' ');
+      var ok = (filter === 'all' || (filter === 'problem' ? row.dataset.group === 'problem' : sides.indexOf(filter) !== -1))
+        && (!pair || row.dataset.pair === pair) && (!q || row.dataset.text.indexOf(q) !== -1);
+      row.hidden = !ok;
+      if (ok) { shown++; groups[row.dataset.group] = (groups[row.dataset.group] || 0) + 1; }
+    });
+    list.querySelectorAll('[data-yd-sep]').forEach(function (sep) {
+      var n = groups[sep.dataset.ydSep] || 0;
+      sep.hidden = n === 0;
+      sep.querySelector('[data-yd-sep-count]').textContent = n;
+    });
+    var total = count.dataset.total;
+    count.textContent = String(shown) === total ? total : count.dataset.of.replace('%shown%', shown).replace('%total%', total);
+    list.querySelector('[data-yd-empty]').hidden = shown > 0;
+  }
+  function choosePair(id, label) {
+    pair = id;
+    pairBox.hidden = !id;
+    pairLabel.textContent = id ? pairLabel.dataset.text.replace('%pair%', label) : '';
+    apply();
+  }
+  list.querySelectorAll('[data-yd-filter]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.dataset.ydFilter;
+      list.querySelectorAll('[data-yd-filter]').forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
+      apply();
+    });
+  });
+  list.querySelector('[data-yd-pair-clear]').addEventListener('click', function () { choosePair(null, ''); });
+  search.addEventListener('input', apply);
+  document.querySelectorAll('.yd-lbl[data-pair-label]').forEach(function (label) {
+    label.addEventListener('click', function (event) {
+      event.preventDefault();
+      choosePair(label.getAttribute('href').slice(1), label.dataset.pairLabel);
+      list.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    });
+  });
+  var target = location.hash && document.querySelector('.yd-lbl[href="' + location.hash + '"]');
+  if (target) { choosePair(location.hash.slice(1), target.dataset.pairLabel); } else { apply(); }
+})();
+</script>
+{% endif %}
+
+{#- One end of a link in the table: an object with its product's mark, a whole product, a partner or a system. -#}
+{% macro end(n) -%}
+{%- if n.product and n.label == n.product -%}{{ sy_product(n.product, 14, true) }}
+{%- elseif n.product -%}{{ sy_product(n.product, 14) }} <span class="sy-mu yd-type">{{ n.type }}</span> {% if n.url %}<a href="{{ n.url }}">{{ n.label }}</a>{% else %}{{ n.label }}{% endif %}
+{%- elseif n.type == 'system' -%}<span class="sy-mu yd-type">{{ 'links.map.system'|trans }}</span> {{ n.label }}
+{%- else -%}{{ n.label }}
+{%- endif -%}
+{%- endmacro %}
+
+{#- The mark of a problem on the plan: an alert icon, rather than painting the element red. -#}
+{% macro badges(station) -%}
+{%- if station.badges is not empty %}<span class="yd-badges">{% for badge in station.badges %}<span class="yd-badge{{ badge.problem ? ' bad' : '' }}" role="img" aria-label="{{ ('links.badge.' ~ badge.type)|trans({'%count%': badge.count}) }}{{ badge.problem ? ' · ' ~ ('links.state.' ~ badge.state)|trans : '' }}" title="{{ ('links.badge.' ~ badge.type)|trans({'%count%': badge.count}) }}{{ badge.problem ? ' · ' ~ ('links.state.' ~ badge.state)|trans : '' }}">{{ sy_icon(badge.type == 'maintained' ? 'clock' : 'pulse', 'sm') }}</span>{% endfor %}</span>{% endif -%}
+{%- endmacro %}
+{% macro alert(key) -%}
+<span class="yd-alert" role="img" aria-label="{{ key|trans }}" title="{{ key|trans }}">{{ sy_icon('alert', 'sm') }}</span>
+{%- endmacro %}

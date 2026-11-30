@@ -1,5 +1,6 @@
 shell:
   environment: Kernel environment
+  menu: Menu
   theme:
     label: Theme
     auto: auto
@@ -31,6 +32,7 @@ shell:
   nav:
     overview: Overview
     health: Health
+    yard: Yard plan
     partners: Partners
     users: Users
     account: My account
@@ -227,3 +229,190 @@ partner:
   error:
     key: 'A partner key is lower case: a letter, then letters, digits, - or _.'
     taken: A partner already has this key.
+links:
+  badge:
+    maintained: '{1} Maintained: 1 scheduled task|]1,Inf[ Maintained: %count% scheduled tasks'
+    watched: '{1} Watched: 1 alert rule|]1,Inf[ Watched: %count% alert rules'
+  legend:
+    label: Yard plan legend
+    flowing: active track; moving dashes show the last hour's traffic
+    quiet: quiet, nothing seen in the last hour
+    undeclared: traffic seen but the link is not declared
+    blocked: failing link
+    maintained: maintenance scheduled
+    watched: product watched
+    badge_problem: in red, it has a problem
+  sentence:
+    empty: No link declared yet.
+    empty_text: The products declare the links of their configuration; the host declares its own with #[Link]. Run bin/console switchyard:links:check.
+  map:
+    problem: A link here has a problem
+    label: Yard plan
+    links: '{1} 1 link|]1,Inf[ %count% links'
+    more: '+ %count% partners'
+    system: internal system
+    unfold: unfold ↓
+    serves:
+      maintained: '{1} maintains 1 product|]1,Inf[ maintains %count% products'
+      watched: '{1} watches 1 product|]1,Inf[ watches %count% products'
+    unfold_label: 'Unfold %product% into its objects'
+    fold: fold ↑
+    no_link: no link
+    seen: '%count% seen'
+    failed: '%count% failed'
+    not_seen: not seen in the last hour
+  partner:
+    title: Links
+    whole: whole yard plan
+  list:
+    title: Links
+    of: "%shown% of %total%"
+    filter: Filter the links
+    all: all
+    problems: needs a look
+    outside: partners and internal systems
+    pair: "pair: %pair%"
+    pair_clear: Show every pair
+    search: find an object, a partner…
+    empty: No link for this filter.
+    group:
+      problem: Needs a look
+      flowing: Flowing
+      quiet: Quiet, nothing seen in the last hour
+  col:
+    from: From
+    kind: Link
+    to: To
+    state: State
+    seen: Seen · 1 h
+    failed: Failed
+    last: Last
+  kind:
+    delivers: delivers to
+    starts: starts
+    reads: reads
+    schedules: schedules
+    calls: calls
+    sends: sends to
+    answers: answers
+    watches: watches
+  state:
+    flowing: flowing
+    quiet: quiet
+    blocked: blocked
+    undeclared: not declared
+  health:
+    undeclared: Undeclared links
+    all_declared: Every link seen in the last hour is declared.
+    blocked: Blocked links
+    none_blocked: The last exchange went through on every link.
+  signal:
+    undeclared: Undeclared link
+    undeclared_help: Traffic was seen in the last hour on a link the code does not declare.
+    product: Product
+    kind: Kind of link
+  block:
+    title: Tracks
+    window: the last hour
+    incoming: What arrives
+    outgoing: What leaves
+    in:
+      delivers: Delivered by
+      starts: Started by
+      reads: Read by
+      schedules: Scheduled by
+      calls: Called by
+      sends: Receives from
+      answers: Answered by
+      watches: Watched by
+    out:
+      delivers: Delivers to
+      starts: Starts
+      reads: Reads
+      schedules: Schedules
+      calls: Calls
+      sends: Sends to
+      answers: Answers
+      watches: Watches
+    type:
+      source: source
+      api: API
+      workflow: workflow
+      client: client
+      channel: file channel
+      job: job
+      rule: rule
+      partner: partner
+      system: internal system
+      step: step
+      run: run
+      execution: run
+  page:
+    crumb: yard plan
+general:
+  sentence:
+    none: No product reports its health yet.
+    none_text: The products' checks show here once they are installed.
+    fine: All is well.
+    fine_text: '%checks% checks are fine across %products% products.'
+    critical: '{1} One critical problem.|]1,Inf[ %count% critical problems.'
+    watch: '{1} One thing to watch.|]1,Inf[ %count% things to watch.'
+    nothing_critical: Nothing critical.
+    worst: 'The most serious: %what%, %detail%'
+    blocked: '{1} 1 track blocked on the yard plan|]1,Inf[ %count% tracks blocked on the yard plan'
+    see: 'See %what%'
+  attention: Needs attention
+  attention_count: '{1} 1 · worst first|]1,Inf[ %count% · worst first'
+  more: '+ %count% more'
+  products: Products
+  products_sub: '%checks% checks · checked at %time% · a product with a problem opens by itself'
+  checks: '{1} 1 check|]1,Inf[ %count% checks'
+  ok_checks: '{1} + 1 check ok|]1,Inf[ + %count% checks ok'
+  badge:
+    warning: '{1} 1 warning|]1,Inf[ %count% warnings'
+    critical: '{1} 1 critical|]1,Inf[ %count% critical'
+    info: '{1} 1 note|]1,Inf[ %count% notes'
+    ok: ok
+  facts: Facts
+  probes: Probes
+  version:
+    branch: 'branch %branch%'
+    update: '%version% available'
+    up_to_date: up to date
+    latest: 'latest %version%'
+    unknown: latest unknown
+    not_checked: not checked
+    changelog: What changed
+  storage:
+    title: Database
+    tables: Tables
+    size: Size
+    rows: Rows
+    estimate: '≈ %count%'
+    largest: Largest
+    missing: '{1} 1 table missing: %tables%|]1,Inf[ %count% tables missing: %tables%'
+    unknown: not given by this database
+    units: 'B|KB|MB|GB|TB'
+  suite:
+    title: Switchyard and the application
+    updates: '{1} 1 update|]1,Inf[ %count% updates'
+    packages: Packages
+    installed: Installed
+    latest: Latest published
+    application: Application
+    environment: Environment
+    disk: Disk
+    disk_free: '%free% free of %total%'
+    cache: Cache
+    logs: Logs
+    engine: Engine
+    database: Database
+    own_tables: The suite's tables
+  monitoring: For monitoring tools
+  monitoring_text: 200 as long as nothing is critical, 503 otherwise, with every check; a token is needed. Each product's probes are in its block.
+schema:
+  health:
+    label: Database tables
+    ok: Every product's tables match its version.
+    product: '{1} %product%: 1 pending change|]1,Inf[ %product%: %count% pending changes'
+    run: Run bin/console switchyard:setup.

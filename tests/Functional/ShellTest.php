@@ -30,8 +30,11 @@ final class ShellTest extends TestCase
         $stylesheets = array_map(static fn (\Dom\Element $link): string => (string) $link->getAttribute('href'), iterator_to_array($page->querySelectorAll('link[rel="stylesheet"]')));
         self::assertSame('/product.css', end($stylesheets), 'A product stylesheet loads after the UI\'s.');
         self::assertSame('/', $page->querySelector('.sy-top .sy-search kbd')?->textContent);
-        self::assertSame('test1', trim((string) $page->querySelector('.sy-top .sy-btn .sy-m')?->textContent));
-        self::assertNotNull($page->querySelector('.sy-top .sy-btn .sy-dot.warning'));
+        self::assertSame('test1', trim((string) $page->querySelector('.sy-top .sy-env')?->textContent));
+        self::assertNotNull($page->querySelector('.sy-top .sy-env .sy-dot.warning'));
+        $toggle = $page->querySelector('.sy-top [data-nav-toggle]');
+        self::assertSame('sy-side', $toggle?->getAttribute('aria-controls'), 'On a phone, the menu toggle opens the sidebar.');
+        self::assertNotNull($page->querySelector('nav#sy-side.sy-side'));
         self::assertNotNull($page->querySelector('.sy-main .test-body'));
     }
 
@@ -164,13 +167,13 @@ final class ShellTest extends TestCase
     public function testTheSuitePagesFollowTheBrowsersLanguageWithoutTheSuitesUsers(): void
     {
         $kernel = new TestKernel(2);
-        $request = Request::create('/switchyard/health');
+        $request = Request::create('/switchyard');
         $request->headers->set('Accept-Language', 'fr-FR,fr;q=0.9');
         $response = $kernel->handle($request);
         $kernel->shutdown();
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
-        self::assertStringContainsString('<h1>Santé de la suite</h1>', (string) $response->getContent());
+        self::assertStringContainsString('<h2>Produits</h2>', (string) $response->getContent());
     }
 
     /**

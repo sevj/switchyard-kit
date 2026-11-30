@@ -6,6 +6,91 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-30
+
+### Changed
+- `/switchyard` is the suite's general page: one sentence on how the suite is doing (with the tracks blocked on
+  the yard plan), what needs attention (three lines, then "+ N more"), and one folding block per product with its
+  checks (problems first, durations, the ok ones folded), its facts and its probes, open when it has a problem
+  and reachable as `/switchyard#<product>`; a line for monitoring tools points at `/switchyard/health.json`. The
+  products' cards with the day's figures and the activity feed are gone.
+- The yard plan has its own page, `/switchyard/yard`, with "Yard plan" in the suite's menu under the overview.
+- `/switchyard/health` redirects (301) to `/switchyard#produits`, and "Health" leaves the suite's menu.
+
+### Added
+- Skills for coding agents: `bin/console switchyard:skills:install` copies the skills each installed Switchyard
+  package ships (`skills/<name>/` in the package) into the application's `.claude/skills`, `--check` tells
+  whether they match the installed versions. The kit ships `switchyard`: installing the products, securing them,
+  their tables, their workers and how they work together. Add the command to Composer's `post-install-cmd` and
+  `post-update-cmd` scripts.
+- `switchyard:setup` and the "Database tables" check see the products' tables through the application's
+  `doctrine.dbal.schema_filter`: a filter that keeps them out of `doctrine:migrations:diff` no longer hides them
+  from the command, which created them again.
+- Yard plan: maintaining or watching a product no longer draws a track. Every product would otherwise have one from
+  the scheduler and one from the alerting product, crossing the plan. Its station shows them as two badges instead
+  (a clock: its maintenance is scheduled; a pulse: alert rules watch it), red when one of their links has a
+  problem; the links stay in the list below the plan. Scheduling one of a product's objects (a workflow) is part of
+  the flow and stays a track. A legend under the plan explains the tracks and the badges.
+- The general page opens with a block for Switchyard and the application, in place of the headline sentence and the list of what needs
+  attention (the problems stay in their products' blocks): the suite's own checks, PHP, Symfony, the environment, the
+  disk, the cache and the logs, the database the products are installed on (engine, version, size), and every
+  package of the suite (products, kit, ui, contracts) with the version installed and whether a newer one is
+  published. The latest versions are read from each package's GitHub tags and kept 12 hours (`switchyard.updates`;
+  needs `symfony/http-client`; `enabled: false` for a server that may not call api.github.com). Each product's
+  block shows what it takes in the database: its tables (declared by its schema provider, else named after it),
+  their size, their rows and the largest, and the tables declared but missing.
+- One install for every product's tables: `bin/console switchyard:setup` creates and updates the tables of
+  every installed product (`--dump-sql` for a migration, `--check` exits 1 when one is behind, `--product=`
+  for some only). A product declares its tables with `Schema\SchemaProviderInterface` (tag `switchyard.schema`,
+  autoconfigured), most simply by extending `Schema\DbalSchemaProvider`: the tables as they should be, plus
+  `Schema\UpgradeStep`s for the conversions a comparison cannot make, run once and recorded in
+  `switchyard_schema_version`. The kit's own user and partner tables are declared the same way.
+- The suite's health has a "Database tables" check: a warning naming the products whose tables are behind
+  their version (kept five minutes, forgotten by `switchyard:setup`).
+- The `utc_datetime_immutable` Doctrine type: the same column as `datetime_immutable`, always written and
+  read in UTC whatever PHP's time zone. Registered with DoctrineBundle's types and at boot.
+- `HealthCheck` takes an optional `durationMs`, shown next to the check, and a product may implement the new
+  `Health\ProductHealthDetailsProviderInterface` (tag `switchyard.health_details`, autoconfigured): `headline()`
+  (two short facts at most for its block's head), `facts()` (`HealthFact` label and value) and `probes()`
+  (`HealthProbe` method, URL from the product's router, meaning). The suite's general page shows them in the
+  product's block.
+- `sy_mark(id, size = 16)`: a product's mark alone, at any size, drawn with the theme's colors like in the
+  menu. A product's home page uses it rather than its favicon file, whose colors are fixed.
+- The links of the application (`docs/design/links.md` in the suite, with switchyard-contracts' `Link`, experimental):
+  - a registry of the links the products declare (`LinkProviderInterface`, tag `switchyard.link_provider`), of
+    the `#[Link]` attributes on the host's classes, read by a compiler pass, whose start comes from the product
+    that runs the class (`LinkOriginProviderInterface`), and of what the products saw (`LinkActivityProviderInterface`);
+  - `switchyard.systems`: the host's own systems (`name`, `kind`), named `system:<key>` in links;
+  - `bin/console switchyard:links:check [--strict] [--since=1 hour] [--no-traffic]`: lists the links, fails on an
+    end that does not resolve, an undeclared system, a dead end (a client, channel or source nothing reaches),
+    and with `--strict` on undeclared traffic; the trait `Switchyard\Kit\Test\AssertsLinks` runs the same in CI;
+  - the signal `switchyard.link.undeclared` (a state, for Flagman) and two checks of the suite itself on the
+    health page (undeclared links, blocked links), reported under `switchyard`;
+  - the yard plan on the overview: products as stations at fixed places, partners and systems on their side,
+    one track per pair with its links, worst state and moving trains, a sentence above ("Everything flows.",
+    "One track blocked."). A station unfolds into its objects through a link; 15 links or fewer open unfolded.
+    A partner's page shows its own links at the object level.
+- `sy_alert_rule_url(type, attributes = {})`: the address of a new alert rule on a type, pre-filled, from the
+  alerting product's `Switchyard\Contracts\Signal\AlertRuleLinkInterface` (switchyard-contracts ^1.4), or null
+  without one. A product shows its "Create an alert" link only when it is not null.
+- `switchyard.products_order`: the order of the products in every list of the suite (launcher, menu,
+  overview, health, search, partners), by product id. It defaults to the way the work flows, `tollbooth,
+  fluxx, signalbox, headway, flagman`, instead of the order the application registers its bundles; a
+  product the order does not name comes after, in its registration order.
+
+### Changed
+- On a phone, the shell's sidebar becomes a menu: a toggle at the start of the page header opens it
+  (switchyard-ui 1.4 `data-nav-toggle` and the `menu` icon: raise the constraint at release), the top bar keeps
+  one row, and the environment pill (now `.sy-env`, no longer a button look-alike) leaves the page header.
+- `sy_product()` no longer writes inline styles: switchyard-ui 1.4 styles `.sy-product` and `.sy-product-mark`, and a
+  size other than 16 px is passed as `--mark`.
+- The suite pages use switchyard-ui's building blocks instead of inline styles (UI audit): the overview's
+  product cards in a `.sy-grid` (no hole with five products, the version moved to the card's foot, figures
+  aligned when a label wraps), a long check detail kept to two lines with the whole text in a tooltip, the
+  partner page's issues with their message in the wide column, `.sy-split` for the account and user forms
+  (no more empty band under a panel header, no 48 px gap), `.sy-pad`, `.more`, the partner trend as
+  `.sy-spark-line`.
+
 ## [1.3.1] - 2026-11-29
 
 ### Fixed
