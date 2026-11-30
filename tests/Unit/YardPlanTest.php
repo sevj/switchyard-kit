@@ -48,6 +48,33 @@ final class YardPlanTest extends TestCase
         self::assertNotSame([], $labels);
     }
 
+    public function testMaintainingOrWatchingAProductIsABadgeOnItsStationNotATrack(): void
+    {
+        $tracked = [];
+        foreach ([
+            ['headway:job:task:fluxx.prune', 'product:fluxx', LinkKind::Schedules, 0],
+            ['headway:job:task:tollbooth.poll', 'product:tollbooth', LinkKind::Schedules, 2],
+            ['flagman:rule:3', 'tollbooth:source:payments', LinkKind::Watches, 0],
+            ['headway:job:config:sync', 'fluxx:workflow:sync', LinkKind::Schedules, 0],
+        ] as [$from, $to, $kind, $failures]) {
+            $link = new Link(LinkEnd::fromString($from), LinkEnd::fromString($to), $kind, 'test');
+            $tracked[$link->key()] = TrackedLink::of($link, new LinkActivity($link, 2, $failures, new \DateTimeImmutable('-5 minutes'), $failures > 0 ? new \DateTimeImmutable('-5 minutes') : null));
+        }
+
+        $plan = new YardPlan()->build($tracked, ['tollbooth', 'fluxx', 'headway', 'flagman'], []);
+        $stations = array_column($plan['stations'], null, 'id');
+
+        self::assertCount(1, $plan['tracks'], 'only Headway starting a workflow is a track');
+        self::assertSame(['maintained', 'watched'], array_column($stations['tollbooth']['badges'], 'type'));
+        self::assertTrue($stations['tollbooth']['badges'][0]['problem']);
+        self::assertTrue($stations['tollbooth']['problem']);
+        self::assertSame(['maintained'], array_column($stations['fluxx']['badges'], 'type'));
+        self::assertFalse($stations['fluxx']['problem']);
+        self::assertSame([], $stations['flagman']['rows'], 'a rule that only watches is no object of the plan');
+        self::assertSame(4, $plan['links']);
+        self::assertCount(1, $plan['problems']);
+    }
+
     public function testEndsAreNamedNotWrittenAsReferences(): void
     {
         $plan = $this->plan();

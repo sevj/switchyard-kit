@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Link;
 
+use Switchyard\Contracts\Link\Link;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkEndType;
+use Switchyard\Contracts\Link\LinkKind;
 
 /**
  * Lays out the yard plan (links.md, section 6): the products as stations at fixed places that follow the
@@ -19,7 +21,8 @@ use Switchyard\Contracts\Link\LinkEndType;
  *
  * @phpstan-type Box array{x: int, y: int, w: int, h: int}
  * @phpstan-type Row array{node: string, type: string, id: string, url: ?string, y: int, problem: bool}
- * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, problem: bool, toggle: string}
+ * @phpstan-type Badge array{type: string, id: string, state: string, problem: bool, count: int, links: list<Item>}
+ * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, problem: bool, toggle: string, badges: list<Badge>}
  * @phpstan-type Side array{node: string, kind: string, key: string, label: string, box: Box, inbound: bool, problem: bool, folded: int}
  *
  * @phpstan-import-type Name from LinkNames
@@ -59,6 +62,9 @@ final readonly class YardPlan
         'flagman' => [2, 'bottom'],
     ];
     private const array SPARE_PLACES = [[1, 'top'], [3, 'top'], [1, 'bottom'], [3, 'bottom']];
+    public const string MAINTAINED = 'maintained';
+    public const string WATCHED = 'watched';
+    private const array BADGES = [self::MAINTAINED, self::WATCHED];
 
     /**
      * @param iterable<object> $resolvers ObjectReferenceResolverInterface, tagged switchyard.reference_resolver
@@ -91,10 +97,27 @@ final readonly class YardPlan
             return null === $partner || \in_array('partner:'.$partner, [(string) $link->link->from, (string) $link->link->to], true);
         }));
 
-        $all = null !== $partner || \count($links) <= self::UNFOLD_UP_TO;
+        $total = \count($links);
+        $all = null !== $partner || $total <= self::UNFOLD_UP_TO;
+
+        // Maintaining or watching a product draws no track: every product would have one from the scheduler and
+        // one from the alerting product. Its station shows them as two badges, red when one has a problem.
+        $service = [];
+        $serviceLinks = [];
+        $links = array_values(array_filter($links, static function (TrackedLink $link) use (&$service, &$serviceLinks): bool {
+            $badge = self::badge($link->link);
+            if (null === $badge) {
+                return true;
+            }
+            $service[(string) $link->link->to->owner()][$badge][] = $link;
+            $serviceLinks[] = $link;
+
+            return false;
+        }));
+        $problems = [];
         // Every installed product is a station; on a partner's page, only those its links go through.
         $used = [];
-        foreach ($links as $link) {
+        foreach ([...$links, ...$serviceLinks] as $link) {
             $used[(string) $link->link->from->owner()] = true;
             $used[(string) $link->link->to->owner()] = true;
         }
@@ -181,14 +204,31 @@ final readonly class YardPlan
             }
 
             $toggle = $isOpen ? array_values(array_diff($openIds, [$id])) : [...$openIds, $id];
+            $badges = [];
+            foreach (self::BADGES as $badge) {
+                $group = $service[$id][$badge] ?? [];
+                if ([] === $group) {
+                    continue;
+                }
+                $state = LinkState::worst(array_map(static fn (TrackedLink $link): LinkState => $link->state, $group));
+                $items = array_map(fn (TrackedLink $link): array => $this->item($link, $names, $namer), $group);
+                usort($items, static fn (array $x, array $y): int => [$x['from']['label'], $x['to']['label']] <=> [$y['from']['label'], $y['to']['label']]);
+                $badges[] = ['type' => $badge, 'id' => 'service-'.$id.'-'.$badge, 'state' => $state->value, 'problem' => $state->problem(), 'count' => \count($group), 'links' => $items];
+                foreach ($group as $link) {
+                    if ($link->state->problem()) {
+                        $problems[] = $this->item($link, $names, $namer);
+                    }
+                }
+            }
             $stations[] = [
                 'id' => $id,
                 'open' => $isOpen,
                 'box' => $box,
                 'rows' => $rowsOut,
                 'summary' => array_map(static fn (string $type, int $count): array => ['type' => $type, 'count' => $count], array_keys($summary), $summary),
-                'problem' => false,
+                'problem' => [] !== array_filter($badges, static fn (array $badge): bool => $badge['problem']),
                 'toggle' => implode(',', $toggle),
+                'badges' => $badges,
             ];
         }
 
@@ -236,7 +276,6 @@ final readonly class YardPlan
             return \in_array($owner, $openIds, true) && isset($nodes[$name]) ? $name : 'product:'.$owner;
         };
         $grouped = [];
-        $problems = [];
         foreach ($links as $tracked) {
             $a = $nodeOf($tracked->link->from, true);
             $b = $nodeOf($tracked->link->to, false);
@@ -318,10 +357,28 @@ final readonly class YardPlan
             'tracks' => $tracks,
             'open' => $openIds,
             'all' => $all,
-            'empty' => [] === $links,
+            'empty' => 0 === $total,
             'problems' => $problems,
-            'links' => \count($links),
+            'links' => $total,
         ];
+    }
+
+    /**
+     * Whether a link is a product's maintenance or monitoring, shown as a badge on its station: watching anything
+     * of a product, or scheduling the product as a whole (its maintenance tasks). Scheduling one of its objects
+     * (a workflow) is part of the flow and stays a track.
+     */
+    private static function badge(Link $link): ?string
+    {
+        if (null === $link->to->owner()) {
+            return null;
+        }
+
+        return match (true) {
+            LinkKind::Watches === $link->kind => self::WATCHED,
+            LinkKind::Schedules === $link->kind && LinkEndType::Product === $link->to->type => self::MAINTAINED,
+            default => null,
+        };
     }
 
     /**

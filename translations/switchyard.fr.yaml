@@ -230,6 +230,18 @@ partner:
     key: 'Une clé partenaire est en minuscules : une lettre, puis des lettres, chiffres, - ou _.'
     taken: Un partenaire a déjà cette clé.
 links:
+  badge:
+    maintained: '{1} Maintenu : 1 tâche planifiée|]1,Inf[ Maintenu : %count% tâches planifiées'
+    watched: '{1} Surveillé : 1 règle d''alerte|]1,Inf[ Surveillé : %count% règles d''alerte'
+  legend:
+    label: Légende du plan
+    flowing: voie active, le pointillé bleu montre le trafic de la dernière heure
+    quiet: calme, rien vu depuis une heure
+    undeclared: trafic vu mais lien non déclaré
+    blocked: lien en échec
+    maintained: maintenance planifiée
+    watched: produit surveillé
+    badge_problem: en rouge, elle a un problème
   sentence:
     empty: Aucun lien déclaré pour l'instant.
     empty_text: Les produits déclarent les liens de leur configuration ; l'hôte déclare les siens avec #[Link]. Lancez bin/console switchyard:links:check.

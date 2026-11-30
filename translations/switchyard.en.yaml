@@ -230,6 +230,18 @@ partner:
     key: 'A partner key is lower case: a letter, then letters, digits, - or _.'
     taken: A partner already has this key.
 links:
+  badge:
+    maintained: '{1} Maintained: 1 scheduled task|]1,Inf[ Maintained: %count% scheduled tasks'
+    watched: '{1} Watched: 1 alert rule|]1,Inf[ Watched: %count% alert rules'
+  legend:
+    label: Yard plan legend
+    flowing: active track, the blue dashes show the last hour's traffic
+    quiet: quiet, nothing seen in the last hour
+    undeclared: traffic seen but the link is not declared
+    blocked: failing link
+    maintained: maintenance scheduled
+    watched: product watched
+    badge_problem: in red, it has a problem
   sentence:
     empty: No link declared yet.
     empty_text: The products declare the links of their configuration; the host declares its own with #[Link]. Run bin/console switchyard:links:check.
