@@ -144,8 +144,8 @@ final class LinksTest extends TestCase
         $html = (string) $client->getResponse()->getContent();
 
         self::assertSame(200, $client->getResponse()->getStatusCode(), $html);
-        self::assertStringContainsString('partner:acme', $html);
-        self::assertStringNotContainsString('partner:crm', $html);
+        self::assertStringContainsString('Acme Corp', $html);
+        self::assertStringNotContainsString('The CRM', $html);
     }
 
     private function kernel(): LinksKernel

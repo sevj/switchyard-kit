@@ -22,8 +22,9 @@
 {% else %}
 {% set first = problems|first %}
 <h2 id="yard-title" style="margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; color: var(--sy-bad)">{{ 'links.sentence.problems'|trans({'%count%': problems|length}) }}</h2>
-<p style="margin: 0"><span class="sy-m">{{ first.from }}</span> {{ ('links.kind.' ~ first.kind)|trans }} <span class="sy-m">{{ first.to }}</span> · {{ first.declared ? 'links.sentence.blocked_detail'|trans({'%time%': first.lastAt ? first.lastAt|date('H:i') : '—'}) : 'links.sentence.undeclared_detail'|trans }}{% if problems|length > 1 %} <span class="sy-mu">{{ 'links.sentence.and_more'|trans({'%count%': problems|length - 1}) }}</span>{% endif %}</p>
-{% set target = first.fromUrl ?? first.toUrl %}
+{% import '@SwitchyardKit/suite/_yard.html.twig' as yd %}
+<p style="margin: 0">{{ yd.name(first.from) }} {{ ('links.kind.' ~ first.kind)|trans }} {{ yd.name(first.to) }} · {{ first.declared ? 'links.sentence.blocked_detail'|trans({'%time%': first.lastAt ? first.lastAt|date('H:i') : '—'}) : 'links.sentence.undeclared_detail'|trans }}{% if problems|length > 1 %} <span class="sy-mu">{{ 'links.sentence.and_more'|trans({'%count%': problems|length - 1}) }}</span>{% endif %}</p>
+{% set target = first.from.url ?? first.to.url %}
 {% if target %}<p style="margin: 4px 0 0"><a class="sy-btn pri" href="{{ target }}">{{ 'links.sentence.open'|trans }} →</a></p>{% endif %}
 {% endif %}
 </div>
