@@ -37,18 +37,19 @@ final readonly class YardPlan
     /** More partners than this on one side fold into "+ N partners". */
     public const int SIDE_MAX = 6;
 
-    private const int WIDTH = 1120;
-    private const int STATION_W = 170;
-    private const int OPEN_W = 230;
+    private const int WIDTH = 1080;
+    private const int STATION_W = 180;
+    private const int OPEN_W = 260;
     private const int STATION_H = 76;
     private const int ROW_H = 30;
     private const int ROW_GAP = 150;
-    private const int SIDE_W = 170;
+    private const int SIDE_W = 180;
     private const int SIDE_H = 22;
     private const int SIDE_GAP = 52;
     private const int LABEL_H = 20;
-    /** Column centres: inbound side, column 1, 2, 3, outbound side. */
-    private const array COLUMNS = [85, 320, 560, 800, 1035];
+    /** Room between two columns, and between a column with an open station and its neighbours. */
+    private const int COLUMN_GAP = 50;
+    private const int OPEN_GAP = 100;
     /** Where each product stands: column (1-3) and row (top, middle, bottom). */
     private const array PLACES = [
         'tollbooth' => [1, 'middle'],
@@ -133,13 +134,34 @@ final readonly class YardPlan
         $rowY['bottom'] = $rowY['middle'] + $rowHeight('middle') + self::ROW_GAP;
         $height = ($hasBottom ? $rowY['bottom'] + $rowHeight('bottom') : $rowY['middle'] + $rowHeight('middle')) + 48;
 
+        // Column centres: inbound side, columns 1 to 3, outbound side. A column with an open station widens, and
+        // so does the room around it, for its tracks and their labels: the plan grows rather than overlap.
+        $widths = [self::SIDE_W, self::STATION_W, self::STATION_W, self::STATION_W, self::SIDE_W];
+        foreach ($stationIds as $id) {
+            if (\in_array($id, $openIds, true) && isset($objects[$id])) {
+                $widths[$places[$id][0]] = self::OPEN_W;
+            }
+        }
+        $gaps = [];
+        for ($c = 0; $c < 4; ++$c) {
+            $gaps[] = self::OPEN_W === $widths[$c] || self::OPEN_W === $widths[$c + 1] ? self::OPEN_GAP : self::COLUMN_GAP;
+        }
+        $spare = intdiv(max(0, self::WIDTH - array_sum($widths) - array_sum($gaps)), 4);
+        $columns = [];
+        $x = 0;
+        foreach ($widths as $c => $w) {
+            $columns[$c] = $x + intdiv($w, 2);
+            $x += $w + (isset($gaps[$c]) ? $gaps[$c] + $spare : 0);
+        }
+        $planWidth = $x;
+
         $nodes = [];
         $stations = [];
         foreach ($stationIds as $id) {
             [$column, $row] = $places[$id];
             $isOpen = \in_array($id, $openIds, true) && isset($objects[$id]);
             $w = $isOpen ? self::OPEN_W : self::STATION_W;
-            $box = ['x' => self::COLUMNS[$column] - intdiv($w, 2), 'y' => $rowY[$row], 'w' => $w, 'h' => $heights[$id]];
+            $box = ['x' => $columns[$column] - intdiv($w, 2), 'y' => $rowY[$row], 'w' => $w, 'h' => $heights[$id]];
             $nodes['product:'.$id] = $box;
 
             $rowsOut = [];
@@ -183,13 +205,13 @@ final readonly class YardPlan
             $top = max(24, $rowY['middle'] + intdiv($rowHeight('middle'), 2) - intdiv(($count - 1) * self::SIDE_GAP, 2) - intdiv(self::SIDE_H, 2));
             $i = 0;
             foreach ($shown as $node => $end) {
-                $box = ['x' => self::COLUMNS[$column] - intdiv(self::SIDE_W, 2), 'y' => $top + $i++ * self::SIDE_GAP, 'w' => self::SIDE_W, 'h' => self::SIDE_H];
+                $box = ['x' => $columns[$column] - intdiv(self::SIDE_W, 2), 'y' => $top + $i++ * self::SIDE_GAP, 'w' => self::SIDE_W, 'h' => self::SIDE_H];
                 $nodes[$node] = $box;
                 $sides[] = ['node' => $node, 'kind' => $end->type->value, 'key' => $end->key, 'label' => $names[(string) $end] ?? $end->key, 'box' => $box, 'inbound' => 0 === $column, 'problem' => false, 'folded' => 0];
             }
             if ([] !== $rest) {
                 $node = 'more:'.$column;
-                $box = ['x' => self::COLUMNS[$column] - intdiv(self::SIDE_W, 2), 'y' => $top + $i * self::SIDE_GAP, 'w' => self::SIDE_W, 'h' => self::SIDE_H];
+                $box = ['x' => $columns[$column] - intdiv(self::SIDE_W, 2), 'y' => $top + $i * self::SIDE_GAP, 'w' => self::SIDE_W, 'h' => self::SIDE_H];
                 $nodes[$node] = $box;
                 $sides[] = ['node' => $node, 'kind' => 'more', 'key' => '', 'label' => '', 'box' => $box, 'inbound' => 0 === $column, 'problem' => false, 'folded' => \count($rest)];
                 foreach (array_keys($rest) as $name) {
@@ -243,8 +265,11 @@ final readonly class YardPlan
 
             // A partner's or a system's single track carries no label: they would pile up on the side, and a problem
             // shows on the partner's name, in red.
+            // Nor does a track from a row of an open station: the row names the object, the list below the kind.
             $side = 1 === preg_match('/^(in|out|more):/', $a) || 1 === preg_match('/^(in|out|more):/', $b);
-            $labelled = !$side || \count($group['links']) > 1;
+            $isRow = static fn (string $node): bool => !str_starts_with($node, 'product:') && 1 !== preg_match('/^(in|out|more):/', $node);
+            $row = $isRow($a) || $isRow($b);
+            $labelled = !$row && (!$side || \count($group['links']) > 1);
             $label = ['x' => (int) round(($curve[0][0] + $curve[3][0]) / 2), 'y' => (int) round(($curve[0][1] + $curve[3][1]) / 2)];
             if ($labelled) {
                 $width = self::labelWidth(\count($group['links']), $state->problem());
@@ -286,7 +311,7 @@ final readonly class YardPlan
         }
 
         return [
-            'width' => self::WIDTH,
+            'width' => $planWidth,
             'height' => $height,
             'stations' => $stations,
             'sides' => $sides,
@@ -425,6 +450,11 @@ final readonly class YardPlan
      */
     private static function side(array $from, array $to): string
     {
+        // A row of an open station leaves by its left or right edge, never across the rows below or above it.
+        if (self::ROW_H === $from['h']) {
+            return $to['x'] + intdiv($to['w'], 2) < $from['x'] + intdiv($from['w'], 2) ? 'left' : 'right';
+        }
+
         return match (true) {
             $from['x'] + $from['w'] <= $to['x'] => 'right',
             $to['x'] + $to['w'] <= $from['x'] => 'left',
