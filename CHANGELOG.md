@@ -16,6 +16,14 @@ All notable changes to this package are documented in this file. The format foll
 - `/switchyard/health` redirects (301) to `/switchyard#produits`, and "Health" leaves the suite's menu.
 
 ### Added
+- The general page opens with a block for Switchyard and the application, in place of the list of what needs
+  attention (the problems stay in their products' blocks): the suite's own checks, PHP, Symfony, the environment, the
+  disk, the cache and the logs, the database the products are installed on (engine, version, size), and every
+  package of the suite (products, kit, ui, contracts) with the version installed and whether a newer one is
+  published. The latest versions are read from each package's GitHub tags and kept 12 hours (`switchyard.updates`;
+  needs `symfony/http-client`; `enabled: false` for a server that may not call api.github.com). Each product's
+  block shows what it takes in the database: its tables (declared by its schema provider, else named after it),
+  their size, their rows and the largest, and the tables declared but missing.
 - One install for every product's tables: `bin/console switchyard:setup` creates and updates the tables of
   every installed product (`--dump-sql` for a migration, `--check` exits 1 when one is behind, `--product=`
   for some only). A product declares its tables with `Schema\SchemaProviderInterface` (tag `switchyard.schema`,
