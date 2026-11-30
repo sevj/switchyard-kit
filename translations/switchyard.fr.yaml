@@ -304,8 +304,8 @@ links:
       reads: Lit
       schedules: Planifie
       calls: Appelle
-      sends: Envoie à
-      answers: Répond à
+      sends: Envoie vers
+      answers: Répond via
       watches: Surveille
     type:
       source: la source
