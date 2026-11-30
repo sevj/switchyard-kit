@@ -235,7 +235,7 @@ links:
     watched: '{1} Surveillé : 1 règle d''alerte|]1,Inf[ Surveillé : %count% règles d''alerte'
   legend:
     label: Légende du plan
-    flowing: voie active, le pointillé bleu montre le trafic de la dernière heure
+    flowing: voie active ; les tirets qui défilent montrent le trafic de la dernière heure
     quiet: calme, rien vu depuis une heure
     undeclared: trafic vu mais lien non déclaré
     blocked: lien en échec
@@ -252,6 +252,9 @@ links:
     more: '+ %count% partenaires'
     system: système interne
     unfold: déplier ↓
+    serves:
+      maintained: '{1} maintient 1 produit|]1,Inf[ maintient %count% produits'
+      watched: '{1} surveille 1 produit|]1,Inf[ surveille %count% produits'
     unfold_label: 'Déplier %product% en ses objets'
     fold: replier ↑
     no_link: aucun lien

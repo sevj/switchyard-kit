@@ -22,7 +22,7 @@ use Switchyard\Contracts\Link\LinkKind;
  * @phpstan-type Box array{x: int, y: int, w: int, h: int}
  * @phpstan-type Row array{node: string, type: string, id: string, url: ?string, y: int, problem: bool}
  * @phpstan-type Badge array{type: string, id: string, state: string, problem: bool, count: int, links: list<Item>}
- * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, problem: bool, toggle: string, badges: list<Badge>}
+ * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, problem: bool, toggle: string, badges: list<Badge>, serves: array<string, int>}
  * @phpstan-type Side array{node: string, kind: string, key: string, label: string, box: Box, inbound: bool, problem: bool, folded: int}
  *
  * @phpstan-import-type Name from LinkNames
@@ -115,6 +115,16 @@ final readonly class YardPlan
             return false;
         }));
         $problems = [];
+        // What the scheduler and the alerting product do for the others, said on their own station.
+        $serves = [];
+        foreach ($serviceLinks as $link) {
+            $from = $link->link->from->owner();
+            $to = (string) $link->link->to->owner();
+            if (null !== $from && $from !== $to) {
+                $serves[$from][(string) self::badge($link->link)][$to] = true;
+            }
+        }
+        $serves = array_map(static fn (array $byBadge): array => array_map(count(...), $byBadge), $serves);
         // Every installed product is a station; on a partner's page, only those its links go through.
         $used = [];
         foreach ([...$links, ...$serviceLinks] as $link) {
@@ -229,6 +239,7 @@ final readonly class YardPlan
                 'problem' => [] !== array_filter($badges, static fn (array $badge): bool => $badge['problem']),
                 'toggle' => implode(',', $toggle),
                 'badges' => $badges,
+                'serves' => $serves[$id] ?? [],
             ];
         }
 

@@ -97,7 +97,7 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% endfor %}
 </div>
 {% else %}
-{% set summary = station.summary|map(s => s.count ~ ' ' ~ s.type)|join(' · ') %}
+{% set summary = (station.summary|map(s => s.count ~ ' ' ~ s.type)|merge(station.serves|map((n, t) => ('links.map.serves.' ~ t)|trans({'%count%': n}))))|join(' · ') %}
 {% if toggle_route and station.summary is not empty %}
 <a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
 {% else %}

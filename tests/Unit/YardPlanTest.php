@@ -71,6 +71,8 @@ final class YardPlanTest extends TestCase
         self::assertSame(['maintained'], array_column($stations['fluxx']['badges'], 'type'));
         self::assertFalse($stations['fluxx']['problem']);
         self::assertSame([], $stations['flagman']['rows'], 'a rule that only watches is no object of the plan');
+        self::assertSame(['watched' => 1], $stations['flagman']['serves']);
+        self::assertSame(['maintained' => 2], $stations['headway']['serves']);
         self::assertSame(4, $plan['links']);
         self::assertCount(1, $plan['problems']);
     }

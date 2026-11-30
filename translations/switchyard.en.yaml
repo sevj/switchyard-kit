@@ -235,7 +235,7 @@ links:
     watched: '{1} Watched: 1 alert rule|]1,Inf[ Watched: %count% alert rules'
   legend:
     label: Yard plan legend
-    flowing: active track, the blue dashes show the last hour's traffic
+    flowing: active track; moving dashes show the last hour's traffic
     quiet: quiet, nothing seen in the last hour
     undeclared: traffic seen but the link is not declared
     blocked: failing link
@@ -252,6 +252,9 @@ links:
     more: '+ %count% partners'
     system: internal system
     unfold: unfold ↓
+    serves:
+      maintained: '{1} maintains 1 product|]1,Inf[ maintains %count% products'
+      watched: '{1} watches 1 product|]1,Inf[ watches %count% products'
     unfold_label: 'Unfold %product% into its objects'
     fold: fold ↑
     no_link: no link
