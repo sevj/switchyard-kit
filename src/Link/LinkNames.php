@@ -71,7 +71,8 @@ final class LinkNames
                 continue;
             }
             if (null !== $found) {
-                $label = preg_replace('/^'.preg_quote($end->reference->product, '/').'\s*(·\s*)?/iu', '', $found->label) ?? $found->label;
+                // "fluxx workflow orders_import" → "orders_import": the mark and the type are drawn next to it.
+                $label = preg_replace('/^'.preg_quote($end->reference->product, '/').'\s*(·\s*)?('.preg_quote($end->reference->type, '/').'\s+)?/iu', '', $found->label) ?? $found->label;
 
                 return $this->resolved[$key] = ['label' => '' === trim($label) ? $found->label : $label, 'url' => $found->url];
             }
