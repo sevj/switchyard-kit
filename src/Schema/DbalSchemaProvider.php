@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Schema;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 /**
  * A product's tables through Doctrine DBAL: the product describes its tables as they should be now and
@@ -26,6 +29,8 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
 
     public function __construct(private readonly Connection $connection)
     {
+        // A provider also works outside the kernel (tests, scripts), where the bundle did not register it.
+        UtcDateTimeImmutableType::register();
     }
 
     /**
@@ -85,9 +90,14 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
 
         foreach ($run as $step) {
             $statements = [...$step->statements($this->connection), $this->recordSql($step, new \DateTimeImmutable('now', new \DateTimeZone('UTC')))];
-            $this->connection->transactional(function () use ($statements): void {
+            // MySQL and MariaDB commit on every ALTER TABLE: a transaction there would fail on its commit.
+            if ($this->transactionalDdl()) {
+                $this->connection->transactional(function () use ($statements): void {
+                    $this->execute($statements);
+                });
+            } else {
                 $this->execute($statements);
-            });
+            }
             $ran = [...$ran, ...$statements];
         }
         foreach ($record as $step) {
@@ -215,6 +225,13 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
         }
 
         return $statements;
+    }
+
+    private function transactionalDdl(): bool
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        return $platform instanceof PostgreSQLPlatform || $platform instanceof SQLitePlatform;
     }
 
     private function definition(): Schema

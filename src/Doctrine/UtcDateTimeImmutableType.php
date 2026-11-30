@@ -8,6 +8,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\DateTimeImmutableType;
 use Doctrine\DBAL\Types\Exception\InvalidFormat;
 use Doctrine\DBAL\Types\Exception\InvalidType;
+use Doctrine\DBAL\Types\Type;
 
 /**
  * The suite's date column (storage-plan-2026-11-30.md, section 2): the same column as
@@ -19,6 +20,16 @@ final class UtcDateTimeImmutableType extends DateTimeImmutableType
     public const string NAME = 'utc_datetime_immutable';
 
     private static ?\DateTimeZone $utc = null;
+
+    /**
+     * Registers the type where the bundle does not, such as a test that builds its connection itself.
+     */
+    public static function register(): void
+    {
+        if (!Type::hasType(self::NAME)) {
+            Type::addType(self::NAME, self::class);
+        }
+    }
 
     public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {

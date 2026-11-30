@@ -20,9 +20,7 @@ final class DbalSchemaProviderTest extends TestCase
 
     protected function setUp(): void
     {
-        if (!Type::hasType(UtcDateTimeImmutableType::NAME)) {
-            Type::addType(UtcDateTimeImmutableType::NAME, UtcDateTimeImmutableType::class);
-        }
+        UtcDateTimeImmutableType::register();
         $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
     }
 
