@@ -109,7 +109,7 @@ Check: a send's page in Signalbox shows the outcome; the partner page shows both
 
 - Every product reports what can go wrong (Fluxx: a run failed or partly failed, no live worker; Tollbooth: an endpoint's error rate; and so on). The rules screen (`/switchyard/flagman/rules`) suggests rules for the installed products; nothing is alerted until a rule exists.
 - Every product's health checks are a source too: a critical check of any product can alert, with no code.
-- Create a rule from a script: `bin/console flagman:rule:create <alert type> <name> --role ROLE_SWITCHYARD_ADMIN --if-missing` (`flagman:rule:create --help` lists the filters, windows and thresholds).
+- Create a rule from a script: `bin/console flagman:rule:create <alert type> <name> --role suite_admin --if-missing` (recipients by access: `suite_admin`, `<product>:viewer`, `<product>:operator`; `flagman:rule:create --help` lists the filters, windows and thresholds).
 - An application emits its own signals through switchyard-contracts' `Signal` interfaces: dispatch a `SignalEvent`, or implement `SignalStateProviderInterface` for a condition to ask every minute, and `AlertTypeProviderInterface` to describe what it emits.
 
 Check: `bin/console flagman:channel:test email:you@example.com`, then trigger the condition and watch `/switchyard/flagman/alerts`.
