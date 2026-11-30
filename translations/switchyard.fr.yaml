@@ -234,6 +234,7 @@ links:
     empty: Aucun lien déclaré pour l'instant.
     empty_text: Les produits déclarent les liens de leur configuration ; l'hôte déclare les siens avec #[Link]. Lancez bin/console switchyard:links:check.
   map:
+    problem: Un lien a un problème ici
     label: Plan de voies
     links: '{1} 1 lien|]1,Inf[ %count% liens'
     more: '+ %count% partenaires'

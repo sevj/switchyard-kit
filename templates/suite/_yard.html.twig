@@ -11,30 +11,36 @@
 .yd-map>svg{position:absolute;left:0;top:0;overflow:visible}
 .yd-t{fill:none;stroke-width:2;stroke:var(--sy-line-strong);vector-effect:non-scaling-stroke}
 .yd-t.quiet{stroke:var(--sy-line);stroke-dasharray:3 4}
-.yd-t.blocked{stroke:var(--sy-bad)}
-.yd-t.undeclared{stroke:var(--sy-bad);stroke-dasharray:6 5}
+.yd-t.blocked{stroke:var(--sy-line-strong)}
+.yd-t.undeclared{stroke:var(--sy-line-strong);stroke-dasharray:6 5}
 .yd-train{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke:var(--sy-accent);stroke-dasharray:4 12;animation:yd-dash 1.2s linear infinite}
 @keyframes yd-dash{to{stroke-dashoffset:-16}}
 @media (prefers-reduced-motion: reduce){.yd-train{animation:none}}
 .yd-st{position:absolute;box-sizing:border-box;padding:10px;background:var(--sy-panel);border:1px solid var(--sy-line-strong);display:flex;flex-direction:column;gap:4px;color:var(--sy-text);text-decoration:none}
 a.yd-st:hover,.yd-st a.yd-head:hover{border-color:var(--sy-accent)}
-.yd-st.problem{border-color:var(--sy-bad)}
+.yd-alert{display:inline-flex;flex:none;color:var(--sy-bad)}
+.yd-alert .sy-icon{width:13px;height:13px}
+.yd-st b .yd-alert{margin-left:auto}
+.yd-head .yd-alert{margin-left:8px}
+.yd-head .yd-fold{margin-left:auto}
+.yd-row .id{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.yd-lbl.icon{padding:1px 3px;line-height:0}
+.yd-lbl.icon .yd-alert{margin:0}
 .yd-st b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;white-space:nowrap}
 .yd-st i,.yd-st .yd-fold{font:normal 11px var(--sy-mono);color:var(--sy-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yd-st.open{padding:8px 6px;gap:0}
 .yd-st .yd-head{display:flex;justify-content:space-between;align-items:center;padding:0 6px 8px;color:var(--sy-text);text-decoration:none;font-weight:600;font-size:14px}
 .yd-row{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;font:12px var(--sy-mono);color:var(--sy-text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
 a.yd-row:hover{background:var(--sy-row-hover)}
-.yd-row.problem{color:var(--sy-bad)}
+.yd-row .yd-alert{margin-left:auto}
 .yd-row .k{flex:none;min-width:52px;font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
 .yd-side{position:absolute;box-sizing:border-box;font:12px var(--sy-mono);color:var(--sy-text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
 .yd-side.out{text-align:left}
 .yd-side.in{text-align:right;padding-right:6px}
-.yd-side.problem,.yd-side.problem a{color:var(--sy-bad)}
 .yd-side .sys{font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
 .yd-lbl{position:absolute;transform:translate(-50%,-50%);font:11px var(--sy-mono);color:var(--sy-muted);background:var(--sy-bg);padding:1px 5px;white-space:nowrap;text-decoration:none}
 .yd-lbl:hover{color:var(--sy-text)}
-.yd-lbl.blocked,.yd-lbl.undeclared{color:var(--sy-bad)}
+.yd-lbl .yd-alert{vertical-align:-2px;margin-right:4px}
 .yd-list{border-top:1px solid var(--sy-line);scroll-margin-top:80px}
 .yd-list-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--sy-line)}
 .yd-list-head h2{margin:0;font-size:15px;font-weight:600}
@@ -68,30 +74,34 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% for side in yard.sides %}
 <div class="yd-side {{ side.inbound ? 'in' : 'out' }}{{ side.problem ? ' problem' : '' }}" style="left: {{ (side.box.x * 100 / yard.width)|round(3) }}%; top: {{ side.box.y }}px; width: {{ (side.box.w * 100 / yard.width)|round(3) }}%">
 {%- if side.kind == 'more' -%}{{ 'links.map.more'|trans({'%count%': side.folded}) }}
-{%- elseif side.kind == 'partner' -%}<a href="{{ path('switchyard_partner', {key: side.key}) }}" title="{{ side.key }}">{{ side.label }}</a>
-{%- else -%}<span class="sys">{{ 'links.map.system'|trans }}</span> {{ side.label }}{%- endif -%}
+{%- elseif side.kind == 'partner' -%}<a href="{{ path('switchyard_partner', {key: side.key}) }}" title="{{ side.key }}">{{ side.label }}</a>{% if side.problem %}{{ _self.alert('links.map.problem') }}{% endif %}
+{%- else -%}<span class="sys">{{ 'links.map.system'|trans }}</span> {{ side.label }}{% if side.problem %}{{ _self.alert('links.map.problem') }}{% endif %}{%- endif -%}
 </div>
 {% endfor %}
 {% for station in yard.stations %}
 {% set b = station.box %}
 {% if station.open %}
 <div class="yd-st open{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px">
-{% if toggle_route and not yard.all %}<a class="yd-head" href="{{ path(toggle_route, station.toggle ? {open: station.toggle} : {}) }}">{{ sy_product(station.id) }}<span class="yd-fold">{{ 'links.map.fold'|trans }}</span></a>{% else %}<span class="yd-head">{{ sy_product(station.id) }}</span>{% endif %}
+{% if toggle_route and not yard.all %}<a class="yd-head" href="{{ path(toggle_route, station.toggle ? {open: station.toggle} : {}) }}">{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}<span class="yd-fold">{{ 'links.map.fold'|trans }}</span></a>{% else %}<span class="yd-head">{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
 {% for row in station.rows %}
-{% if row.url %}<a class="yd-row{{ row.problem ? ' problem' : '' }}" href="{{ row.url }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span>{{ row.id }}</a>{% else %}<span class="yd-row{{ row.problem ? ' problem' : '' }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span>{{ row.id }}</span>{% endif %}
+{% if row.url %}<a class="yd-row{{ row.problem ? ' problem' : '' }}" href="{{ row.url }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span><span class="id">{{ row.id }}</span>{% if row.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</a>{% else %}<span class="yd-row{{ row.problem ? ' problem' : '' }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span><span class="id">{{ row.id }}</span>{% if row.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</span>{% endif %}
 {% endfor %}
 </div>
 {% else %}
 {% set summary = station.summary|map(s => s.count ~ ' ' ~ s.type)|join(' · ') %}
 {% if toggle_route and station.summary is not empty %}
-<a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
+<a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
 {% else %}
-<div class="yd-st{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px"><b>{{ sy_product(station.id) }}</b><i>{{ summary ?: 'links.map.no_link'|trans }}</i></div>
+<div class="yd-st{{ station.problem ? ' problem' : '' }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px"><b>{{ sy_product(station.id) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary ?: 'links.map.no_link'|trans }}</i></div>
 {% endif %}
 {% endif %}
 {% endfor %}
+{#- A partner's or a system's track carries no label; when it has a problem, the alert icon alone marks its middle. -#}
+{% for track in yard.tracks|filter(t => not t.labelled and t.state in ['blocked', 'undeclared'] and t.between|filter(n => n.product is null)|length > 0) %}
+<a class="yd-lbl icon {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{{ _self.alert('links.state.' ~ track.state) }}</a>
+{% endfor %}
 {% for track in yard.tracks|filter(t => t.labelled) %}
-<a class="yd-lbl {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{% if track.count == 1 %}{{ ('links.kind.' ~ track.links[0].kind)|trans }}{% else %}{{ 'links.map.links'|trans({'%count%': track.count}) }}{% endif %}{% if track.state in ['blocked', 'undeclared'] %} · {{ ('links.state.' ~ track.state)|trans }}{% endif %}</a>
+<a class="yd-lbl {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{% if track.state in ['blocked', 'undeclared'] %}{{ _self.alert('links.state.' ~ track.state) }}{% endif %}{% if track.count == 1 %}{{ ('links.kind.' ~ track.links[0].kind)|trans }}{% else %}{{ 'links.map.links'|trans({'%count%': track.count}) }}{% endif %}{% if track.state in ['blocked', 'undeclared'] %} · {{ ('links.state.' ~ track.state)|trans }}{% endif %}</a>
 {% endfor %}
 </div>
 </div>
@@ -198,4 +208,9 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {%- elseif n.type == 'system' -%}<span class="sy-mu yd-type">{{ 'links.map.system'|trans }}</span> {{ n.label }}
 {%- else -%}{{ n.label }}
 {%- endif -%}
+{%- endmacro %}
+
+{#- The mark of a problem on the plan: an alert icon, rather than painting the element red. -#}
+{% macro alert(key) -%}
+<span class="yd-alert" role="img" aria-label="{{ key|trans }}" title="{{ key|trans }}">{{ sy_icon('alert', 'sm') }}</span>
 {%- endmacro %}

@@ -234,6 +234,7 @@ links:
     empty: No link declared yet.
     empty_text: The products declare the links of their configuration; the host declares its own with #[Link]. Run bin/console switchyard:links:check.
   map:
+    problem: A link here has a problem
     label: Yard plan
     links: '{1} 1 link|]1,Inf[ %count% links'
     more: '+ %count% partners'

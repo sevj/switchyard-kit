@@ -143,6 +143,9 @@ final class LinksTest extends TestCase
         self::assertStringContainsString('Acme Corp', $html);
         self::assertStringContainsString('Legacy ERP', $html);
         self::assertStringContainsString('yd-t undeclared', $html);
+        // No red on the plan: an alert icon marks a problem, on the station, and alone on a partner's track.
+        self::assertStringContainsString('class="yd-lbl icon undeclared"', $html);
+        self::assertStringContainsString('class="yd-alert"', $html);
     }
 
     public function testAnObjectsPageShowsItsTracks(): void
