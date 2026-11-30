@@ -238,7 +238,7 @@ links:
     label: Plan de voies
     links: '{1} 1 lien|]1,Inf[ %count% liens'
     more: '+ %count% partenaires'
-    system: système
+    system: système interne
     unfold: déplier ↓
     unfold_label: 'Déplier %product% en ses objets'
     fold: replier ↑
@@ -255,7 +255,7 @@ links:
     filter: Filtrer les liens
     all: tous
     problems: à regarder
-    outside: partenaires et systèmes
+    outside: partenaires et systèmes internes
     pair: "paire : %pair%"
     pair_clear: Voir toutes les paires
     search: chercher un objet, un partenaire…
@@ -328,7 +328,7 @@ links:
       job: job
       rule: règle
       partner: partenaire
-      system: système
+      system: système interne
       step: étape
       run: exécution
       execution: exécution

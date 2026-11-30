@@ -238,7 +238,7 @@ links:
     label: Yard plan
     links: '{1} 1 link|]1,Inf[ %count% links'
     more: '+ %count% partners'
-    system: system
+    system: internal system
     unfold: unfold ↓
     unfold_label: 'Unfold %product% into its objects'
     fold: fold ↑
@@ -255,7 +255,7 @@ links:
     filter: Filter the links
     all: all
     problems: needs a look
-    outside: partners and systems
+    outside: partners and internal systems
     pair: "pair: %pair%"
     pair_clear: Show every pair
     search: find an object, a partner…
@@ -328,7 +328,7 @@ links:
       job: job
       rule: rule
       partner: partner
-      system: system
+      system: internal system
       step: step
       run: run
       execution: run
