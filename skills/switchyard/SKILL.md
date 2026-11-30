@@ -80,7 +80,7 @@ security:
         - { path: ^/switchyard, roles: ROLE_USER }
 ```
 
-Keep only the lines of the installed products. The order matters: Symfony uses the first `access_control` rule that matches, so the public paths come first and `^/switchyard` last. One more public path with Flagman: `^/switchyard/flagman/acknowledge/` (the signed link in alert mails). Tollbooth's API itself (`tollbooth.path_prefix`, `/api` for instance) is not behind this firewall: Tollbooth authenticates API callers with its own keys.
+Keep only the lines of the installed products, but list every installed product in the assets line: the shared look's files (the login page's included) are served under one product's prefix, whichever registered them last. The order matters: Symfony uses the first `access_control` rule that matches, so the public paths come first and `^/switchyard` last. One more public path with Flagman: `^/switchyard/flagman/acknowledge/` (the signed link in alert mails). Tollbooth's API itself (`tollbooth.path_prefix`, `/api` for instance) is not behind this firewall: Tollbooth authenticates API callers with its own keys.
 
 **With the application's own users**, nothing grants the suite roles by itself: `ROLE_SWITCHYARD_ADMIN` alone opens no product, and an in-memory or entity user may have no `ROLE_USER`. Map the application's roles in `role_hierarchy`, and use `IS_AUTHENTICATED_FULLY` for the last rule:
 
@@ -145,5 +145,6 @@ Then open `/switchyard` signed in as a suite admin: the general page lists every
 - **A product's `access_control` line after `^/switchyard`.** It is never reached: the generic rule wins.
 - **The assets behind the login.** The login page renders without its style or script: keep `^/switchyard/<product>/assets` public.
 - **Fluxx on a non-Redis transport.** Fluxx's runtime screens and its self-heal read Redis streams: use a `redis://` DSN.
+- **`doctrine:migrations:diff` or `doctrine:schema:update` on the products' tables.** Both see the `headway_*`, `flagman_*`, `signalbox_*`, `tollbooth_*` and `switchyard_*` tables (and Fluxx's, through the ORM) as unknown and propose to drop them. Set the `schema_filter` of `references/install.md` (*Doctrine*) as soon as a product is installed; `switchyard:setup` manages those tables.
 - **A worker started before `switchyard:setup`, or not restarted after a deploy.** It runs old code against the new tables.
 - **Cron entries next to Headway.** The same task then runs twice; let Headway run the products' tasks.
