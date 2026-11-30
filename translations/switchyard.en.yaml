@@ -308,15 +308,15 @@ links:
       answers: Answers
       watches: Watches
     type:
-      source: the source
-      api: the API
-      workflow: the workflow
-      client: the client
-      channel: the channel
-      job: the job
-      rule: the rule
-      partner: the partner
-      system: the system
-      step: the step
-      run: the run
-      execution: the run
+      source: source
+      api: API
+      workflow: workflow
+      client: client
+      channel: file channel
+      job: job
+      rule: rule
+      partner: partner
+      system: system
+      step: step
+      run: run
+      execution: run

@@ -16,9 +16,11 @@
 </section>
 
 {#- The other end of a line: its kind ("the source"), its name to its page, then its product's mark. -#}
+{#- The name comes right after the verb, without an article ("Envoie à Loopline CRM"), then its kind and its product in apposition: no "à le" to contract in French. -#}
 {% macro other(n) -%}
-{%- if n.type -%}{{ ('links.block.type.' ~ n.type)|trans({}, 'switchyard') }} {% endif -%}
 {%- if n.product and n.label == n.product -%}{{ sy_product(n.product, 14, true) }}
-{%- else -%}<strong>{% if n.url %}<a href="{{ n.url }}">{{ n.label }}</a>{% else %}{{ n.label }}{% endif %}</strong>{% if n.product %} · {{ sy_product(n.product, 14, true) }}{% endif %}
+{%- else -%}<strong>{% if n.url %}<a href="{{ n.url }}">{{ n.label }}</a>{% else %}{{ n.label }}{% endif %}</strong>
+{%- if n.type %} <span class="sy-mu">· {{ ('links.block.type.' ~ n.type)|trans({}, 'switchyard') }}</span>{% endif -%}
+{%- if n.product %} · {{ sy_product(n.product, 14, true) }}{% endif -%}
 {%- endif -%}
 {%- endmacro %}

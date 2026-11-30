@@ -295,8 +295,8 @@ links:
       reads: Lu par
       schedules: Planifié par
       calls: Appelé par
-      sends: Reçoit de
-      answers: Reçoit les réponses de
+      sends: Envoyé par
+      answers: Réponses apportées par
       watches: Surveillé par
     out:
       delivers: Livre à
@@ -304,19 +304,19 @@ links:
       reads: Lit
       schedules: Planifie
       calls: Appelle
-      sends: Envoie vers
-      answers: Répond via
+      sends: Envoie à
+      answers: Répond à
       watches: Surveille
     type:
-      source: la source
-      api: l'API
-      workflow: le workflow
-      client: le client
-      channel: le canal
-      job: le job
-      rule: la règle
-      partner: le partenaire
-      system: le système
-      step: l'étape
-      run: l'exécution
-      execution: l'exécution
+      source: source
+      api: API
+      workflow: workflow
+      client: client
+      channel: canal de fichiers
+      job: job
+      rule: règle
+      partner: partenaire
+      system: système
+      step: étape
+      run: exécution
+      execution: exécution
