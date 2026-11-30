@@ -53,13 +53,18 @@ use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\Storage\DatabaseUsage;
+use Switchyard\Kit\Storage\ProductStorage;
 use Switchyard\Kit\Suite\GeneralPage;
+use Switchyard\Kit\Suite\HostFacts;
 use Switchyard\Kit\Suite\OrderedProviders;
 use Switchyard\Kit\Suite\Overview;
 use Switchyard\Kit\Suite\SuiteProducts;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Kit\Twig\LinkExtension;
 use Switchyard\Kit\Twig\ShellExtension;
+use Switchyard\Kit\Update\LatestReleases;
+use Switchyard\Kit\Update\SuiteVersions;
 use Switchyard\Kit\User\LoginListener;
 use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
@@ -73,7 +78,9 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
@@ -178,6 +185,19 @@ final class SwitchyardKitBundle extends AbstractBundle
                             ->info('How long each product may take to answer the suite search before it is left out.')
                         ->end()
                         ->integerNode('limit')->defaultValue(5)->min(1)->max(20)->info('Results per type of each product (endpoints, keys…); a product shows at most three times this many.')->end()
+                    ->end()
+                ->end()
+                ->arrayNode('updates')
+                    ->addDefaultsIfNotSet()
+                    ->info('The general page shows each package\'s version and whether a newer one is published, read from its GitHub tags. Needs symfony/http-client.')
+                    ->children()
+                        ->booleanNode('enabled')->defaultTrue()->info('False for a server that may not call api.github.com: the versions installed still show.')->end()
+                        ->integerNode('cache_ttl')->defaultValue(43200)->min(600)->info('Seconds a version found is kept before asking again.')->end()
+                        ->arrayNode('packages')
+                            ->info('Composer package of a product not named sevj/<id>, by product id.')
+                            ->useAttributeAsKey('product')
+                            ->scalarPrototype()->end()
+                        ->end()
                     ->end()
                 ->end()
             ->end();
@@ -348,6 +368,8 @@ final class SwitchyardKitBundle extends AbstractBundle
         $health = $config['health'];
         /** @var array{budget_ms: int, limit: int} $search */
         $search = $config['search'];
+        /** @var array{enabled: bool, cache_ttl: int, packages: array<string, string>} $updates */
+        $updates = $config['updates'];
         $services = $container->services();
 
         $services->set('switchyard_kit.mark_renderer', MarkRenderer::class)
@@ -368,7 +390,35 @@ final class SwitchyardKitBundle extends AbstractBundle
                 tagged_iterator('switchyard.health_details'),
                 service('switchyard_kit.links')->nullOnInvalid(),
                 service('logger')->nullOnInvalid(),
+                class_exists(Connection::class) ? service('switchyard_kit.product_storage') : null,
+                service('switchyard_kit.suite_versions'),
+                service('switchyard_kit.host_facts'),
             ]);
+        if (class_exists(Connection::class)) {
+            $services->set('switchyard_kit.product_storage', ProductStorage::class)
+                ->args([service('doctrine.dbal.default_connection')->nullOnInvalid(), tagged_iterator('switchyard.schema'), inline_service(DatabaseUsage::class), service('logger')->nullOnInvalid()]);
+        }
+        $services->set('switchyard_kit.host_facts', HostFacts::class)
+            ->args([
+                param('kernel.environment'),
+                param('kernel.debug'),
+                param('kernel.project_dir'),
+                param('kernel.cache_dir'),
+                param('kernel.logs_dir'),
+                class_exists(Connection::class) ? service('doctrine.dbal.default_connection')->nullOnInvalid() : null,
+                service('logger')->nullOnInvalid(),
+            ]);
+        $services->set('switchyard_kit.latest_releases', LatestReleases::class)
+            ->args([
+                interface_exists(HttpClientInterface::class) ? service('http_client')->nullOnInvalid() : null,
+                service('cache.app')->nullOnInvalid(),
+                $updates['enabled'],
+                $updates['cache_ttl'],
+                3.0,
+                service('logger')->nullOnInvalid(),
+            ]);
+        $services->set('switchyard_kit.suite_versions', SuiteVersions::class)
+            ->args([service('switchyard_kit.latest_releases'), $updates['packages']]);
 
         $services->set('switchyard_kit.overview', Overview::class)
             ->args([

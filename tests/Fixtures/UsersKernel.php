@@ -76,6 +76,8 @@ final class UsersKernel extends Kernel
             'secret' => 'test',
             'test' => true,
             'http_method_override' => false,
+            // The general page never asks GitHub for the latest versions in a test.
+            'http_client' => ['enabled' => false],
             'handle_all_throwables' => true,
             'php_errors' => ['log' => true],
             'router' => ['utf8' => true],

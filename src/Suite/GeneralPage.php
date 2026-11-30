@@ -12,13 +12,17 @@ use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Health\HealthStatus;
 use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\LinkRegistry;
+use Switchyard\Kit\Storage\ProductStorage;
+use Switchyard\Kit\Storage\StorageUsage;
+use Switchyard\Kit\Update\PackageVersion;
+use Switchyard\Kit\Update\SuiteVersions;
 
 /**
  * The suite's general page (/switchyard): a sentence on how the suite is doing, what needs someone, and one
  * block per product with its checks, its facts and its probes, the content of the products' former health
  * pages.
  *
- * @phpstan-type Block array{id: string, name: string, version: ?string, href: ?string, status: HealthStatus, problems: list<HealthCheck>, ok: list<HealthCheck>, checks: int, headline: list<string>, facts: list<HealthFact>, probes: list<HealthProbe>, open: bool}
+ * @phpstan-type Block array{id: string, name: string, version: ?string, href: ?string, status: HealthStatus, problems: list<HealthCheck>, ok: list<HealthCheck>, checks: int, headline: list<string>, facts: list<HealthFact>, probes: list<HealthProbe>, open: bool, storage: ?StorageUsage}
  *
  * @internal
  */
@@ -36,11 +40,14 @@ final readonly class GeneralPage
         private iterable $details = [],
         private ?LinkRegistry $links = null,
         private ?LoggerInterface $logger = null,
+        private ?ProductStorage $storage = null,
+        private ?SuiteVersions $versions = null,
+        private ?HostFacts $host = null,
     ) {
     }
 
     /**
-     * @return array{status: HealthStatus, attention: list<array{product: string, check: HealthCheck}>, more: list<array{product: string, check: HealthCheck}>, blocks: list<Block>, checks: int, blocked: int, reporting: bool}
+     * @return array{status: HealthStatus, attention: list<array{product: string, check: HealthCheck}>, more: list<array{product: string, check: HealthCheck}>, blocks: list<Block>, checks: int, blocked: int, reporting: bool, suite: array{block: ?Block, application: ?array{php: string, opcache: bool, symfony: string, environment: string, debug: bool, disk_free: ?int, disk_total: ?int, cache: array{bytes: int, partial: bool}, logs: array{bytes: int, partial: bool}}, database: ?array{platform: string, version: ?string, name: ?string, bytes: ?int}, packages: list<PackageVersion>, checking: bool}}
      */
     public function build(): array
     {
@@ -48,6 +55,9 @@ final readonly class GeneralPage
         $attention = $this->health->attention();
         $details = $this->details();
         $products = $this->products->all();
+        $ids = array_map(strval(...), array_keys($byProduct));
+        $storage = $this->storage?->all($ids) ?? [];
+        $versions = $this->versions();
 
         $blocks = [];
         foreach ($byProduct as $id => $checks) {
@@ -68,8 +78,19 @@ final readonly class GeneralPage
                 'facts' => $detail['facts'],
                 'probes' => $detail['probes'],
                 'open' => [] !== $problems,
+                'storage' => $storage[$id] ?? null,
             ];
         }
+
+        // The suite's own checks open the page, with what the products share: the application, the database, the packages.
+        $suite = null;
+        foreach ($blocks as $index => $block) {
+            if (HealthReport::SUITE === $block['id']) {
+                $suite = $block;
+                unset($blocks[$index]);
+            }
+        }
+        $blocks = array_values($blocks);
 
         return [
             'status' => $this->health->status(),
@@ -79,7 +100,32 @@ final readonly class GeneralPage
             'checks' => array_sum(array_map(static fn (array $block): int => $block['checks'], $blocks)),
             'blocked' => $this->blocked(),
             'reporting' => [] !== $byProduct,
+            'suite' => [
+                'block' => $suite,
+                'application' => $this->host?->application(),
+                'database' => $this->host?->database(),
+                'packages' => [...array_values($versions['products']), ...$versions['foundation']],
+                'checking' => $this->versions?->checking() ?? false,
+            ],
         ];
+    }
+
+    /**
+     * @return array{products: array<string, PackageVersion>, foundation: list<PackageVersion>}
+     */
+    private function versions(): array
+    {
+        if (null === $this->versions) {
+            return ['products' => [], 'foundation' => []];
+        }
+
+        try {
+            return $this->versions->all(array_keys($this->products->all()));
+        } catch (\Throwable $exception) {
+            $this->logger?->warning('The suite\'s versions could not be read: {message}', ['message' => $exception->getMessage()]);
+
+            return ['products' => [], 'foundation' => []];
+        }
     }
 
     /**

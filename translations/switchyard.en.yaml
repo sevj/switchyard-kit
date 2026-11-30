@@ -360,6 +360,39 @@ general:
     ok: ok
   facts: Facts
   probes: Probes
+  version:
+    branch: 'branch %branch%'
+    update: '%version% available'
+    up_to_date: up to date
+    latest: 'latest %version%'
+    unknown: latest unknown
+    not_checked: not checked
+    changelog: What changed
+  storage:
+    title: Database
+    tables: Tables
+    size: Size
+    rows: Rows
+    estimate: '≈ %count%'
+    largest: Largest
+    missing: '{1} 1 table missing: %tables%|]1,Inf[ %count% tables missing: %tables%'
+    unknown: not given by this database
+    units: 'B|KB|MB|GB|TB'
+  suite:
+    title: Switchyard and the application
+    updates: '{1} 1 update|]1,Inf[ %count% updates'
+    packages: Packages
+    installed: Installed
+    latest: Latest published
+    application: Application
+    environment: Environment
+    disk: Disk
+    disk_free: '%free% free of %total%'
+    cache: Cache
+    logs: Logs
+    engine: Engine
+    database: Database
+    own_tables: The suite's tables
   monitoring: For monitoring tools
   monitoring_text: 200 as long as nothing is critical, 503 otherwise, with every check; a token is needed. Each product's probes are in its block.
 schema:
