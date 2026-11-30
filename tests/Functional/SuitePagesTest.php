@@ -70,9 +70,9 @@ final class SuitePagesTest extends TestCase
         $html = $this->content();
 
         self::assertSame(200, $this->httpStatus());
-        // The sentence counts the critical problems, and points at the worst.
-        self::assertStringContainsString('One critical problem.', $html);
-        self::assertStringContainsString('The most serious: storage, the database does not answer', $html);
+        // No headline sentence over the page: each problem shows in its product's block, which opens by itself.
+        self::assertStringNotContainsString('One critical problem.', $html);
+        self::assertStringContainsString('the database does not answer', $html);
         // No list of what needs attention: the suite's block comes first, with what every product shares (the
         // application, the packages), and the problems stay in their products' blocks.
         self::assertStringNotContainsString('id="gp-attention"', $html);

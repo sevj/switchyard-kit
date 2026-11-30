@@ -8,11 +8,6 @@
 {#- The suite's general page: one sentence on how the suite is doing, what needs someone, then each product's health (its former health page). -#}
 <style>
 @layer switchyard {
-.gp-hello{display:flex;flex-direction:column;gap:12px;max-width:760px;padding:8px 0 4px;margin-bottom:12px}
-.gp-hello h1{margin:0;font-size:52px;line-height:1.02;font-weight:600;letter-spacing:-.03em}
-.gp-hello h1.warning{color:var(--sy-warn)}
-.gp-hello h1.bad{color:var(--sy-bad)}
-.gp-hello p{margin:0;font-size:17px;line-height:1.5;color:var(--sy-text-soft)}
 .gp-row{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:10px 18px;border-top:1px solid var(--sy-line-soft);font-size:13px}
 .gp-row:first-child{border-top:0}
 .gp-row .n{display:flex;gap:8px;align-items:baseline;min-width:0}
@@ -45,26 +40,10 @@
 .gp-tables{display:flex;flex-direction:column;gap:2px;font-size:12px}
 .gp-missing{margin:8px 0 0;font-size:12px;color:var(--sy-text-soft)}
 .gp-ok>summary{padding:10px 18px;border-top:1px solid var(--sy-line-soft);font:12px var(--sy-mono);color:var(--sy-muted);cursor:pointer}
-@media (max-width:820px){.gp-body{grid-template-columns:minmax(0,1fr)}.gp-body:not(.single) .gp-checks{border-right:0;border-bottom:1px solid var(--sy-line)}.gp-row{grid-template-columns:minmax(0,1fr)}.gp-row .t{text-align:left}.gp-hello h1{font-size:38px}}
+@media (max-width:820px){.gp-body{grid-template-columns:minmax(0,1fr)}.gp-body:not(.single) .gp-checks{border-right:0;border-bottom:1px solid var(--sy-line)}.gp-row{grid-template-columns:minmax(0,1fr)}.gp-row .t{text-align:left}}
 }
 </style>
 
-{% set problems = attention|merge(more) %}
-{% set critical = problems|filter(item => item.check.status.value == 'critical')|length %}
-<div class="gp-hello">
-{% if not reporting %}
-<h1>{{ 'general.sentence.none'|trans }}</h1>
-<p>{{ 'general.sentence.none_text'|trans }}</p>
-{% elseif problems is empty %}
-<h1>{{ 'general.sentence.fine'|trans }}</h1>
-<p>{{ 'general.sentence.fine_text'|trans({'%checks%': checks, '%products%': blocks|length}) }}{% if blocked > 0 %} <a href="{{ path('switchyard_yard') }}">{{ 'general.sentence.blocked'|trans({'%count%': blocked}) }}</a>.{% endif %}</p>
-{% else %}
-{% set first = problems|first %}
-<h1 class="{{ critical > 0 ? 'bad' : 'warning' }}">{{ critical > 0 ? 'general.sentence.critical'|trans({'%count%': critical}) : 'general.sentence.watch'|trans({'%count%': problems|length}) }}</h1>
-<p>{% if critical == 0 %}{{ 'general.sentence.nothing_critical'|trans }} {% endif %}{{ 'general.sentence.worst'|trans({'%what%': first.check.label, '%detail%': first.check.detail ?? ('health.status.' ~ first.check.status.value)|trans}) }}{% if blocked > 0 %} <a href="{{ path('switchyard_yard') }}">{{ 'general.sentence.blocked'|trans({'%count%': blocked}) }}</a>.{% endif %}</p>
-<div><a class="sy-btn pri" href="{{ first.check.url ?? ('#' ~ first.product) }}">{{ 'general.sentence.see'|trans({'%what%': first.check.label}) }} →</a></div>
-{% endif %}
-</div>
 
 {#- The suite and the application the products run in: what they all share, shown once. -#}
 {% set app = suite.application %}

@@ -21,7 +21,7 @@ All notable changes to this package are documented in this file. The format foll
   (a clock: its maintenance is scheduled; a pulse: alert rules watch it), red when one of their links has a
   problem; the links stay in the list below the plan. Scheduling one of a product's objects (a workflow) is part of
   the flow and stays a track. A legend under the plan explains the tracks and the badges.
-- The general page opens with a block for Switchyard and the application, in place of the list of what needs
+- The general page opens with a block for Switchyard and the application, in place of the headline sentence and the list of what needs
   attention (the problems stay in their products' blocks): the suite's own checks, PHP, Symfony, the environment, the
   disk, the cache and the logs, the database the products are installed on (engine, version, size), and every
   package of the suite (products, kit, ui, contracts) with the version installed and whether a newer one is
