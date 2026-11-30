@@ -39,7 +39,7 @@ The products need, depending on which: `doctrine/doctrine-bundle` (and `doctrine
 
 ### Bundles
 
-`config/bundles.php`, in this order (keep the lines you need):
+With Symfony Flex, `composer require` adds each bundle to `config/bundles.php` by itself; check the result against this list (without Flex, write it), in this order:
 
 ```php
 return [
@@ -59,16 +59,7 @@ return [
 
 ### Doctrine
 
-One connection is enough for every product. Each DBAL product takes a `connection` option (default `default`) and a `table_prefix`; Fluxx takes `entity_manager` and `table_prefix`, and adds its entity mapping by itself.
-
-```yaml
-# config/packages/doctrine.yaml
-doctrine:
-    dbal:
-        url: '%env(resolve:DATABASE_URL)%'
-    orm:                     # Fluxx only
-        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
-```
+One connection is enough for every product: the `doctrine.yaml` the Flex recipes write (`symfony/orm-pack` for Fluxx, `doctrine/doctrine-bundle` otherwise) works as it is, with `DATABASE_URL` in `.env.local`. Each DBAL product takes a `connection` option (default `default`) and a `table_prefix`; Fluxx takes `entity_manager` and `table_prefix`, and adds its entity mapping by itself.
 
 Tables: `bin/console switchyard:setup` (all products), or `<product>:setup` for one. For a project that keeps its schema in Doctrine migrations, put the output of `switchyard:setup --dump-sql` in a migration, and keep the Switchyard tables out of `doctrine:migrations:diff` with a schema filter so the next diff does not try to drop them:
 
@@ -134,6 +125,15 @@ fluxx:
 ```
 
 Import it by its path, relative to `config/routes/`: `@FluxxBundle` points at the package's `src/` directory, where the routes file is not.
+
+A Symfony 7.3+ skeleton's `config/routes.yaml` imports `resource: routing.controllers`, which loads Fluxx's controllers again without their prefix: they answer at `/` and `/switchyard/fluxx` is a 404. Import the application's controllers by directory instead, and check with `bin/console debug:router fluxx_home` (path `/switchyard/fluxx`):
+
+```yaml
+# config/routes.yaml
+controllers:
+    resource: ../src/Controller/
+    type: attribute
+```
 
 Workflows are services implementing `Fluxx\Workflow\WorkflowInterface`, tagged `fluxx.workflow`; with `autoconfigure`, tag them in `services.yaml` (`_instanceof: { Fluxx\Workflow\WorkflowInterface: { tags: [fluxx.workflow] } }`). Writing them is the `fluxx` skill's subject.
 
