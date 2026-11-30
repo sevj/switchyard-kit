@@ -130,10 +130,10 @@ framework:
 ```yaml
 # config/routes/fluxx.yaml
 fluxx:
-    resource: '%kernel.project_dir%/vendor/sevj/fluxx/config/routes.yaml'
+    resource: '../../vendor/sevj/fluxx/config/routes.yaml'
 ```
 
-Import it by its path: `@FluxxBundle` points at the package's `src/` directory, where the routes file is not.
+Import it by its path, relative to `config/routes/`: `@FluxxBundle` points at the package's `src/` directory, where the routes file is not.
 
 Workflows are services implementing `Fluxx\Workflow\WorkflowInterface`, tagged `fluxx.workflow`; with `autoconfigure`, tag them in `services.yaml` (`_instanceof: { Fluxx\Workflow\WorkflowInterface: { tags: [fluxx.workflow] } }`). Writing them is the `fluxx` skill's subject.
 
