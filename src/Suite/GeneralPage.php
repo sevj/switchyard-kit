@@ -57,7 +57,7 @@ final readonly class GeneralPage
             $detail = $details[$id] ?? ['headline' => [], 'facts' => [], 'probes' => []];
             $blocks[] = [
                 'id' => $id,
-                'name' => $product?->name() ?? $id,
+                'name' => $product?->name() ?? (HealthReport::SUITE === $id ? 'Switchyard' : $id),
                 'version' => $product?->version(),
                 'href' => null !== $product && $this->products->canOpen($id) ? $this->products->home($product) : null,
                 'status' => HealthStatus::worst(array_map(static fn (HealthCheck $check): HealthStatus => $check->status, $checks)),
