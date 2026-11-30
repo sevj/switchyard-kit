@@ -72,6 +72,19 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
 
     final public function pendingSql(): array
     {
+        return $this->unfiltered($this->computePendingSql(...));
+    }
+
+    final public function apply(): array
+    {
+        return $this->unfiltered($this->doApply(...));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function computePendingSql(): array
+    {
         [$run, $record] = $this->pendingSteps();
         $sql = [];
         $compared = [];
@@ -93,7 +106,10 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
         return [...$sql, ...$this->comparisonSql($compared)];
     }
 
-    final public function apply(): array
+    /**
+     * @return list<string>
+     */
+    private function doApply(): array
     {
         [$run, $record] = $this->pendingSteps();
         $ran = [];
@@ -239,6 +255,28 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
         }
 
         return $statements;
+    }
+
+    /**
+     * Runs without the application's schema assets filter (`doctrine.dbal.schema_filter`): a filter that keeps
+     * the product's tables out of `doctrine:migrations:diff` would hide them from this provider too, which would
+     * then create them again.
+     *
+     * @param \Closure(): list<string> $work
+     *
+     * @return list<string>
+     */
+    private function unfiltered(\Closure $work): array
+    {
+        $configuration = $this->connection->getConfiguration();
+        $filter = $configuration->getSchemaAssetsFilter();
+        $configuration->setSchemaAssetsFilter(static fn (): bool => true);
+
+        try {
+            return $work();
+        } finally {
+            $configuration->setSchemaAssetsFilter($filter);
+        }
     }
 
     private function transactionalDdl(): bool

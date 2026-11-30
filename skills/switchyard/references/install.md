@@ -59,9 +59,9 @@ return [
 
 ### Doctrine
 
-One connection is enough for every product: the `doctrine.yaml` the Flex recipes write (`symfony/orm-pack` for Fluxx, `doctrine/doctrine-bundle` otherwise) works as it is, with `DATABASE_URL` in `.env.local`. Each DBAL product takes a `connection` option (default `default`) and a `table_prefix`; Fluxx takes `entity_manager` and `table_prefix`, and adds its entity mapping by itself.
+One connection is enough for every product, with `DATABASE_URL` in `.env.local`. With Fluxx (`symfony/orm-pack`), the `doctrine.yaml` the Flex recipe writes works as it is. Without Fluxx and without `doctrine/orm` in the application, remove the recipe's `orm:` section: it makes `cache:clear` fail when the ORM is not installed. Each DBAL product takes a `connection` option (default `default`) and a `table_prefix`; Fluxx takes `entity_manager` and `table_prefix`, and adds its entity mapping by itself.
 
-Tables: `bin/console switchyard:setup` (all products), or `<product>:setup` for one. For a project that keeps its schema in Doctrine migrations, put the output of `switchyard:setup --dump-sql` in a migration, and keep the Switchyard tables out of `doctrine:migrations:diff` with a schema filter so the next diff does not try to drop them:
+Tables: `bin/console switchyard:setup` (all products), or `<product>:setup` for one. For a project that keeps its schema in Doctrine migrations, put the output of `switchyard:setup --dump-sql` in a migration, and keep the Switchyard tables out of `doctrine:migrations:diff` with a schema filter so the next diff does not try to drop them (`switchyard:setup` ignores this filter for its own tables; with an older switchyard-kit, pass the filter to the diff instead: `doctrine:migrations:diff --filter-expression='~^(?!(switchyard|fluxx|tollbooth|headway|flagman|signalbox)_)~'`):
 
 ```yaml
 doctrine:
@@ -173,7 +173,7 @@ tollbooth:
 
 - The screens live under `/switchyard/tollbooth` (old `/_tollbooth` addresses redirect there); the API itself stays outside the back office's firewall, Tollbooth authenticates its callers.
 - Probes for load balancers: `/_tollbooth/health/live` and `/_tollbooth/health/ready`; keep them reachable without a login.
-- Inbound (webhooks, files, mails) is `tollbooth.inbound`, with one source per partner channel; route `Tollbooth\Inbound\Messenger\HandleReception` to a `tollbooth_inbound` transport so handling happens in a worker, not while the partner waits.
+- Inbound (webhooks, files, mails) is `tollbooth.inbound`, with one source per partner channel. What it receives is kept (to replay it) in a local directory by default: with several machines or deploys that replace the release directory, give it shared storage (S3, a shared volume); route `Tollbooth\Inbound\Messenger\HandleReception` to a `tollbooth_inbound` transport so handling happens in a worker, not while the partner waits.
 
 Endpoints, keys, plans and inbound sources are the `tollbooth` skill's subject; its `docs/` folder (`vendor/sevj/tollbooth/docs/`) documents every key.
 

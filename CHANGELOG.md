@@ -21,6 +21,9 @@ All notable changes to this package are documented in this file. The format foll
   whether they match the installed versions. The kit ships `switchyard`: installing the products, securing them,
   their tables, their workers and how they work together. Add the command to Composer's `post-install-cmd` and
   `post-update-cmd` scripts.
+- `switchyard:setup` and the "Database tables" check see the products' tables through the application's
+  `doctrine.dbal.schema_filter`: a filter that keeps them out of `doctrine:migrations:diff` no longer hides them
+  from the command, which created them again.
 - One install for every product's tables: `bin/console switchyard:setup` creates and updates the tables of
   every installed product (`--dump-sql` for a migration, `--check` exits 1 when one is behind, `--product=`
   for some only). A product declares its tables with `Schema\SchemaProviderInterface` (tag `switchyard.schema`,

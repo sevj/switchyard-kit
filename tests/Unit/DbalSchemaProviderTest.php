@@ -37,6 +37,18 @@ final class DbalSchemaProviderTest extends TestCase
         self::assertSame([], $provider->pendingSql(), 'A UTC date column matches the introspected one.');
     }
 
+    public function testIgnoresTheSchemaFilterThatHidesItsTablesFromMigrations(): void
+    {
+        $this->connection->getConfiguration()->setSchemaAssetsFilter(static fn (string|\Doctrine\DBAL\Schema\AbstractAsset $asset): bool => !str_starts_with(\is_string($asset) ? $asset : $asset->getName(), 'demo_'));
+        $provider = new DemoSchema($this->connection, steps: true);
+
+        $provider->apply();
+
+        self::assertSame([], $provider->pendingSql(), 'Its own tables are seen through the filter.');
+        self::assertSame([], $provider->apply(), 'A second run finds nothing to do.');
+        self::assertFalse(($this->connection->getConfiguration()->getSchemaAssetsFilter())('demo_run'), 'The application keeps its filter.');
+    }
+
     public function testAltersATableToItsNewDefinition(): void
     {
         new DemoSchema($this->connection)->apply();

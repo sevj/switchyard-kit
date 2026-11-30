@@ -50,7 +50,7 @@ Follow these steps in order; `references/install.md` has the complete configurat
 
 The kit can keep the suite's users (`switchyard.security.enabled: true`, table `switchyard_user`): one login and one user screen for every product. Fluxx turns them on by itself unless `fluxx.security.enabled: false`, so with Fluxx installed the suite's users are on whether or not the application asked. If the application already has its own users, keep them: set `fluxx.security.enabled: false`, leave `switchyard.security` off, and grant the suite roles from the application's own provider.
 
-Roles, product by product: `ROLE_<PRODUCT>_VIEWER` reads the screens, `ROLE_<PRODUCT>_OPERATOR` acts (relaunch, run now, acknowledge, renew a token…), `ROLE_SWITCHYARD_ADMIN` is everything, every product included. Every signed-in user also has `ROLE_USER`.
+Roles, product by product: `ROLE_<PRODUCT>_VIEWER` reads the screens, `ROLE_<PRODUCT>_OPERATOR` acts (relaunch, run now, acknowledge, renew a token…), `ROLE_SWITCHYARD_ADMIN` administers the suite. A suite user gets these roles from the access set on `/switchyard/users` (a suite admin gets every product's viewer and operator roles too), plus `ROLE_USER`.
 
 ```yaml
 # config/packages/security.yaml (the suite's own users)
@@ -80,6 +80,22 @@ security:
 
 Keep only the lines of the installed products. The order matters: Symfony uses the first `access_control` rule that matches, so the public paths come first and `^/switchyard` last. Two more public paths when the feature is used: `^/switchyard/health\.json` (monitoring, protected by `switchyard.health.token` instead), `^/switchyard/flagman/acknowledge/` (the signed link in alert mails). Tollbooth's API itself (`tollbooth.path_prefix`, `/api` for instance) is not behind this firewall: Tollbooth authenticates API callers with its own keys.
 
+**With the application's own users**, nothing grants the suite roles by itself: `ROLE_SWITCHYARD_ADMIN` alone opens no product, and an in-memory or entity user may have no `ROLE_USER`. Map the application's roles in `role_hierarchy`, and use `IS_AUTHENTICATED_FULLY` for the last rule:
+
+```yaml
+security:
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_SWITCHYARD_ADMIN, ROLE_FLAGMAN_OPERATOR, ROLE_SIGNALBOX_OPERATOR]   # one operator role per installed product
+        ROLE_FLAGMAN_OPERATOR: [ROLE_FLAGMAN_VIEWER]
+        ROLE_SIGNALBOX_OPERATOR: [ROLE_SIGNALBOX_VIEWER]
+        ROLE_SUPPORT: [ROLE_FLAGMAN_VIEWER]
+    access_control:
+        # … the public paths and one line per product, as above, then:
+        - { path: ^/switchyard, roles: IS_AUTHENTICATED_FULLY }
+```
+
+The application's firewall (form login, http_basic…) only has to cover `^/switchyard` too.
+
 ## Running it
 
 What has to run besides the web server, by product:
@@ -93,6 +109,8 @@ What has to run besides the web server, by product:
 | Flagman | none required | none | `flagman:evaluate` every minute, `flagman:prune` nightly |
 
 **With Headway installed, the recurring tasks of every product run by themselves**: each product hands them to Headway through switchyard-contracts, and they show on Headway's screens with their history. Write no crontab for them. Without Headway, schedule each command in the table with cron. If the application has its own Symfony schedules (`#[AsCronTask]`, `scheduler_default`), the scheduler worker consumes them too: `messenger:consume scheduler_default scheduler_headway`.
+
+With several servers, everything that remembers something is shared: the database, the Redis of the transports, the cache pool Headway and Signalbox keep their state in (`cache.app` or the pool they are given), the lock store (`framework.lock`), the sessions, and the storage of what Tollbooth received (`tollbooth.inbound`: by default a local directory, which only one machine has and a deploy may wipe; give it an S3 or a shared volume). Run exactly one Headway scheduler worker for the whole installation.
 
 Run workers under a supervisor (systemd, Supervisor, a container per worker) with `--time-limit` and `--memory-limit`, and restart them on deploy so they run the new code.
 
