@@ -1,0 +1,9 @@
+{#- One end of a link as a chip (sy_link_to): the product's mark, then the object's name, cut with "…" rather than
+ # growing past its container; the full "Product · name" is its title. -#}
+{%- set full = name.product and name.label != name.product ? (name.product|capitalize ~ ' · ' ~ name.label) : name.label -%}
+{%- set inner -%}
+{%- if name.product %}<span aria-hidden="true" style="display: inline-flex; flex: none">{{ sy_mark(name.product, 14) }}</span>{% endif -%}
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ name.label }}</span>
+{%- endset -%}
+{%- set style = 'display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; text-decoration: none' -%}
+{%- if name.url -%}<a class="sy-chip" href="{{ name.url }}" title="{{ full }}" style="{{ style }}">{{ inner }}</a>{%- else -%}<span class="sy-chip" title="{{ full }}" style="{{ style }}">{{ inner }}</span>{%- endif -%}

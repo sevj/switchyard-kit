@@ -32,6 +32,7 @@ shell:
   nav:
     overview: Overview
     health: Health
+    yard: Yard plan
     partners: Partners
     users: Users
     account: My account
@@ -228,3 +229,125 @@ partner:
   error:
     key: 'A partner key is lower case: a letter, then letters, digits, - or _.'
     taken: A partner already has this key.
+links:
+  sentence:
+    flowing: Everything flows.
+    flowing_text: '{1} The one link declared went through.|]1,Inf[ %count% links declared, none blocked in the last hour.'
+    problems: '{1} One track blocked.|]1,Inf[ %count% tracks blocked.'
+    blocked_detail: 'the last exchange failed at %time%.'
+    undeclared_detail: seen, but not declared.
+    and_more: '{1} and 1 more below.|]1,Inf[ and %count% more below.'
+    open: Open it
+    empty: No link declared yet.
+    empty_text: The products declare the links of their configuration; the host declares its own with #[Link]. Run bin/console switchyard:links:check.
+  map:
+    label: Yard plan
+    links: '{1} 1 link|]1,Inf[ %count% links'
+    more: '+ %count% partners'
+    system: system
+    unfold: unfold ↓
+    unfold_label: 'Unfold %product% into its objects'
+    fold: fold ↑
+    no_link: no link
+    seen: '%count% seen'
+    failed: '%count% failed'
+    not_seen: not seen in the last hour
+  partner:
+    title: Links
+    whole: whole yard plan
+  col:
+    from: From
+    kind: Link
+    to: To
+    state: State
+    seen: Last hour
+  kind:
+    delivers: delivers to
+    starts: starts
+    reads: reads
+    schedules: schedules
+    calls: calls
+    sends: sends to
+    answers: answers
+    watches: watches
+  state:
+    flowing: flowing
+    quiet: quiet
+    blocked: blocked
+    undeclared: not declared
+  health:
+    undeclared: Undeclared links
+    all_declared: Every link seen in the last hour is declared.
+    blocked: Blocked links
+    none_blocked: The last exchange went through on every link.
+  signal:
+    undeclared: Undeclared link
+    undeclared_help: Traffic was seen in the last hour on a link the code does not declare.
+    product: Product
+    kind: Kind of link
+  block:
+    title: Tracks
+    window: the last hour
+    incoming: What arrives
+    outgoing: What leaves
+    in:
+      delivers: Delivered by
+      starts: Started by
+      reads: Read by
+      schedules: Scheduled by
+      calls: Called by
+      sends: Receives from
+      answers: Answered by
+      watches: Watched by
+    out:
+      delivers: Delivers to
+      starts: Starts
+      reads: Reads
+      schedules: Schedules
+      calls: Calls
+      sends: Sends to
+      answers: Answers
+      watches: Watches
+    type:
+      source: source
+      api: API
+      workflow: workflow
+      client: client
+      channel: file channel
+      job: job
+      rule: rule
+      partner: partner
+      system: system
+      step: step
+      run: run
+      execution: run
+  page:
+    crumb: yard plan
+general:
+  sentence:
+    none: No product reports its health yet.
+    none_text: The products' checks show here once they are installed.
+    fine: All is well.
+    fine_text: '%checks% checks are fine across %products% products.'
+    critical: '{1} One critical problem.|]1,Inf[ %count% critical problems.'
+    watch: '{1} One thing to watch.|]1,Inf[ %count% things to watch.'
+    nothing_critical: Nothing critical.
+    worst: 'The most serious: %what%, %detail%'
+    blocked: '{1} 1 track blocked on the yard plan|]1,Inf[ %count% tracks blocked on the yard plan'
+    see: 'See %what%'
+  attention: Needs attention
+  attention_count: '{1} 1 · worst first|]1,Inf[ %count% · worst first'
+  more: '+ %count% more'
+  products: Products
+  products_sub: '%checks% checks · checked at %time% · a product with a problem opens by itself'
+  checks: '{1} 1 check|]1,Inf[ %count% checks'
+  ok_checks: '{1} + 1 check ok|]1,Inf[ + %count% checks ok'
+  badge:
+    warning: '{1} 1 warning|]1,Inf[ %count% warnings'
+    critical: '{1} 1 critical|]1,Inf[ %count% critical'
+    info: '{1} 1 note|]1,Inf[ %count% notes'
+    ok: ok
+  facts: Facts
+  probes: Probes
+  monitoring: For monitoring tools
+  monitoring_text: 200 as long as nothing is critical, 503 otherwise, with every check; a token is needed. Each product's probes are in its block.

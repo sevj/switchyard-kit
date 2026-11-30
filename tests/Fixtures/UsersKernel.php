@@ -130,6 +130,7 @@ final class UsersKernel extends Kernel
         $services->set(AlphaProduct::class);
         $services->set(AlphaNavigation::class);
         $services->set(AlphaHealth::class);
+        $services->set(AlphaDetails::class);
         $services->set(AlphaSummary::class);
         $services->set(AlphaActivity::class);
         $services->set(AlphaSearch::class);

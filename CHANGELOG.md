@@ -6,9 +6,37 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- `/switchyard` is the suite's general page: one sentence on how the suite is doing (with the tracks blocked on
+  the yard plan), what needs attention (three lines, then "+ N more"), and one folding block per product with its
+  checks (problems first, durations, the ok ones folded), its facts and its probes, open when it has a problem
+  and reachable as `/switchyard#<product>`; a line for monitoring tools points at `/switchyard/health.json`. The
+  products' cards with the day's figures and the activity feed are gone.
+- The yard plan has its own page, `/switchyard/yard`, with "Yard plan" in the suite's menu under the overview.
+- `/switchyard/health` redirects (301) to `/switchyard#produits`, and "Health" leaves the suite's menu.
+
 ### Added
+- `HealthCheck` takes an optional `durationMs`, shown next to the check, and a product may implement the new
+  `Health\ProductHealthDetailsProviderInterface` (tag `switchyard.health_details`, autoconfigured): `headline()`
+  (two short facts at most for its block's head), `facts()` (`HealthFact` label and value) and `probes()`
+  (`HealthProbe` method, URL from the product's router, meaning). The suite's general page shows them in the
+  product's block.
 - `sy_mark(id, size = 16)`: a product's mark alone, at any size, drawn with the theme's colors like in the
   menu. A product's home page uses it rather than its favicon file, whose colors are fixed.
+- The links of the application (`docs/design/links.md` in the suite, with switchyard-contracts' `Link`, experimental):
+  - a registry of the links the products declare (`LinkProviderInterface`, tag `switchyard.link_provider`), of
+    the `#[Link]` attributes on the host's classes, read by a compiler pass, whose start comes from the product
+    that runs the class (`LinkOriginProviderInterface`), and of what the products saw (`LinkActivityProviderInterface`);
+  - `switchyard.systems`: the host's own systems (`name`, `kind`), named `system:<key>` in links;
+  - `bin/console switchyard:links:check [--strict] [--since=1 hour] [--no-traffic]`: lists the links, fails on an
+    end that does not resolve, an undeclared system, a dead end (a client, channel or source nothing reaches),
+    and with `--strict` on undeclared traffic; the trait `Switchyard\Kit\Test\AssertsLinks` runs the same in CI;
+  - the signal `switchyard.link.undeclared` (a state, for Flagman) and two checks of the suite itself on the
+    health page (undeclared links, blocked links), reported under `switchyard`;
+  - the yard plan on the overview: products as stations at fixed places, partners and systems on their side,
+    one track per pair with its links, worst state and moving trains, a sentence above ("Everything flows.",
+    "One track blocked."). A station unfolds into its objects through a link; 15 links or fewer open unfolded.
+    A partner's page shows its own links at the object level.
 - `sy_alert_rule_url(type, attributes = {})`: the address of a new alert rule on a type, pre-filled, from the
   alerting product's `Switchyard\Contracts\Signal\AlertRuleLinkInterface` (switchyard-contracts ^1.4), or null
   without one. A product shows its "Create an alert" link only when it is not null.
