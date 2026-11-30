@@ -248,12 +248,29 @@ links:
   partner:
     title: Links
     whole: whole yard plan
+  list:
+    title: Links
+    of: "%shown% of %total%"
+    filter: Filter the links
+    all: all
+    problems: needs a look
+    outside: partners and systems
+    pair: "pair: %pair%"
+    pair_clear: Show every pair
+    search: find an object, a partner…
+    empty: No link for this filter.
+    group:
+      problem: Needs a look
+      flowing: Flowing
+      quiet: Quiet, nothing seen in the last hour
   col:
     from: From
     kind: Link
     to: To
     state: State
-    seen: Last hour
+    seen: Seen · 1 h
+    failed: Failed
+    last: Last
   kind:
     delivers: delivers to
     starts: starts

@@ -112,6 +112,23 @@ final class LinksTest extends TestCase
         self::assertSame(['product' => 'beta', 'kind' => 'calls'], $states[0]->attributes);
     }
 
+    public function testTheYardPageListsEveryLinkInOneTableProblemsFirst(): void
+    {
+        $client = new KernelBrowser($this->kernel());
+        $client->request('GET', '/switchyard/yard');
+        $page = \Dom\HTMLDocument::createFromString((string) $client->getResponse()->getContent(), \LIBXML_NOERROR);
+
+        $rows = $page->querySelectorAll('[data-yd-list] [data-yd-row]');
+        self::assertGreaterThan(1, \count($rows));
+        $groups = array_map(static fn (\Dom\Element $row): string => (string) $row->getAttribute('data-group'), iterator_to_array($rows));
+        self::assertSame('problem', $groups[0], 'The problems come first.');
+        self::assertSame($groups, array_merge(...array_map(static fn (string $g): array => array_values(array_filter($groups, static fn (string $x): bool => $x === $g)), ['problem', 'flowing', 'quiet'])));
+        // A chip per product of the plan and one for the partners and systems; each row knows its pair of the plan.
+        self::assertNotNull($page->querySelector('[data-yd-filter="alpha"]'));
+        self::assertNotNull($page->querySelector('[data-yd-filter="outside"]'));
+        self::assertStringStartsWith('track-', (string) $page->querySelector('[data-yd-row]')?->getAttribute('data-pair'));
+    }
+
     public function testTheYardPageDrawsThePlanWithItsSentence(): void
     {
         $client = new KernelBrowser($this->kernel());

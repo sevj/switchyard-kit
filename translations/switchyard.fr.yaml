@@ -248,12 +248,29 @@ links:
   partner:
     title: Liens
     whole: tout le plan de voies
+  list:
+    title: Liens
+    of: "%shown% sur %total%"
+    filter: Filtrer les liens
+    all: tous
+    problems: à regarder
+    outside: partenaires et systèmes
+    pair: "paire : %pair%"
+    pair_clear: Voir toutes les paires
+    search: chercher un objet, un partenaire…
+    empty: Aucun lien pour ce filtre.
+    group:
+      problem: À regarder
+      flowing: Circulent
+      quiet: Calmes, rien vu dans l’heure
   col:
     from: De
     kind: Lien
     to: Vers
     state: État
-    seen: Dernière heure
+    seen: Vus · 1 h
+    failed: En échec
+    last: Dernier
   kind:
     delivers: livre à
     starts: lance
