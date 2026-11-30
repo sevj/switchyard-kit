@@ -31,7 +31,8 @@ final class YardPlanTest extends TestCase
 
     public function testNoLabelCoversAStationAPartnerOrAnotherLabel(): void
     {
-        $plan = $this->plan(open: []);
+        // Past UNFOLD_UP_TO links the stations start folded: their tracks carry the labels.
+        $plan = $this->plan(open: [], filler: YardPlan::UNFOLD_UP_TO);
         $boxes = [...array_column($plan['stations'], 'box'), ...array_column($plan['sides'], 'box')];
         $labels = [];
         foreach ($plan['tracks'] as $track) {
@@ -68,7 +69,7 @@ final class YardPlanTest extends TestCase
      *
      * @return Plan
      */
-    private function plan(array $open = ['tollbooth']): array
+    private function plan(array $open = ['tollbooth'], int $filler = 0): array
     {
         $tracked = [];
         foreach ([
@@ -82,7 +83,7 @@ final class YardPlanTest extends TestCase
             ['headway:job:import', 'fluxx:workflow:import', LinkKind::Schedules],
             ['headway:job:sync', 'fluxx:workflow:sync', LinkKind::Schedules],
             ['flagman:rule:1', 'product:fluxx', LinkKind::Watches],
-        ] as [$from, $to, $kind]) {
+            ...array_map(static fn (int $i): array => ['headway:job:n'.$i, 'fluxx:workflow:n'.$i, LinkKind::Schedules], $filler > 0 ? range(1, $filler) : [])] as [$from, $to, $kind]) {
             $link = new Link(LinkEnd::fromString($from), LinkEnd::fromString($to), $kind, 'test');
             $tracked[$link->key()] = TrackedLink::of($link, new LinkActivity($link, 2, 0, new \DateTimeImmutable('-5 minutes')));
         }
