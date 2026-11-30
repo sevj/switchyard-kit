@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
 ### Added
 - `sy_caused()` draws, on an object's page, what the other products started because of it: the Signalbox calls a
   Fluxx step made, the Fluxx runs an API call launched, the Flagman alerts about a run. It asks every product
