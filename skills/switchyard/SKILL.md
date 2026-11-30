@@ -69,6 +69,8 @@ security:
     access_control:
         - { path: ^/switchyard/login, roles: PUBLIC_ACCESS }
         - { path: ^/switchyard/(fluxx|tollbooth|headway|flagman|signalbox)/assets, roles: PUBLIC_ACCESS }
+        - { path: ^/switchyard/health\.json, roles: PUBLIC_ACCESS }                 # monitoring: its token protects it
+        - { path: ^/_tollbooth/health/(live|ready)$, roles: PUBLIC_ACCESS }          # load balancer probes
         - { path: ^/switchyard/users, roles: ROLE_SWITCHYARD_ADMIN }
         - { path: ^/switchyard/fluxx, roles: ROLE_FLUXX_VIEWER }
         - { path: ^/(switchyard/tollbooth|_tollbooth), roles: ROLE_TOLLBOOTH_VIEWER }
@@ -78,7 +80,7 @@ security:
         - { path: ^/switchyard, roles: ROLE_USER }
 ```
 
-Keep only the lines of the installed products. The order matters: Symfony uses the first `access_control` rule that matches, so the public paths come first and `^/switchyard` last. Two more public paths when the feature is used: `^/switchyard/health\.json` (monitoring, protected by `switchyard.health.token` instead), `^/switchyard/flagman/acknowledge/` (the signed link in alert mails). Tollbooth's API itself (`tollbooth.path_prefix`, `/api` for instance) is not behind this firewall: Tollbooth authenticates API callers with its own keys.
+Keep only the lines of the installed products. The order matters: Symfony uses the first `access_control` rule that matches, so the public paths come first and `^/switchyard` last. One more public path with Flagman: `^/switchyard/flagman/acknowledge/` (the signed link in alert mails). Tollbooth's API itself (`tollbooth.path_prefix`, `/api` for instance) is not behind this firewall: Tollbooth authenticates API callers with its own keys.
 
 **With the application's own users**, nothing grants the suite roles by itself: `ROLE_SWITCHYARD_ADMIN` alone opens no product, and an in-memory or entity user may have no `ROLE_USER`. Map the application's roles in `role_hierarchy`, and use `IS_AUTHENTICATED_FULLY` for the last rule:
 
