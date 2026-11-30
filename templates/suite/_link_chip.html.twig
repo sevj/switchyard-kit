@@ -1,0 +1,3 @@
+{#- One end of a link as a chip (sy_link_to): "[mark] Tollbooth · green_offers", to its page. -#}
+{%- set text -%}{% if name.product %}{{ sy_product(name.product, 14, true) }}{% if name.label != name.product %} · {{ name.label }}{% endif %}{% else %}{{ name.label }}{% endif %}{%- endset -%}
+{%- if name.url -%}<a class="sy-chip" href="{{ name.url }}" style="text-decoration: none">{{ text }}</a>{%- else -%}<span class="sy-chip">{{ text }}</span>{%- endif -%}

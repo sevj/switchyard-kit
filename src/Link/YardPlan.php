@@ -6,7 +6,6 @@ namespace Switchyard\Kit\Link;
 
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkEndType;
-use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 
 /**
  * Lays out the yard plan (links.md, section 6): the products as stations at fixed places that follow the
@@ -22,7 +21,9 @@ use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
  * @phpstan-type Row array{node: string, type: string, id: string, url: ?string, y: int, problem: bool}
  * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, problem: bool, toggle: string}
  * @phpstan-type Side array{node: string, kind: string, key: string, label: string, box: Box, inbound: bool, problem: bool, folded: int}
- * @phpstan-type Name array{label: string, product: ?string, url: ?string}
+ *
+ * @phpstan-import-type Name from LinkNames
+ *
  * @phpstan-type Item array{from: Name, to: Name, kind: string, state: string, declared: bool, count: int, failed: int, lastAt: ?\DateTimeImmutable, label: ?string}
  * @phpstan-type Track array{id: string, path: string, state: string, moving: bool, count: int, labelled: bool, label: array{x: int, y: int}, links: list<Item>, between: array{Name, Name}}
  * @phpstan-type Plan array{width: int, height: int, stations: list<Station>, sides: list<Side>, tracks: list<Track>, open: list<string>, all: bool, empty: bool, problems: list<Item>, links: int}
@@ -98,7 +99,7 @@ final readonly class YardPlan
         }
         $stationIds = null === $partner ? $installed : array_values(array_filter($installed, static fn (string $id): bool => isset($used[$id])));
         $openIds = $all ? $stationIds : array_values(array_intersect($open, $stationIds));
-        $resolved = [];
+        $namer = new LinkNames($this->resolvers);
 
         // The objects of each station; partners and systems on the side of what they do.
         $objects = [];
@@ -152,7 +153,7 @@ final readonly class YardPlan
                 if ($isOpen) {
                     $y = $box['y'] + 44 + $i * self::ROW_H;
                     $nodes[$name] = ['x' => $box['x'], 'y' => $y, 'w' => $w, 'h' => self::ROW_H];
-                    $rowsOut[] = ['node' => $name, 'type' => $type, 'id' => $end->reference->id ?? $name, 'url' => $this->resolved($end, $resolved)['url'], 'y' => $y, 'problem' => false];
+                    $rowsOut[] = ['node' => $name, 'type' => $type, 'id' => $end->reference->id ?? $name, 'url' => $namer->resolved($end)['url'], 'y' => $y, 'problem' => false];
                     ++$i;
                 }
             }
@@ -224,7 +225,7 @@ final readonly class YardPlan
             $grouped[$pair]['between'] ??= [$a, $b];
             $grouped[$pair]['links'][] = $tracked;
             if ($tracked->state->problem()) {
-                $problems[] = $this->item($tracked, $names, $resolved);
+                $problems[] = $this->item($tracked, $names, $namer);
             }
         }
 
@@ -237,7 +238,7 @@ final readonly class YardPlan
             [$a, $b] = $group['between'];
             [$curve, $path] = self::curve($nodes[$a], $nodes[$b], $anchors[$pair][$a] ?? 0, $anchors[$pair][$b] ?? 0, array_column($stations, 'box'));
             $state = LinkState::worst(array_map(static fn (TrackedLink $link): LinkState => $link->state, $group['links']));
-            $items = array_map(fn (TrackedLink $link): array => $this->item($link, $names, $resolved), $group['links']);
+            $items = array_map(fn (TrackedLink $link): array => $this->item($link, $names, $namer), $group['links']);
             usort($items, static fn (array $x, array $y): int => [$x['from']['label'], $x['to']['label']] <=> [$y['from']['label'], $y['to']['label']]);
 
             // A partner's or a system's single track carries no label: they would pile up on the side, and a problem
@@ -260,7 +261,7 @@ final readonly class YardPlan
                 'labelled' => $labelled,
                 'label' => $label,
                 'links' => $items,
-                'between' => [$this->nodeName($a, $names, $resolved), $this->nodeName($b, $names, $resolved)],
+                'between' => [$this->nodeName($a, $names, $namer), $this->nodeName($b, $names, $namer)],
             ];
             if ($state->problem()) {
                 foreach ($stations as &$station) {
@@ -508,18 +509,17 @@ final readonly class YardPlan
     }
 
     /**
-     * @param array<string, string>                              $names
-     * @param array<string, array{label: ?string, url: ?string}> $resolved
+     * @param array<string, string> $names
      *
      * @return Item
      */
-    private function item(TrackedLink $tracked, array $names, array &$resolved): array
+    private function item(TrackedLink $tracked, array $names, LinkNames $namer): array
     {
         $link = $tracked->link;
 
         return [
-            'from' => $this->name($link->from, $names, $resolved),
-            'to' => $this->name($link->to, $names, $resolved),
+            'from' => $namer->name($link->from, $names),
+            'to' => $namer->name($link->to, $names),
             'kind' => $link->kind->value,
             'state' => $tracked->state->value,
             'declared' => $tracked->declared,
@@ -534,70 +534,17 @@ final readonly class YardPlan
      * How a node of the plan is named: a station by its product, a row by its object, a partner or a system by
      * its name, the folded partners by their count.
      *
-     * @param array<string, string>                              $names
-     * @param array<string, array{label: ?string, url: ?string}> $resolved
+     * @param array<string, string> $names
      *
      * @return Name
      */
-    private function nodeName(string $node, array $names, array &$resolved): array
+    private function nodeName(string $node, array $names, LinkNames $namer): array
     {
         if (str_starts_with($node, 'more:')) {
-            return ['label' => '…', 'product' => null, 'url' => null];
+            return ['label' => '…', 'product' => null, 'url' => null, 'type' => null];
         }
         $end = preg_replace('/^(in|out):/', '', $node) ?? $node;
 
-        return $this->name(LinkEnd::fromString($end), $names, $resolved);
-    }
-
-    /**
-     * @param array<string, string>                              $names
-     * @param array<string, array{label: ?string, url: ?string}> $resolved
-     *
-     * @return Name
-     */
-    private function name(LinkEnd $end, array $names, array &$resolved): array
-    {
-        return match ($end->type) {
-            LinkEndType::Product => ['label' => $end->key, 'product' => $end->key, 'url' => null],
-            LinkEndType::Partner, LinkEndType::System => ['label' => $names[(string) $end] ?? $end->key, 'product' => null, 'url' => null],
-            LinkEndType::Object => ['label' => $this->resolved($end, $resolved)['label'] ?? ($end->reference->type ?? '').' '.($end->reference->id ?? ''), 'product' => $end->owner(), 'url' => $this->resolved($end, $resolved)['url']],
-        };
-    }
-
-    /**
-     * An object's page and label from the products' resolvers, without the product's name in front: the
-     * product's mark is drawn next to it.
-     *
-     * @param array<string, array{label: ?string, url: ?string}> $resolved
-     *
-     * @return array{label: ?string, url: ?string}
-     */
-    private function resolved(LinkEnd $end, array &$resolved): array
-    {
-        $key = (string) $end;
-        if (isset($resolved[$key])) {
-            return $resolved[$key];
-        }
-        $resolved[$key] = ['label' => null, 'url' => null];
-        if (null === $end->reference) {
-            return $resolved[$key];
-        }
-        foreach ($this->resolvers as $resolver) {
-            if (!$resolver instanceof ObjectReferenceResolverInterface) {
-                continue;
-            }
-            try {
-                $found = $resolver->resolve($end->reference);
-            } catch (\Throwable) {
-                continue;
-            }
-            if (null !== $found) {
-                $label = preg_replace('/^'.preg_quote($end->reference->product, '/').'\s*(·\s*)?/iu', '', $found->label) ?? $found->label;
-
-                return $resolved[$key] = ['label' => '' === trim($label) ? $found->label : $label, 'url' => $found->url];
-            }
-        }
-
-        return $resolved[$key];
+        return $namer->name(LinkEnd::fromString($end), $names);
     }
 }

@@ -284,3 +284,39 @@ links:
     undeclared_help: Traffic was seen in the last hour on a link the code does not declare.
     product: Product
     kind: Kind of link
+  block:
+    title: Tracks
+    window: the last hour
+    incoming: What arrives
+    outgoing: What leaves
+    in:
+      delivers: Delivered by
+      starts: Started by
+      reads: Read by
+      schedules: Scheduled by
+      calls: Called by
+      sends: Receives from
+      answers: Answered by
+      watches: Watched by
+    out:
+      delivers: Delivers to
+      starts: Starts
+      reads: Reads
+      schedules: Schedules
+      calls: Calls
+      sends: Sends to
+      answers: Answers
+      watches: Watches
+    type:
+      source: the source
+      api: the API
+      workflow: the workflow
+      client: the client
+      channel: the channel
+      job: the job
+      rule: the rule
+      partner: the partner
+      system: the system
+      step: the step
+      run: the run
+      execution: the run

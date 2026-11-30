@@ -1,0 +1,24 @@
+{% trans_default_domain 'switchyard' %}
+{#- The "Tracks" block of an object (sy_links): what arrives at it and what leaves it, one line per link. -#}
+<section class="sy-panel" aria-labelledby="sy-links-title">
+<div class="sy-ph"><h2 id="sy-links-title">{{ 'links.block.title'|trans }} <small>{{ 'links.block.window'|trans }}</small></h2><a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_home') }}">{{ 'links.partner.whole'|trans }} →</a></div>
+{% for direction in ['incoming', 'outgoing'] %}
+{% if block[direction] is not empty %}
+<div class="sy-pad" style="padding-bottom: 0"><span class="sy-th">{{ ('links.block.' ~ direction)|trans }}</span></div>
+<div class="sy-feed">
+{% for line in block[direction] %}
+{% set tone = {flowing: 'ok', quiet: 'neutral', blocked: 'bad', undeclared: 'bad'}[line.state] %}
+<div class="sy-feed-row"><time>{{ line.lastAt ? line.lastAt|date('H:i') : '—' }}</time><span class="sy-dot {{ tone }}"></span><span>{{ ((direction == 'incoming' ? 'links.block.in.' : 'links.block.out.') ~ line.kind)|trans }} {{ _self.other(line.other) }}{% if line.label %} <span class="sy-mu">· {{ line.label }}</span>{% endif %} <span class="{{ line.state in ['blocked', 'undeclared'] ? '' : 'sy-mu' }}" style="{{ line.state in ['blocked', 'undeclared'] ? 'color: var(--sy-bad)' : '' }}">· {{ ('links.state.' ~ line.state)|trans }}{% if line.count > 0 %}, {{ 'links.map.seen'|trans({'%count%': line.count}) }}{% if line.failed > 0 %} · {{ 'links.map.failed'|trans({'%count%': line.failed}) }}{% endif %}{% endif %}</span></span></div>
+{% endfor %}
+</div>
+{% endif %}
+{% endfor %}
+</section>
+
+{#- The other end of a line: its kind ("the source"), its name to its page, then its product's mark. -#}
+{% macro other(n) -%}
+{%- if n.type -%}{{ ('links.block.type.' ~ n.type)|trans({}, 'switchyard') }} {% endif -%}
+{%- if n.product and n.label == n.product -%}{{ sy_product(n.product, 14, true) }}
+{%- else -%}<strong>{% if n.url %}<a href="{{ n.url }}">{{ n.label }}</a>{% else %}{{ n.label }}{% endif %}</strong>{% if n.product %} · {{ sy_product(n.product, 14, true) }}{% endif %}
+{%- endif -%}
+{%- endmacro %}

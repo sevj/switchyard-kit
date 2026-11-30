@@ -284,3 +284,39 @@ links:
     undeclared_help: Du trafic est passé dans la dernière heure sur un lien que le code ne déclare pas.
     product: Produit
     kind: Type de lien
+  block:
+    title: Voies
+    window: la dernière heure
+    incoming: Ce qui arrive
+    outgoing: Ce qui part
+    in:
+      delivers: Livré par
+      starts: Lancé par
+      reads: Lu par
+      schedules: Planifié par
+      calls: Appelé par
+      sends: Reçoit de
+      answers: Reçoit les réponses de
+      watches: Surveillé par
+    out:
+      delivers: Livre à
+      starts: Lance
+      reads: Lit
+      schedules: Planifie
+      calls: Appelle
+      sends: Envoie à
+      answers: Répond à
+      watches: Surveille
+    type:
+      source: la source
+      api: l'API
+      workflow: le workflow
+      client: le client
+      channel: le canal
+      job: le job
+      rule: la règle
+      partner: le partenaire
+      system: le système
+      step: l'étape
+      run: l'exécution
+      execution: l'exécution

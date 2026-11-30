@@ -63,6 +63,16 @@ final class LinkRegistry
     }
 
     /**
+     * Where the #[Link] attributes of $class go, as written: what a class reaches by its own code.
+     *
+     * @return list<string>
+     */
+    public function attributeTargets(string $class): array
+    {
+        return array_map(static fn (array $declaration): string => $declaration['to'], $this->attributes[$class] ?? []);
+    }
+
+    /**
      * @return array<string, HostSystem>
      */
     public function systems(): array

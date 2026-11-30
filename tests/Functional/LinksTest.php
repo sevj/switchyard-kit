@@ -13,10 +13,12 @@ use Switchyard\Kit\Link\LinkRegistry;
 use Switchyard\Kit\Link\LinkSignals;
 use Switchyard\Kit\Link\LinkState;
 use Switchyard\Kit\Tests\Fixtures\LinksKernel;
+use Switchyard\Kit\Tests\Fixtures\PushStep;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Twig\Environment;
 
 /**
  * The links of a host (links.md): declared by the products and by #[Link] attributes, checked, signalled
@@ -124,6 +126,23 @@ final class LinksTest extends TestCase
         self::assertStringContainsString('Acme Corp', $html);
         self::assertStringContainsString('Legacy ERP', $html);
         self::assertStringContainsString('yd-t undeclared', $html);
+    }
+
+    public function testAnObjectsPageShowsItsTracks(): void
+    {
+        $twig = $this->container()->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        $block = $twig->createTemplate("{{ sy_links('alpha:source:orders') }}")->render();
+        self::assertStringContainsString('What arrives', $block);
+        self::assertStringContainsString('Delivered by', $block);
+        self::assertStringContainsString('Acme Corp', $block);
+        self::assertStringContainsString('What leaves', $block);
+        self::assertStringContainsString('href="/beta/items/import"', $block);
+        self::assertSame('', trim($twig->createTemplate("{{ sy_links('alpha:source:nothing') }}")->render()), 'nothing without links');
+
+        self::assertStringContainsString('class="sy-chip" href="/alpha/items/orders"', $twig->createTemplate("{{ sy_link_to('alpha:source:orders') }}")->render());
+        self::assertSame('beta:client:crm system:legacy_erp', $twig->createTemplate("{{ sy_class_links('".addslashes(PushStep::class)."')|join(' ') }}")->render());
     }
 
     public function testTheHealthPageListsTheUndeclaredLinks(): void

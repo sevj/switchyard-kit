@@ -24,9 +24,11 @@ use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Link\CollectLinkAttributesPass;
 use Switchyard\Kit\Link\HostSystem;
+use Switchyard\Kit\Link\LinkBlock;
 use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Link\LinkChecker;
 use Switchyard\Kit\Link\LinkHealth;
+use Switchyard\Kit\Link\LinkNames;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
 use Switchyard\Kit\Link\LinkRegistry;
 use Switchyard\Kit\Link\LinkSignals;
@@ -48,6 +50,7 @@ use Switchyard\Kit\Suite\OrderedProviders;
 use Switchyard\Kit\Suite\Overview;
 use Switchyard\Kit\Suite\SuiteProducts;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
+use Switchyard\Kit\Twig\LinkExtension;
 use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\User\LoginListener;
 use Switchyard\Kit\User\SessionLocalePreference;
@@ -245,6 +248,11 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.twig.shell', ShellExtension::class)
             // The alerting product (Flagman) registers it; without it, sy_alert_rule_url() gives null.
             ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid()])
+            ->tag('twig.extension');
+
+        // sy_links(), sy_link_to(), sy_class_links(): empty without switchyard-contracts' Link.
+        $services->set('switchyard_kit.twig.links', LinkExtension::class)
+            ->args([service('switchyard_kit.link_block')->nullOnInvalid(), service('switchyard_kit.link_names')->nullOnInvalid()])
             ->tag('twig.extension');
 
         $services->set('switchyard_kit.route_loader', RouteLoader::class)
@@ -469,6 +477,17 @@ final class SwitchyardKitBundle extends AbstractBundle
             ])
             ->public();
         $services->alias(LinkChecker::class, 'switchyard_kit.link_checker');
+
+        $services->set('switchyard_kit.link_names', LinkNames::class)
+            ->args([tagged_iterator('switchyard.reference_resolver')]);
+        $services->set('switchyard_kit.link_block', LinkBlock::class)
+            ->args([
+                service(CollectLinkAttributesPass::REGISTRY),
+                service('switchyard_kit.link_names'),
+                service('switchyard_kit.partners'),
+                '1 hour',
+                service('logger')->nullOnInvalid(),
+            ]);
 
         $services->set('switchyard_kit.yard_plan', YardPlan::class)
             ->args([tagged_iterator('switchyard.reference_resolver')]);
