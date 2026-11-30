@@ -22,6 +22,7 @@ use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
+use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\CollectLinkAttributesPass;
 use Switchyard\Kit\Link\HostSystem;
 use Switchyard\Kit\Link\LinkBlock;
@@ -201,6 +202,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ProductInterface::class)->addTag('switchyard.product');
         $builder->registerForAutoconfiguration(NavigationProviderInterface::class)->addTag('switchyard.navigation');
         $builder->registerForAutoconfiguration(HealthCheckProviderInterface::class)->addTag('switchyard.health');
+        $builder->registerForAutoconfiguration(ProductHealthDetailsProviderInterface::class)->addTag('switchyard.health_details');
         $builder->registerForAutoconfiguration(ProductSummaryProviderInterface::class)->addTag('switchyard.summary');
         $builder->registerForAutoconfiguration(ActivityProviderInterface::class)->addTag('switchyard.activity');
         $builder->registerForAutoconfiguration(AttentionProviderInterface::class)->addTag('switchyard.attention');

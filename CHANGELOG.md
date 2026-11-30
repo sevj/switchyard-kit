@@ -7,6 +7,11 @@ All notable changes to this package are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `HealthCheck` takes an optional `durationMs`, shown next to the check, and a product may implement the new
+  `Health\ProductHealthDetailsProviderInterface` (tag `switchyard.health_details`, autoconfigured): `headline()`
+  (two short facts at most for its block's head), `facts()` (`HealthFact` label and value) and `probes()`
+  (`HealthProbe` method, URL from the product's router, meaning). The suite's general page shows them in the
+  product's block.
 - `sy_mark(id, size = 16)`: a product's mark alone, at any size, drawn with the theme's colors like in the
   menu. A product's home page uses it rather than its favicon file, whose colors are fixed.
 - The links of the application (`docs/design/links.md` in the suite, with switchyard-contracts' `Link`, experimental):

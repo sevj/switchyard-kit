@@ -21,6 +21,8 @@ final readonly class HealthCheck
         public HealthStatus $status,
         public ?string $detail = null,
         public ?string $url = null,
+        /** How long the check took, when the product measures it. */
+        public ?float $durationMs = null,
     ) {
     }
 }
