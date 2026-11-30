@@ -6,6 +6,15 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- `sy_caused()` draws, on an object's page, what the other products started because of it: the Signalbox calls a
+  Fluxx step made, the Fluxx runs an API call launched, the Flagman alerts about a run. It asks every product
+  implementing switchyard-contracts' `CausedObjectsProviderInterface`, shows each object once, grouped by product
+  with its mark and linked to its page through the products' reference resolvers. Several causes can be given at
+  once (a run and its steps). A product that fails is logged and leaves out only its own objects. `sy_caused_objects()`
+  and the `CausedObjects` service give the same objects to a page that draws them its own way.
+- `CausedObjectsProviderInterface` is tagged `switchyard.caused_objects_provider` automatically.
+
 ## [1.4.0] - 2026-11-30
 
 ### Changed

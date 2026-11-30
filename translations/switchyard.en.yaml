@@ -416,3 +416,6 @@ schema:
     ok: Every product's tables match its version.
     product: '{1} %product%: 1 pending change|]1,Inf[ %product%: %count% pending changes'
     run: Run bin/console switchyard:setup.
+caused:
+  title: Started
+  count: '{1} 1 object|]1,Inf[ %count% objects'

@@ -416,3 +416,6 @@ schema:
     ok: Les tables de chaque produit correspondent à sa version.
     product: '{1} %product% : 1 changement en attente|]1,Inf[ %product% : %count% changements en attente'
     run: Lancez bin/console switchyard:setup.
+caused:
+  title: A déclenché
+  count: '{1} 1 objet|]1,Inf[ %count% objets'
