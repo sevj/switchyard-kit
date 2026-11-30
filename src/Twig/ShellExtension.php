@@ -31,6 +31,7 @@ final class ShellExtension extends AbstractExtension
         return [
             new TwigFunction('sy_shell', $this->shell(...)),
             new TwigFunction('sy_product', $this->product(...), ['needs_environment' => true, 'is_safe' => ['html']]),
+            new TwigFunction('sy_mark', $this->mark(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('sy_alert_rule_url', $this->alertRuleUrl(...)),
         ];
     }
@@ -49,6 +50,20 @@ final class ShellExtension extends AbstractExtension
     public function alertRuleUrl(string $alertType, array $attributes = []): ?string
     {
         return $this->alertRules?->newRuleUrl($alertType, array_map(static fn (string|int|bool $value): string => \is_bool($value) ? ($value ? 'true' : 'false') : (string) $value, $attributes));
+    }
+
+    /**
+     * The product's mark alone, at any size: the one of the menu and the launcher, drawn with the theme's
+     * colors (a favicon file keeps fixed ones). Nothing for an unknown id.
+     */
+    public function mark(Environment $twig, string $id, int $size = 16): string
+    {
+        $markup = (new MarkRenderer($this->builder, $twig))->render($id);
+        if (null === $markup) {
+            return '';
+        }
+
+        return \sprintf('<span class="sy-product-mark" aria-hidden="true"%s>%s</span>', 16 === $size ? '' : \sprintf(' style="--mark: %dpx"', $size), $markup);
     }
 
     /**

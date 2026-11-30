@@ -7,6 +7,8 @@ All notable changes to this package are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `sy_mark(id, size = 16)`: a product's mark alone, at any size, drawn with the theme's colors like in the
+  menu. A product's home page uses it rather than its favicon file, whose colors are fixed.
 - `sy_alert_rule_url(type, attributes = {})`: the address of a new alert rule on a type, pre-filled, from the
   alerting product's `Switchyard\Contracts\Signal\AlertRuleLinkInterface` (switchyard-contracts ^1.4), or null
   without one. A product shows its "Create an alert" link only when it is not null.
