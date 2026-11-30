@@ -31,6 +31,7 @@ use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\Suite\OrderedProviders;
 use Switchyard\Kit\Suite\Overview;
 use Switchyard\Kit\Suite\SuiteProducts;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
@@ -68,6 +69,11 @@ final class SwitchyardKitBundle extends AbstractBundle
     {
         $definition->rootNode()
             ->children()
+                ->arrayNode('products_order')
+                    ->info('The order of the products in every list of the suite (launcher, menu, overview, health, search, partners), by product id. A product not named comes after, in the order the application registers it.')
+                    ->scalarPrototype()->end()
+                    ->defaultValue(OrderedProviders::DEFAULT_ORDER)
+                ->end()
                 ->arrayNode('security')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -178,18 +184,26 @@ final class SwitchyardKitBundle extends AbstractBundle
         $security = $config['security'];
         $services = $container->services();
 
+        // Every list of the suite reads the products and their providers in the suite's order, not the bundles'.
+        /** @var list<string> $order */
+        $order = $config['products_order'];
+        foreach (['product', 'navigation', 'health', 'summary', 'activity', 'attention', 'account_section', 'search', 'partner_section_provider'] as $tag) {
+            $services->set('switchyard_kit.ordered.'.$tag, OrderedProviders::class)
+                ->args([tagged_iterator('switchyard.'.$tag), $order, 'product' === $tag ? 'id' : 'product']);
+        }
+
         $services->set('switchyard_kit.shell_builder', ShellBuilder::class)
             ->args([
-                tagged_iterator('switchyard.product'),
-                tagged_iterator('switchyard.navigation'),
+                service('switchyard_kit.ordered.product'),
+                service('switchyard_kit.ordered.navigation'),
                 service('router'),
                 service('request_stack'),
                 param('kernel.environment'),
                 service('security.token_storage')->nullOnInvalid(),
                 service('switchyard_kit.product_access'),
                 service('security.logout_url_generator')->nullOnInvalid(),
-                tagged_iterator('switchyard.attention'),
-                tagged_iterator('switchyard.account_section'),
+                service('switchyard_kit.ordered.attention'),
+                service('switchyard_kit.ordered.account_section'),
             ]);
         $services->alias(ShellBuilder::class, 'switchyard_kit.shell_builder');
 
@@ -223,7 +237,7 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([service($connection), $security['table']]);
 
         $services->set('switchyard_kit.user_provider', UserProvider::class)
-            ->args([service('switchyard_kit.user_store'), tagged_iterator('switchyard.product')]);
+            ->args([service('switchyard_kit.user_store'), service('switchyard_kit.ordered.product')]);
 
         $services->set('switchyard_kit.user_manager', UserManager::class)
             ->args([service('switchyard_kit.user_store'), service('security.password_hasher_factory')]);
@@ -254,7 +268,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service(FormGuard::class),
                 service('switchyard_kit.user_store'),
                 service('switchyard_kit.user_manager'),
-                tagged_iterator('switchyard.product'),
+                service('switchyard_kit.ordered.product'),
             ])
             ->public()
             ->tag('controller.service_arguments');
@@ -284,10 +298,10 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([service('switchyard_kit.shell_builder'), service('twig')]);
 
         $services->set('switchyard_kit.suite_products', SuiteProducts::class)
-            ->args([tagged_iterator('switchyard.product'), service('router'), service('switchyard_kit.product_access')]);
+            ->args([service('switchyard_kit.ordered.product'), service('router'), service('switchyard_kit.product_access')]);
 
         $services->set('switchyard_kit.health_report', HealthReport::class)
-            ->args([tagged_iterator('switchyard.health'), service('switchyard_kit.suite_products'), service('translator')->nullOnInvalid()])
+            ->args([service('switchyard_kit.ordered.health'), service('switchyard_kit.suite_products'), service('translator')->nullOnInvalid()])
             ->tag('kernel.reset', ['method' => 'reset']);
         $services->alias(HealthReport::class, 'switchyard_kit.health_report');
 
@@ -295,13 +309,13 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([
                 service('switchyard_kit.suite_products'),
                 service('switchyard_kit.health_report'),
-                tagged_iterator('switchyard.summary'),
-                tagged_iterator('switchyard.activity'),
+                service('switchyard_kit.ordered.summary'),
+                service('switchyard_kit.ordered.activity'),
                 service('logger')->nullOnInvalid(),
             ]);
 
         $services->set('switchyard_kit.suite_search', SuiteSearch::class)
-            ->args([tagged_iterator('switchyard.search'), service('switchyard_kit.suite_products'), $search['budget_ms'], $search['limit'], service('logger')->nullOnInvalid()]);
+            ->args([service('switchyard_kit.ordered.search'), service('switchyard_kit.suite_products'), $search['budget_ms'], $search['limit'], service('logger')->nullOnInvalid()]);
 
         $services->set(SuitePages::class)
             ->args([
@@ -349,7 +363,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.partners', PartnerDirectory::class)
             ->args([
                 $partners,
-                tagged_iterator('switchyard.partner_section_provider'),
+                service('switchyard_kit.ordered.partner_section_provider'),
                 $storage['enabled'] ? service('switchyard_kit.partner_store') : null,
                 service('logger')->nullOnInvalid(),
             ]);

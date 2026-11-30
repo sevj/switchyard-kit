@@ -280,6 +280,18 @@ switchyard:
 `access_control` (`- { path: ^/switchyard/health\.json, roles: PUBLIC_ACCESS }`) and send the token as
 `Authorization: Bearer <token>` or `?token=`.
 
+### The products' order
+
+Every list of the suite (launcher, menu, overview, health, search, partners) shows the products in the
+same order, the way the work flows: what comes in, what handles it, what goes out, what keeps time, what
+warns. It does not depend on the order the application registers its bundles. A product the order does not
+name comes after, in the order it is registered.
+
+```yaml
+switchyard:
+    products_order: [tollbooth, fluxx, signalbox, headway, flagman]   # the default
+```
+
 ## Versioning
 
 Semantic Versioning, from 1.0. The public API is:

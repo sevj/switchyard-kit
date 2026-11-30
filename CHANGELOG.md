@@ -10,6 +10,10 @@ All notable changes to this package are documented in this file. The format foll
 - `sy_alert_rule_url(type, attributes = {})`: the address of a new alert rule on a type, pre-filled, from the
   alerting product's `Switchyard\Contracts\Signal\AlertRuleLinkInterface` (switchyard-contracts ^1.4), or null
   without one. A product shows its "Create an alert" link only when it is not null.
+- `switchyard.products_order`: the order of the products in every list of the suite (launcher, menu,
+  overview, health, search, partners), by product id. It defaults to the way the work flows, `tollbooth,
+  fluxx, signalbox, headway, flagman`, instead of the order the application registers its bundles; a
+  product the order does not name comes after, in its registration order.
 
 ### Changed
 - On a phone, the shell's sidebar becomes a menu: a toggle at the start of the page header opens it
