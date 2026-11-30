@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Switchyard\Kit\Link;
+
+use Psr\Log\LoggerInterface;
+use Switchyard\Contracts\Link\Link;
+use Switchyard\Contracts\Link\LinkActivity;
+use Switchyard\Contracts\Link\LinkActivityProviderInterface;
+use Switchyard\Contracts\Link\LinkEnd;
+use Switchyard\Contracts\Link\LinkKind;
+use Switchyard\Contracts\Link\LinkProviderInterface;
+
+/**
+ * Every link of the application: what the products declare (configuration and building blocks), what the
+ * host's code declares with #[Link], and what the products saw going through (links.md).
+ *
+ * @phpstan-type AttributeDeclaration array{to: string, kind: string, from: ?string, label: ?string}
+ *
+ * @experimental like the Link contracts
+ */
+final class LinkRegistry
+{
+    /** @var array<string, Link>|null */
+    private ?array $declared = null;
+    /** @var list<string> */
+    private array $attributeProblems = [];
+    /** @var array<string, HostSystem> */
+    private readonly array $systems;
+
+    /**
+     * @param iterable<LinkProviderInterface>                   $providers
+     * @param iterable<LinkActivityProviderInterface>           $activityProviders
+     * @param iterable<LinkOriginProviderInterface>             $originProviders
+     * @param array<class-string, list<AttributeDeclaration>>   $attributes        collected by CollectLinkAttributesPass
+     * @param array<string, array{name: ?string, kind: string}> $systems           switchyard.systems
+     */
+    public function __construct(
+        private readonly iterable $providers,
+        private readonly iterable $activityProviders = [],
+        private readonly iterable $originProviders = [],
+        private readonly array $attributes = [],
+        array $systems = [],
+        private readonly ?LoggerInterface $logger = null,
+    ) {
+        $hostSystems = [];
+        foreach ($systems as $key => $system) {
+            $hostSystems[$key] = new HostSystem($key, $system['name'] ?? $key, $system['kind']);
+        }
+        $this->systems = $hostSystems;
+    }
+
+    /**
+     * Forgets the declarations gathered, so a long-running worker reads them again.
+     */
+    public function reset(): void
+    {
+        $this->declared = null;
+        $this->attributeProblems = [];
+    }
+
+    /**
+     * @return array<string, HostSystem>
+     */
+    public function systems(): array
+    {
+        return $this->systems;
+    }
+
+    /**
+     * Every declared link once, by key: the first declaration wins.
+     *
+     * @return array<string, Link>
+     */
+    public function declared(): array
+    {
+        if (null !== $this->declared) {
+            return $this->declared;
+        }
+
+        $declared = [];
+        foreach ($this->providers as $provider) {
+            try {
+                foreach ($provider->links() as $link) {
+                    $declared[$link->key()] ??= $link;
+                }
+            } catch (\Throwable $exception) {
+                $this->logger?->error('{provider} could not list its links: {message}', ['provider' => $provider::class, 'message' => $exception->getMessage(), 'exception' => $exception]);
+            }
+        }
+
+        $this->attributeProblems = [];
+        foreach ($this->fromAttributes() as $link) {
+            $declared[$link->key()] ??= $link;
+        }
+
+        return $this->declared = $declared;
+    }
+
+    /**
+     * What is wrong with the #[Link] attributes: an end that cannot be read, a class nothing runs.
+     *
+     * @return list<string>
+     */
+    public function attributeProblems(): array
+    {
+        $this->declared();
+
+        return $this->attributeProblems;
+    }
+
+    /**
+     * What went through the links since $since, added up by link key.
+     *
+     * @return array<string, LinkActivity>
+     */
+    public function activity(\DateTimeImmutable $since): array
+    {
+        $seen = [];
+        foreach ($this->activityProviders as $provider) {
+            try {
+                foreach ($provider->activity($since) as $activity) {
+                    $key = $activity->link->key();
+                    $seen[$key] = isset($seen[$key]) ? self::add($seen[$key], $activity) : $activity;
+                }
+            } catch (\Throwable $exception) {
+                $this->logger?->error('{provider} could not tell its link activity: {message}', ['provider' => $provider::class, 'message' => $exception->getMessage(), 'exception' => $exception]);
+            }
+        }
+
+        return $seen;
+    }
+
+    /**
+     * The declared links and the undeclared ones seen since $since, each with its state.
+     *
+     * @return array<string, TrackedLink> by link key
+     */
+    public function tracked(\DateTimeImmutable $since): array
+    {
+        $activity = $this->activity($since);
+        $tracked = [];
+
+        foreach ($this->declared() as $key => $link) {
+            $tracked[$key] = TrackedLink::of($link, $activity[$key] ?? null);
+        }
+        foreach ($activity as $key => $seen) {
+            $tracked[$key] ??= TrackedLink::of(null, $seen);
+        }
+
+        return $tracked;
+    }
+
+    /**
+     * @return iterable<Link>
+     */
+    private function fromAttributes(): iterable
+    {
+        foreach ($this->attributes as $class => $declarations) {
+            foreach ($declarations as $declaration) {
+                try {
+                    $to = LinkEnd::fromString($declaration['to']);
+                    $kind = LinkKind::from($declaration['kind']);
+                    $origins = null !== $declaration['from'] ? [LinkEnd::fromString($declaration['from'])] : $this->origins($class);
+                } catch (\InvalidArgumentException|\ValueError $exception) {
+                    $this->attributeProblems[] = \sprintf('#[Link] on %s: %s', $class, $exception->getMessage());
+                    continue;
+                }
+
+                if ([] === $origins) {
+                    $this->attributeProblems[] = \sprintf('#[Link] on %s: nothing runs this class (no workflow step, source handler or job), so the link has no start; give it a "from".', $class);
+                    continue;
+                }
+
+                foreach ($origins as $from) {
+                    if (!$from->equals($to)) {
+                        yield new Link($from, $to, $kind, Link::HOST, $declaration['label']);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<LinkEnd>
+     */
+    private function origins(string $class): array
+    {
+        $origins = [];
+        foreach ($this->originProviders as $provider) {
+            try {
+                foreach ($provider->origins($class) as $origin) {
+                    $origins[(string) $origin] = $origin;
+                }
+            } catch (\Throwable $exception) {
+                $this->logger?->error('{provider} could not tell what runs {class}: {message}', ['provider' => $provider::class, 'class' => $class, 'message' => $exception->getMessage(), 'exception' => $exception]);
+            }
+        }
+
+        return array_values($origins);
+    }
+
+    private static function add(LinkActivity $a, LinkActivity $b): LinkActivity
+    {
+        $latest = static fn (?\DateTimeImmutable $x, ?\DateTimeImmutable $y): ?\DateTimeImmutable => null === $x ? $y : (null === $y ? $x : max($x, $y));
+
+        return new LinkActivity($a->link, $a->count + $b->count, $a->failed + $b->failed, $latest($a->lastAt, $b->lastAt), $latest($a->lastFailedAt, $b->lastFailedAt));
+    }
+}

@@ -8,6 +8,29 @@
 <div><h1>{{ 'overview.title'|trans }}</h1><div class="sub">{{ 'overview.products'|trans({'%count%': installed}) }}</div></div>
 </div>
 
+{% if yard %}
+{# The yard plan: what feeds what, and whether it flows (links.md, section 6). #}
+<section class="sy-panel" aria-labelledby="yard-title">
+<div class="sy-pad" style="display: flex; flex-direction: column; gap: 8px">
+{% set problems = yard.problems %}
+{% if yard.empty %}
+<h2 id="yard-title" style="margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em">{{ 'links.sentence.empty'|trans }}</h2>
+<p class="sy-mu" style="margin: 0">{{ 'links.sentence.empty_text'|trans }}</p>
+{% elseif problems is empty %}
+<h2 id="yard-title" style="margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em">{{ 'links.sentence.flowing'|trans }}</h2>
+<p class="sy-mu" style="margin: 0">{{ 'links.sentence.flowing_text'|trans({'%count%': yard.links}) }}</p>
+{% else %}
+{% set first = problems|first %}
+<h2 id="yard-title" style="margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; color: var(--sy-bad)">{{ 'links.sentence.problems'|trans({'%count%': problems|length}) }}</h2>
+<p style="margin: 0"><span class="sy-m">{{ first.from }}</span> {{ ('links.kind.' ~ first.kind)|trans }} <span class="sy-m">{{ first.to }}</span> · {{ first.declared ? 'links.sentence.blocked_detail'|trans({'%time%': first.lastAt ? first.lastAt|date('H:i') : '—'}) : 'links.sentence.undeclared_detail'|trans }}{% if problems|length > 1 %} <span class="sy-mu">{{ 'links.sentence.and_more'|trans({'%count%': problems|length - 1}) }}</span>{% endif %}</p>
+{% set target = first.fromUrl ?? first.toUrl %}
+{% if target %}<p style="margin: 4px 0 0"><a class="sy-btn pri" href="{{ target }}">{{ 'links.sentence.open'|trans }} →</a></p>{% endif %}
+{% endif %}
+</div>
+{% include '@SwitchyardKit/suite/_yard.html.twig' with {yard: yard, toggle_route: 'switchyard_home'} only %}
+</section>
+{% endif %}
+
 <section class="sy-panel">
 <div class="sy-ph"><h2>{{ 'overview.attention'|trans }} {% if reporting %}<small>{{ attention is empty ? 'overview.attention_none'|trans : 'overview.attention_count'|trans({'%count%': attention|length}) }}</small>{% endif %}</h2>{% if sy_shell.overviewHref %}<a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_health') }}">{{ 'overview.all_checks'|trans }} →</a>{% endif %}</div>
 {% if not reporting %}

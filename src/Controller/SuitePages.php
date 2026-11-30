@@ -7,6 +7,7 @@ namespace Switchyard\Kit\Controller;
 use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Health\HealthStatus;
+use Switchyard\Kit\Link\YardView;
 use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Suite\Overview;
@@ -33,12 +34,16 @@ final readonly class SuitePages
         private SuiteSearch $search,
         private ?string $healthToken = null,
         private ?MarkRenderer $marks = null,
+        private ?YardView $yard = null,
     ) {
     }
 
-    public function home(): Response
+    public function home(Request $request): Response
     {
+        $open = array_values(array_filter(explode(',', (string) $request->query->get('open', '')), static fn (string $id): bool => 1 === preg_match('/^[a-z][a-z0-9_]*$/', $id)));
+
         return new Response($this->twig->render('@SwitchyardKit/suite/home.html.twig', [
+            'yard' => $this->yard?->suite($open),
             'attention' => $this->health->attention(),
             'reporting' => [] !== $this->health->byProduct(),
             'cards' => $this->overview->cards(),

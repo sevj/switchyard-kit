@@ -1,0 +1,104 @@
+{% trans_default_domain 'switchyard' %}
+{#
+ # The yard plan (links.md, section 6). `yard` is a YardPlan, `toggle_route` the page whose ?open= unfolds a
+ # station (null on a partner's page, where every station is open). Positions come from YardPlan; this only
+ # draws. No script: a station unfolds through a link, a track opens its list below the map through an anchor.
+ #}
+<style>
+@layer switchyard {
+.yd-wrap{overflow-x:auto;padding:8px 0}
+.yd-map{position:relative;font-family:var(--sy-sans)}
+.yd-map svg{position:absolute;left:0;top:0;overflow:visible}
+.yd-t{fill:none;stroke-width:2;stroke:var(--sy-line-strong)}
+.yd-t.quiet{stroke:var(--sy-line);stroke-dasharray:3 4}
+.yd-t.blocked{stroke:var(--sy-bad)}
+.yd-t.undeclared{stroke:var(--sy-bad);stroke-dasharray:6 5}
+.yd-train{fill:none;stroke-width:2;stroke:var(--sy-accent);stroke-dasharray:4 12;animation:yd-dash 1.2s linear infinite}
+@keyframes yd-dash{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.yd-train{animation:none}}
+.yd-st{position:absolute;box-sizing:border-box;padding:10px 12px;background:var(--sy-panel);border:1px solid var(--sy-line-strong);display:flex;flex-direction:column;gap:4px;color:var(--sy-text);text-decoration:none}
+a.yd-st:hover,.yd-st a.yd-head:hover{border-color:var(--sy-accent)}
+.yd-st.problem{border-color:var(--sy-bad)}
+.yd-st b{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
+.yd-st i,.yd-st .yd-fold{font:normal 11px var(--sy-mono);color:var(--sy-muted)}
+.yd-st.open{padding:8px 6px;gap:0}
+.yd-st .yd-head{display:flex;justify-content:space-between;align-items:center;padding:0 6px 8px;color:var(--sy-text);text-decoration:none;font-weight:600;font-size:14px}
+.yd-row{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;font:12px var(--sy-mono);color:var(--sy-text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+a.yd-row:hover{background:var(--sy-row-hover)}
+.yd-row.problem{color:var(--sy-bad)}
+.yd-row .k{flex:none;width:52px;font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
+.yd-side{position:absolute;box-sizing:border-box;font:12px var(--sy-mono);color:var(--sy-text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
+.yd-side.out{text-align:left}
+.yd-side.in{text-align:right;padding-right:6px}
+.yd-side.problem,.yd-side.problem a{color:var(--sy-bad)}
+.yd-side .sys{font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
+.yd-lbl{position:absolute;transform:translate(-50%,-50%);font:11px var(--sy-mono);color:var(--sy-muted);background:var(--sy-bg);padding:1px 5px;white-space:nowrap;text-decoration:none}
+.yd-lbl:hover{color:var(--sy-text)}
+.yd-lbl.blocked,.yd-lbl.undeclared{color:var(--sy-bad)}
+.yd-tracks{display:flex;flex-direction:column}
+.yd-track{scroll-margin-top:80px}
+.yd-track:target{background:var(--sy-tint-accent)}
+.yd-track .sy-table{margin:0}
+}
+</style>
+<div class="yd-wrap">
+<div class="yd-map" role="group" aria-label="{{ 'links.map.label'|trans }}" style="width: {{ yard.width }}px; height: {{ yard.height }}px">
+<svg width="{{ yard.width }}" height="{{ yard.height }}" aria-hidden="true">
+{% for track in yard.tracks %}<path class="yd-t {{ track.state }}" d="{{ track.path }}"></path>{% if track.moving and track.state != 'undeclared' %}<path class="yd-train" d="{{ track.path }}"></path>{% endif %}
+{% endfor %}
+</svg>
+{% for side in yard.sides %}
+{% set inbound = side.box.x < yard.width / 2 %}
+<div class="yd-side {{ inbound ? 'in' : 'out' }}{{ side.problem ? ' problem' : '' }}" style="left: {{ side.box.x }}px; top: {{ side.box.y }}px; width: {{ side.box.w }}px">
+{%- if side.kind == 'more' -%}{{ 'links.map.more'|trans({'%count%': side.folded}) }}
+{%- elseif side.kind == 'partner' -%}<a href="{{ path('switchyard_partner', {key: side.key}) }}" title="{{ side.key }}">{{ side.label }}</a>
+{%- else -%}<span class="sys">{{ 'links.map.system'|trans }}</span> {{ side.label }}{%- endif -%}
+</div>
+{% endfor %}
+{% for station in yard.stations %}
+{% set b = station.box %}
+{% if station.open %}
+<div class="yd-st open{{ station.problem ? ' problem' : '' }}" style="left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.w }}px; height: {{ b.h }}px">
+{% if toggle_route and not yard.all %}<a class="yd-head" href="{{ path(toggle_route, station.toggle ? {open: station.toggle} : {}) }}">{{ sy_product(station.id) }}<span class="yd-fold">{{ 'links.map.fold'|trans }}</span></a>{% else %}<span class="yd-head">{{ sy_product(station.id) }}</span>{% endif %}
+{% for row in station.rows %}
+{% if row.url %}<a class="yd-row{{ row.problem ? ' problem' : '' }}" href="{{ row.url }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span>{{ row.id }}</a>{% else %}<span class="yd-row{{ row.problem ? ' problem' : '' }}" title="{{ row.node }}"><span class="k">{{ row.type }}</span>{{ row.id }}</span>{% endif %}
+{% endfor %}
+</div>
+{% else %}
+{% set summary = station.summary|map(s => s.count ~ ' ' ~ s.type)|join(' · ') %}
+{% if toggle_route and station.summary is not empty %}
+<a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.w }}px; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
+{% else %}
+<div class="yd-st{{ station.problem ? ' problem' : '' }}" style="left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.w }}px; height: {{ b.h }}px"><b>{{ sy_product(station.id) }}</b><i>{{ summary ?: 'links.map.no_link'|trans }}</i></div>
+{% endif %}
+{% endif %}
+{% endfor %}
+{% for track in yard.tracks %}
+<a class="yd-lbl {{ track.state }}" href="#{{ track.id }}" style="left: {{ track.label.x }}px; top: {{ track.label.y }}px">{% if track.count == 1 %}{{ ('links.kind.' ~ track.links[0].kind)|trans }}{% else %}{{ 'links.map.links'|trans({'%count%': track.count}) }}{% endif %}{% if track.state in ['blocked', 'undeclared'] %} · {{ ('links.state.' ~ track.state)|trans }}{% endif %}</a>
+{% endfor %}
+</div>
+</div>
+
+{% if yard.tracks is not empty %}
+<div class="yd-tracks">
+{% for track in yard.tracks %}
+<details class="yd-track" id="{{ track.id }}"{% if track.state in ['blocked', 'undeclared'] %} open{% endif %}>
+<summary class="sy-pad"><span class="sy-dot {{ {flowing: 'ok', quiet: 'neutral', blocked: 'bad', undeclared: 'bad'}[track.state] }}"></span> <span class="sy-m">{{ track.between[0] }} — {{ track.between[1] }}</span> <span class="sy-mu">· {{ 'links.map.links'|trans({'%count%': track.count}) }} · {{ ('links.state.' ~ track.state)|trans }}</span></summary>
+<div class="sy-table-wrap"><table class="sy-table">
+<thead><tr><th>{{ 'links.col.from'|trans }}</th><th>{{ 'links.col.kind'|trans }}</th><th>{{ 'links.col.to'|trans }}</th><th>{{ 'links.col.state'|trans }}</th><th>{{ 'links.col.seen'|trans }}</th></tr></thead>
+<tbody>
+{% for item in track.links %}
+<tr>
+<td class="sy-m">{% if item.fromUrl %}<a href="{{ item.fromUrl }}">{{ item.from }}</a>{% else %}{{ item.from }}{% endif %}</td>
+<td>{{ ('links.kind.' ~ item.kind)|trans }}{% if item.label %} <span class="sy-mu">· {{ item.label }}</span>{% endif %}</td>
+<td class="sy-m">{% if item.toUrl %}<a href="{{ item.toUrl }}">{{ item.to }}</a>{% else %}{{ item.to }}{% endif %}</td>
+<td><span class="sy-dot {{ {flowing: 'ok', quiet: 'neutral', blocked: 'bad', undeclared: 'bad'}[item.state] }}"></span> {{ ('links.state.' ~ item.state)|trans }}</td>
+<td class="sy-m">{% if item.count > 0 %}{{ 'links.map.seen'|trans({'%count%': item.count}) }}{% if item.failed > 0 %} · {{ 'links.map.failed'|trans({'%count%': item.failed}) }}{% endif %}{% if item.lastAt %} · {{ item.lastAt|date('H:i') }}{% endif %}{% else %}<span class="sy-mu">{{ 'links.map.not_seen'|trans }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+</details>
+{% endfor %}
+</div>
+{% endif %}

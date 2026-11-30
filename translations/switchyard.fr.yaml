@@ -228,3 +228,59 @@ partner:
   error:
     key: 'Une clé partenaire est en minuscules : une lettre, puis des lettres, chiffres, - ou _.'
     taken: Un partenaire a déjà cette clé.
+links:
+  sentence:
+    flowing: Tout circule.
+    flowing_text: '{1} Le seul lien déclaré est passé.|]1,Inf[ %count% liens déclarés, aucun bloqué depuis une heure.'
+    problems: '{1} Une voie bloquée.|]1,Inf[ %count% voies bloquées.'
+    blocked_detail: 'le dernier échange a échoué à %time%.'
+    undeclared_detail: vu, mais pas déclaré.
+    and_more: '{1} et 1 autre plus bas.|]1,Inf[ et %count% autres plus bas.'
+    open: L'ouvrir
+    empty: Aucun lien déclaré pour l'instant.
+    empty_text: Les produits déclarent les liens de leur configuration ; l'hôte déclare les siens avec #[Link]. Lancez bin/console switchyard:links:check.
+  map:
+    label: Plan de voies
+    links: '{1} 1 lien|]1,Inf[ %count% liens'
+    more: '+ %count% partenaires'
+    system: système
+    unfold: déplier ↓
+    unfold_label: 'Déplier %product% en ses objets'
+    fold: replier ↑
+    no_link: aucun lien
+    seen: '[0,1] %count% vu|]1,Inf[ %count% vus'
+    failed: '%count% en échec'
+    not_seen: rien vu depuis une heure
+  partner:
+    title: Liens
+    whole: tout le plan de voies
+  col:
+    from: De
+    kind: Lien
+    to: Vers
+    state: État
+    seen: Dernière heure
+  kind:
+    delivers: livre à
+    starts: lance
+    reads: lit
+    schedules: planifie
+    calls: appelle
+    sends: envoie à
+    answers: répond à
+    watches: surveille
+  state:
+    flowing: circule
+    quiet: calme
+    blocked: bloqué
+    undeclared: non déclaré
+  health:
+    undeclared: Liens non déclarés
+    all_declared: Tous les liens vus depuis une heure sont déclarés.
+    blocked: Liens bloqués
+    none_blocked: Le dernier échange est passé sur chaque lien.
+  signal:
+    undeclared: Lien non déclaré
+    undeclared_help: Du trafic est passé dans la dernière heure sur un lien que le code ne déclare pas.
+    product: Produit
+    kind: Type de lien

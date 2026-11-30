@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
+use Switchyard\Contracts\Link\LinkActivityProviderInterface;
+use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
 use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
+use Switchyard\Kit\Command\LinksCheckCommand;
 use Switchyard\Kit\Command\SetupPartnersCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LoginController;
@@ -19,6 +22,15 @@ use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
+use Switchyard\Kit\Link\CollectLinkAttributesPass;
+use Switchyard\Kit\Link\HostSystem;
+use Switchyard\Kit\Link\LinkChecker;
+use Switchyard\Kit\Link\LinkHealth;
+use Switchyard\Kit\Link\LinkOriginProviderInterface;
+use Switchyard\Kit\Link\LinkRegistry;
+use Switchyard\Kit\Link\LinkSignals;
+use Switchyard\Kit\Link\YardPlan;
+use Switchyard\Kit\Link\YardView;
 use Switchyard\Kit\Navigation\KitNavigation;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Partner\PartnerDirectory;
@@ -123,6 +135,20 @@ final class SwitchyardKitBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('systems')
+                    ->info('The host\'s own systems the suite does not know (the ERP\'s database, a shared folder), by key: links name them "system:<key>" and the yard plan draws each as a station. Needs switchyard-contracts.')
+                    ->useAttributeAsKey('key')
+                    ->validate()
+                        ->ifTrue(static fn (array $systems): bool => [] !== array_filter(array_keys($systems), static fn (int|string $key): bool => !PartnerDirectory::valid((string) $key)))
+                        ->thenInvalid('System keys are lower-case slugs ([a-z][a-z0-9_-]*): %s')
+                    ->end()
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('name')->defaultNull()->end()
+                            ->enumNode('kind')->values(HostSystem::KINDS)->defaultValue('other')->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('partner_storage')
                     ->canBeEnabled()
                     ->info('Keep what is edited about partners from the screens in a table (switchyard_partner), on top of the configuration. Needs Doctrine DBAL.')
@@ -224,6 +250,7 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([$security['enabled']])
             ->tag('routing.loader');
 
+        $this->loadLinks($config, $container, $builder);
         $this->loadSuitePages($config, $container, $security['enabled']);
         $this->loadPartners($config, $container);
 
@@ -326,6 +353,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.suite_search'),
                 $health['token'],
                 service('switchyard_kit.mark_renderer'),
+                service('switchyard_kit.yard_view')->nullOnInvalid(),
             ])
             ->public()
             ->tag('controller.service_arguments');
@@ -377,6 +405,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service(FormGuard::class),
                 service('security.authorization_checker')->nullOnInvalid(),
                 service('security.token_storage')->nullOnInvalid(),
+                service('switchyard_kit.yard_view')->nullOnInvalid(),
             ])
             ->public()
             ->tag('controller.service_arguments');
@@ -384,6 +413,85 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.partner_search', PartnerSearch::class)
             ->args([service('switchyard_kit.partners'), service('router'), service('translator')->nullOnInvalid()])
             ->tag('switchyard.search');
+    }
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        if (interface_exists(LinkProviderInterface::class)) {
+            $container->addCompilerPass(new CollectLinkAttributesPass());
+        }
+    }
+
+    /**
+     * The links between the products and the partners, the check and the yard plan (links.md). Only with
+     * switchyard-contracts, where the Link contracts live.
+     *
+     * @param array<array-key, mixed> $config
+     */
+    private function loadLinks(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        if (!interface_exists(LinkProviderInterface::class)) {
+            return;
+        }
+
+        $builder->registerForAutoconfiguration(LinkProviderInterface::class)->addTag('switchyard.link_provider');
+        $builder->registerForAutoconfiguration(LinkActivityProviderInterface::class)->addTag('switchyard.link_activity_provider');
+        $builder->registerForAutoconfiguration(LinkOriginProviderInterface::class)->addTag('switchyard.link_origin_provider');
+
+        /** @var array<string, array{name: ?string, kind: string}> $systems */
+        $systems = $config['systems'];
+        $services = $container->services();
+
+        $services->set(CollectLinkAttributesPass::REGISTRY, LinkRegistry::class)
+            ->args([
+                tagged_iterator('switchyard.link_provider'),
+                tagged_iterator('switchyard.link_activity_provider'),
+                tagged_iterator('switchyard.link_origin_provider'),
+                [],
+                $systems,
+                service('logger')->nullOnInvalid(),
+            ])
+            ->tag('kernel.reset', ['method' => 'reset']);
+        $services->alias(LinkRegistry::class, CollectLinkAttributesPass::REGISTRY);
+
+        $services->set('switchyard_kit.link_checker', LinkChecker::class)
+            ->args([
+                service(CollectLinkAttributesPass::REGISTRY),
+                tagged_iterator('switchyard.reference_resolver'),
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.partners'),
+                service('logger')->nullOnInvalid(),
+            ])
+            ->public();
+        $services->alias(LinkChecker::class, 'switchyard_kit.link_checker');
+
+        $services->set('switchyard_kit.yard_plan', YardPlan::class)
+            ->args([tagged_iterator('switchyard.reference_resolver')]);
+        $services->set('switchyard_kit.yard_view', YardView::class)
+            ->args([
+                service(CollectLinkAttributesPass::REGISTRY),
+                service('switchyard_kit.yard_plan'),
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.partners'),
+                '1 hour',
+                service('logger')->nullOnInvalid(),
+            ]);
+
+        $services->set('switchyard_kit.command.links_check', LinksCheckCommand::class)
+            ->args([service(CollectLinkAttributesPass::REGISTRY), service('switchyard_kit.link_checker')])
+            ->tag('console.command');
+
+        $services->set('switchyard_kit.link_health', LinkHealth::class)
+            ->args([service(CollectLinkAttributesPass::REGISTRY), service('translator')->nullOnInvalid()])
+            ->tag('switchyard.health');
+
+        // The undeclared-link signal, for the alerting product (Flagman) when it is installed.
+        $services->set('switchyard_kit.link_signals', LinkSignals::class)
+            ->args([service(CollectLinkAttributesPass::REGISTRY)])
+            ->tag('switchyard.alert_type_provider')
+            ->tag('switchyard.signal_state_provider');
     }
 
     /**
