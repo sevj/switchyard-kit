@@ -24,7 +24,7 @@ final readonly class UpgradeStep
 {
     /**
      * @param string                                 $name   stable and unique within the product, across all its providers (the record is
-     *                                                        keyed by product and name), such as "0.7-utc-dates-monitoring"
+     *                                                       keyed by product and name), such as "0.7-utc-dates-monitoring"
      * @param list<string>                           $tables the tables `--dump-sql` leaves out of the comparison, usually none
      * @param \Closure(Connection): iterable<string> $sql    the statements, for the connection's platform
      */
