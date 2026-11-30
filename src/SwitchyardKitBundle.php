@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Type;
 use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
@@ -14,12 +15,14 @@ use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
 use Switchyard\Kit\Command\LinksCheckCommand;
+use Switchyard\Kit\Command\SetupCommand;
 use Switchyard\Kit\Command\SetupPartnersCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
@@ -42,6 +45,9 @@ use Switchyard\Kit\Partner\PartnerSearch;
 use Switchyard\Kit\Partner\PartnerStore;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Routing\RouteLoader;
+use Switchyard\Kit\Schema\KitSchema;
+use Switchyard\Kit\Schema\SchemaHealth;
+use Switchyard\Kit\Schema\SchemaProviderInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
@@ -181,6 +187,11 @@ final class SwitchyardKitBundle extends AbstractBundle
     {
         // The kit's own pages (the suite pages, and the login and users when on) get the suite's language
         // like the products': the user's, the configured one or the browser's.
+        // The suite's UTC date column, for the products' DBAL tables and Fluxx's entities.
+        if ($builder->hasExtension('doctrine')) {
+            $builder->prependExtensionConfig('doctrine', ['dbal' => ['types' => [UtcDateTimeImmutableType::NAME => UtcDateTimeImmutableType::class]]]);
+        }
+
         if ($builder->hasExtension('switchyard_ui')) {
             $builder->prependExtensionConfig('switchyard_ui', ['route_prefixes' => ['switchyard_'], 'asset_packages' => ['switchyard' => \dirname(__DIR__).'/public']]);
         }
@@ -209,6 +220,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(AttentionProviderInterface::class)->addTag('switchyard.attention');
         $builder->registerForAutoconfiguration(AccountSectionProviderInterface::class)->addTag('switchyard.account_section');
         $builder->registerForAutoconfiguration(SearchProviderInterface::class)->addTag('switchyard.search');
+        $builder->registerForAutoconfiguration(SchemaProviderInterface::class)->addTag('switchyard.schema');
         if (interface_exists(PartnerSectionProviderInterface::class)) {
             $builder->registerForAutoconfiguration(PartnerSectionProviderInterface::class)->addTag('switchyard.partner_section_provider');
         }
@@ -265,6 +277,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         $this->loadLinks($config, $container, $builder);
         $this->loadSuitePages($config, $container, $security['enabled']);
         $this->loadPartners($config, $container);
+        $this->loadSchema($container);
 
         if (!$security['enabled']) {
             return;
@@ -311,6 +324,10 @@ final class SwitchyardKitBundle extends AbstractBundle
             ])
             ->public()
             ->tag('controller.service_arguments');
+
+        $services->set('switchyard_kit.schema.users', KitSchema::class)
+            ->args([service($connection), KitSchema::USERS, $security['table']])
+            ->tag('switchyard.schema', ['priority' => 100]);
 
         $services->set('switchyard_kit.command.setup_users', SetupUsersCommand::class)
             ->args([service('switchyard_kit.user_store')])
@@ -405,6 +422,9 @@ final class SwitchyardKitBundle extends AbstractBundle
             $connection = str_contains($storage['connection'], '.') ? $storage['connection'] : \sprintf('doctrine.dbal.%s_connection', $storage['connection']);
             $services->set('switchyard_kit.partner_store', PartnerStore::class)
                 ->args([service($connection), $storage['table']]);
+            $services->set('switchyard_kit.schema.partners', KitSchema::class)
+                ->args([service($connection), KitSchema::PARTNERS, $storage['table']])
+                ->tag('switchyard.schema', ['priority' => 100]);
             $services->set('switchyard_kit.command.setup_partners', SetupPartnersCommand::class)
                 ->args([service('switchyard_kit.partner_store')])
                 ->tag('console.command');
@@ -435,6 +455,41 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.partner_search', PartnerSearch::class)
             ->args([service('switchyard_kit.partners'), service('router'), service('translator')->nullOnInvalid()])
             ->tag('switchyard.search');
+    }
+
+    /**
+     * One install for every product's tables, and the check that none is behind (storage-plan-2026-11-30.md).
+     */
+    private function loadSchema(ContainerConfigurator $container): void
+    {
+        $services = $container->services();
+
+        $services->set('switchyard_kit.schema_health', SchemaHealth::class)
+            ->args([
+                tagged_iterator('switchyard.schema'),
+                service('switchyard_kit.ordered.product'),
+                service('cache.app')->nullOnInvalid(),
+                service('translator')->nullOnInvalid(),
+            ])
+            ->tag('switchyard.health');
+
+        $services->set('switchyard_kit.command.setup', SetupCommand::class)
+            ->args([
+                tagged_iterator('switchyard.schema'),
+                service('switchyard_kit.ordered.product'),
+                service('switchyard_kit.schema_health'),
+            ])
+            ->tag('console.command');
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // For the products that read and write through DBAL without DoctrineBundle's type list.
+        if (class_exists(Type::class) && !Type::hasType(UtcDateTimeImmutableType::NAME)) {
+            Type::addType(UtcDateTimeImmutableType::NAME, UtcDateTimeImmutableType::class);
+        }
     }
 
     public function build(ContainerBuilder $container): void

@@ -35,7 +35,17 @@ final readonly class PartnerStore
     public function setupSql(): array
     {
         $schema = new Schema();
-        $table = $schema->createTable($this->table);
+        self::define($schema, $this->table);
+
+        return $schema->toSql($this->connection->getDatabasePlatform());
+    }
+
+    /**
+     * Adds the partner table to a schema, as `switchyard:setup` and setupSql() create it.
+     */
+    public static function define(Schema $schema, string $name): void
+    {
+        $table = $schema->createTable($name);
         $table->addColumn('partner_key', Types::STRING, ['length' => 64]);
         $table->addColumn('name', Types::STRING, ['length' => 190, 'notnull' => false]);
         $table->addColumn('owner', Types::STRING, ['length' => 190, 'notnull' => false]);
@@ -45,8 +55,6 @@ final readonly class PartnerStore
         $table->addColumn('updated_by', Types::STRING, ['length' => 190, 'notnull' => false]);
         $table->addColumn('updated_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $table->setPrimaryKey(['partner_key']);
-
-        return $schema->toSql($this->connection->getDatabasePlatform());
     }
 
     /**

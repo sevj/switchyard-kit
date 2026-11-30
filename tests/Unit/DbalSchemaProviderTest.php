@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Switchyard\Kit\Tests\Unit;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\Types;
+use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
+use Switchyard\Kit\Schema\DbalSchemaProvider;
+use Switchyard\Kit\Schema\UpgradeStep;
+
+final class DbalSchemaProviderTest extends TestCase
+{
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        if (!Type::hasType(UtcDateTimeImmutableType::NAME)) {
+            Type::addType(UtcDateTimeImmutableType::NAME, UtcDateTimeImmutableType::class);
+        }
+        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+    }
+
+    public function testCreatesTheMissingTablesThenHasNothingLeft(): void
+    {
+        $provider = new DemoSchema($this->connection);
+
+        self::assertSame(['demo_run', 'demo_step'], $provider->tables());
+        self::assertNotSame([], $provider->pendingSql());
+
+        $provider->apply();
+
+        self::assertTrue($this->connection->createSchemaManager()->tablesExist(['demo_run', 'demo_step']));
+        self::assertSame([], $provider->pendingSql(), 'A UTC date column matches the introspected one.');
+    }
+
+    public function testAltersATableToItsNewDefinition(): void
+    {
+        new DemoSchema($this->connection)->apply();
+
+        $next = new DemoSchema($this->connection, withNote: true);
+        $sql = $next->pendingSql();
+
+        self::assertCount(1, array_filter($sql, static fn (string $statement): bool => str_contains($statement, 'note')));
+        $next->apply();
+        self::assertSame([], $next->pendingSql());
+    }
+
+    public function testOnAFreshInstallTheStepsAreRecordedWithoutRunning(): void
+    {
+        $provider = new DemoSchema($this->connection, steps: true);
+
+        $provider->apply();
+
+        self::assertSame(['convert-dates'], $this->recorded());
+        self::assertSame(0, $this->runs(), 'The step did not run.');
+        self::assertSame([], $provider->pendingSql());
+    }
+
+    public function testOnAnExistingInstallAStepRunsOnceBeforeTheComparison(): void
+    {
+        // The previous version kept its dates as text.
+        $this->connection->executeStatement('CREATE TABLE demo_run (id INTEGER NOT NULL, started_at VARCHAR(19) NOT NULL, PRIMARY KEY (id))');
+        $this->connection->executeStatement("INSERT INTO demo_run (id, started_at) VALUES (1, '2026-11-30 10:00:00')");
+
+        $provider = new DemoSchema($this->connection, steps: true);
+        $dump = $provider->pendingSql();
+
+        self::assertContains('INSERT INTO demo_run (id, started_at) VALUES (99, CURRENT_TIMESTAMP)', $dump);
+        self::assertSame([], array_filter($dump, static fn (string $statement): bool => str_contains($statement, 'demo_run') && str_contains($statement, 'ALTER')), 'The table the step handles is left out of the dump\'s comparison.');
+
+        $provider->apply();
+        $provider->apply();
+
+        self::assertSame(['convert-dates'], $this->recorded());
+        self::assertSame(2, $this->runs(), 'The step ran once.');
+        self::assertSame([], $provider->pendingSql());
+    }
+
+    public function testTheUtcTypeWritesAndReadsInUtcWhateverPhpsZone(): void
+    {
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('Europe/Paris');
+
+        try {
+            $type = Type::getType(UtcDateTimeImmutableType::NAME);
+            $platform = $this->connection->getDatabasePlatform();
+
+            self::assertSame('2026-11-30 09:00:00', $type->convertToDatabaseValue(new \DateTimeImmutable('2026-11-30 10:00:00'), $platform));
+
+            $read = $type->convertToPHPValue('2026-11-30 09:00:00', $platform);
+            self::assertInstanceOf(\DateTimeImmutable::class, $read);
+            self::assertSame('2026-11-30T09:00:00+00:00', $read->format(\DATE_ATOM));
+            $precise = $type->convertToPHPValue('2026-11-30 09:00:00.123456', $platform);
+            self::assertInstanceOf(\DateTimeImmutable::class, $precise);
+            self::assertSame('2026-11-30T09:00:00.123+00:00', $precise->format('Y-m-d\TH:i:s.vP'));
+            self::assertNull($type->convertToPHPValue(null, $platform));
+        } finally {
+            date_default_timezone_set($zone);
+        }
+    }
+
+    private function runs(): int
+    {
+        $count = $this->connection->fetchOne('SELECT COUNT(*) FROM demo_run');
+        self::assertIsNumeric($count);
+
+        return (int) $count;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function recorded(): array
+    {
+        /** @var list<string> */
+        return $this->connection->fetchFirstColumn('SELECT step FROM '.DbalSchemaProvider::VERSION_TABLE." WHERE product = 'demo'");
+    }
+}
+
+final class DemoSchema extends DbalSchemaProvider
+{
+    public function __construct(Connection $connection, private readonly bool $withNote = false, private readonly bool $steps = false)
+    {
+        parent::__construct($connection);
+    }
+
+    public function product(): string
+    {
+        return 'demo';
+    }
+
+    protected function define(Schema $schema): void
+    {
+        $run = $schema->createTable('demo_run');
+        $run->addColumn('id', Types::INTEGER, ['autoincrement' => true]); // SQLite reads an integer primary key back as autoincremented
+        $run->addColumn('started_at', UtcDateTimeImmutableType::NAME);
+        $run->setPrimaryKey(['id']);
+
+        $step = $schema->createTable('demo_step');
+        $step->addColumn('id', Types::INTEGER, ['autoincrement' => true]);
+        $step->addColumn('run_id', Types::INTEGER);
+        $step->addColumn('report', Types::JSON, ['notnull' => false]);
+        if ($this->withNote) {
+            $step->addColumn('note', Types::TEXT, ['notnull' => false]);
+        }
+        $step->setPrimaryKey(['id']);
+        $step->addForeignKeyConstraint('demo_run', ['run_id'], ['id']);
+    }
+
+    protected function upgradeSteps(): array
+    {
+        if (!$this->steps) {
+            return [];
+        }
+
+        // Stands for a conversion: it leaves a mark so the test sees whether and how often it ran.
+        return [new UpgradeStep('convert-dates', ['demo_run'], static fn (): array => ['INSERT INTO demo_run (id, started_at) VALUES (99, CURRENT_TIMESTAMP)'])];
+    }
+}

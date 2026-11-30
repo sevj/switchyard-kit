@@ -362,3 +362,9 @@ general:
   probes: Sondes
   monitoring: Pour la supervision
   monitoring_text: 200 tant que rien n'est critique, 503 sinon, avec chaque contrôle ; jeton requis. Les sondes de chaque produit sont dans son bloc.
+schema:
+  health:
+    label: Tables en base
+    ok: Les tables de chaque produit correspondent à sa version.
+    product: '{1} %product% : 1 changement en attente|]1,Inf[ %product% : %count% changements en attente'
+    run: Lancez bin/console switchyard:setup.

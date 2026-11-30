@@ -16,6 +16,16 @@ All notable changes to this package are documented in this file. The format foll
 - `/switchyard/health` redirects (301) to `/switchyard#produits`, and "Health" leaves the suite's menu.
 
 ### Added
+- One install for every product's tables: `bin/console switchyard:setup` creates and updates the tables of
+  every installed product (`--dump-sql` for a migration, `--check` exits 1 when one is behind, `--product=`
+  for some only). A product declares its tables with `Schema\SchemaProviderInterface` (tag `switchyard.schema`,
+  autoconfigured), most simply by extending `Schema\DbalSchemaProvider`: the tables as they should be, plus
+  `Schema\UpgradeStep`s for the conversions a comparison cannot make, run once and recorded in
+  `switchyard_schema_version`. The kit's own user and partner tables are declared the same way.
+- The suite's health has a "Database tables" check: a warning naming the products whose tables are behind
+  their version (kept five minutes, forgotten by `switchyard:setup`).
+- The `utc_datetime_immutable` Doctrine type: the same column as `datetime_immutable`, always written and
+  read in UTC whatever PHP's time zone. Registered with DoctrineBundle's types and at boot.
 - `HealthCheck` takes an optional `durationMs`, shown next to the check, and a product may implement the new
   `Health\ProductHealthDetailsProviderInterface` (tag `switchyard.health_details`, autoconfigured): `headline()`
   (two short facts at most for its block's head), `facts()` (`HealthFact` label and value) and `probes()`

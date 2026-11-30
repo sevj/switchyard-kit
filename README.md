@@ -292,6 +292,51 @@ switchyard:
     products_order: [tollbooth, fluxx, signalbox, headway, flagman]   # the default
 ```
 
+## Database tables
+
+One command creates and updates the tables of every installed product, the kit's own included:
+
+```
+bin/console switchyard:setup               # every installed product, then a summary
+bin/console switchyard:setup --dump-sql    # the SQL only, to paste into a migration
+bin/console switchyard:setup --check       # exit code 1 when a product is behind (CI, deploy)
+bin/console switchyard:setup --product=flagman
+```
+
+A product declares its tables by extending `Schema\DbalSchemaProvider` (autoconfigured with the
+`switchyard.schema` tag through `Schema\SchemaProviderInterface`):
+
+```php
+final class FlagmanSchema extends DbalSchemaProvider
+{
+    public function product(): string { return 'flagman'; }
+
+    protected function define(Schema $schema): void
+    {
+        $rule = $schema->createTable('flagman_rule');
+        $rule->addColumn('created_at', UtcDateTimeImmutableType::NAME);
+        // ...
+    }
+
+    protected function upgradeSteps(): array
+    {
+        return [new UpgradeStep('0.3-utc-dates', ['flagman_rule'], static fn (Connection $connection): array => [
+            // the conversion the comparison cannot write, for $connection's platform
+        ])];
+    }
+}
+```
+
+- Missing tables are created, existing ones altered to match the definition; a table the product no
+  longer defines is never dropped.
+- An upgrade step runs once per database, before the comparison, and is recorded in
+  `switchyard_schema_version`. On a fresh install the steps are only recorded. With `--dump-sql`, the tables
+  a pending step names are left out of the comparison: the step brings them to their definition.
+- The suite's health shows a "Database tables" warning while a product is behind.
+
+Dates: the `utc_datetime_immutable` type is the same column as `datetime_immutable`, always written and read
+in UTC whatever PHP's time zone.
+
 ## Versioning
 
 Semantic Versioning, from 1.0. The public API is:

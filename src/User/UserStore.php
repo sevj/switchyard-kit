@@ -32,7 +32,17 @@ final readonly class UserStore
     public function setupSql(): array
     {
         $schema = new Schema();
-        $table = $schema->createTable($this->table);
+        self::define($schema, $this->table);
+
+        return $schema->toSql($this->connection->getDatabasePlatform());
+    }
+
+    /**
+     * Adds the user table to a schema, as `switchyard:setup` and setupSql() create it.
+     */
+    public static function define(Schema $schema, string $name): void
+    {
+        $table = $schema->createTable($name);
         $table->addColumn('id', Types::INTEGER, ['autoincrement' => true]);
         $table->addColumn('email', Types::STRING, ['length' => 180]);
         $table->addColumn('password', Types::STRING, ['length' => 255]);
@@ -45,9 +55,7 @@ final readonly class UserStore
         $table->addColumn('created_at', Types::DATETIME_IMMUTABLE);
         $table->addColumn('last_login_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $table->setPrimaryKey(['id']);
-        $table->addUniqueIndex(['email'], 'uniq_'.$this->table.'_email');
-
-        return $schema->toSql($this->connection->getDatabasePlatform());
+        $table->addUniqueIndex(['email'], 'uniq_'.$name.'_email');
     }
 
     /**

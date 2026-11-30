@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Tests\Functional;
 
 use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Partner\PartnerStore;
+use Switchyard\Kit\Schema\SchemaHealth;
 use Switchyard\Kit\Tests\Fixtures\UsersKernel;
 use Switchyard\Kit\User\AccessLevel;
 use Switchyard\Kit\User\UserManager;
@@ -32,6 +34,13 @@ final class SuitePagesTest extends TestCase
         $store = $this->container()->get('switchyard_kit.user_store');
         self::assertInstanceOf(UserStore::class, $store);
         $store->setup();
+        $partners = $this->container()->get('switchyard_kit.partner_store');
+        self::assertInstanceOf(PartnerStore::class, $partners);
+        $partners->setup();
+        // The schema check keeps its answer in the cache, which outlives the test database.
+        $schema = $this->container()->get('switchyard_kit.schema_health');
+        self::assertInstanceOf(SchemaHealth::class, $schema);
+        $schema->forget();
         $manager = $this->container()->get('switchyard_kit.user_manager');
         self::assertInstanceOf(UserManager::class, $manager);
         $manager->create('admin@example.com', 'admin-password', 'Admin', suiteAdmin: true);
@@ -127,7 +136,7 @@ final class SuitePagesTest extends TestCase
         self::assertSame('critical', $body['status']);
         // The products in their order, each one's worst check first; every product, whoever asks.
         self::assertSame(
-            ['alpha/failed_runs/warning', 'alpha/workers/ok', 'beta/storage/critical'],
+            ['switchyard/schema/ok', 'alpha/failed_runs/warning', 'alpha/workers/ok', 'beta/storage/critical'],
             array_map(static fn (array $check): string => $check['product'].'/'.$check['id'].'/'.$check['status'], $body['checks']),
         );
 
