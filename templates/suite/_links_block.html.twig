@@ -1,7 +1,7 @@
 {% trans_default_domain 'switchyard' %}
 {#- The "Tracks" block of an object (sy_links): what arrives at it and what leaves it, one line per link. -#}
 <section class="sy-panel" aria-labelledby="sy-links-title">
-<div class="sy-ph"><h2 id="sy-links-title">{{ 'links.block.title'|trans }} <small>{{ 'links.block.window'|trans }}</small></h2><a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_home') }}">{{ 'links.partner.whole'|trans }} →</a></div>
+<div class="sy-ph"><h2 id="sy-links-title">{{ 'links.block.title'|trans }} <small>{{ 'links.block.window'|trans }}</small></h2><a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_yard') }}">{{ 'links.partner.whole'|trans }} →</a></div>
 {% for direction in ['incoming', 'outgoing'] %}
 {% if block[direction] is not empty %}
 <div class="sy-pad" style="padding-bottom: 0"><span class="sy-th">{{ ('links.block.' ~ direction)|trans }}</span></div>

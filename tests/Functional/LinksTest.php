@@ -112,10 +112,10 @@ final class LinksTest extends TestCase
         self::assertSame(['product' => 'beta', 'kind' => 'calls'], $states[0]->attributes);
     }
 
-    public function testTheOverviewDrawsTheYardPlanWithItsSentence(): void
+    public function testTheYardPageDrawsThePlanWithItsSentence(): void
     {
         $client = new KernelBrowser($this->kernel());
-        $client->request('GET', '/switchyard');
+        $client->request('GET', '/switchyard/yard');
         $html = (string) $client->getResponse()->getContent();
 
         self::assertSame(200, $client->getResponse()->getStatusCode(), $html);
@@ -145,10 +145,10 @@ final class LinksTest extends TestCase
         self::assertSame('beta:client:crm system:legacy_erp', $twig->createTemplate("{{ sy_class_links('".addslashes(PushStep::class)."')|join(' ') }}")->render());
     }
 
-    public function testTheHealthPageListsTheUndeclaredLinks(): void
+    public function testTheGeneralPageListsTheUndeclaredLinks(): void
     {
         $client = new KernelBrowser($this->kernel());
-        $client->request('GET', '/switchyard/health');
+        $client->request('GET', '/switchyard');
         $html = (string) $client->getResponse()->getContent();
 
         self::assertSame(200, $client->getResponse()->getStatusCode());

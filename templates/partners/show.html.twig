@@ -22,7 +22,7 @@
 
 {% if yard and not yard.empty %}
 <section class="sy-panel" aria-labelledby="partner-yard">
-<div class="sy-ph"><h2 id="partner-yard">{{ 'links.partner.title'|trans }} <small>{{ 'links.map.links'|trans({'%count%': yard.links}) }}</small></h2><a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_home') }}">{{ 'links.partner.whole'|trans }} →</a></div>
+<div class="sy-ph"><h2 id="partner-yard">{{ 'links.partner.title'|trans }} <small>{{ 'links.map.links'|trans({'%count%': yard.links}) }}</small></h2><a class="sy-m" style="font-size: 12px" href="{{ path('switchyard_yard') }}">{{ 'links.partner.whole'|trans }} →</a></div>
 {% include '@SwitchyardKit/suite/_yard.html.twig' with {yard: yard, toggle_route: null} only %}
 </section>
 {% endif %}

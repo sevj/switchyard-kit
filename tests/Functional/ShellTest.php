@@ -167,13 +167,13 @@ final class ShellTest extends TestCase
     public function testTheSuitePagesFollowTheBrowsersLanguageWithoutTheSuitesUsers(): void
     {
         $kernel = new TestKernel(2);
-        $request = Request::create('/switchyard/health');
+        $request = Request::create('/switchyard');
         $request->headers->set('Accept-Language', 'fr-FR,fr;q=0.9');
         $response = $kernel->handle($request);
         $kernel->shutdown();
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
-        self::assertStringContainsString('<h1>Santé de la suite</h1>', (string) $response->getContent());
+        self::assertStringContainsString('<h2>Produits</h2>', (string) $response->getContent());
     }
 
     /**

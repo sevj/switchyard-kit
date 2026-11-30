@@ -32,6 +32,7 @@ shell:
   nav:
     overview: Vue d'ensemble
     health: Santé
+    yard: Plan de voies
     partners: Partenaires
     users: Utilisateurs
     account: Mon compte
@@ -320,3 +321,33 @@ links:
       step: étape
       run: exécution
       execution: exécution
+  page:
+    crumb: plan de voies
+general:
+  sentence:
+    none: Aucun produit ne donne encore sa santé.
+    none_text: Les contrôles des produits s'affichent ici une fois installés.
+    fine: Tout va bien.
+    fine_text: '%checks% contrôles au vert sur %products% produits.'
+    critical: '{1} Un problème critique.|]1,Inf[ %count% problèmes critiques.'
+    watch: '{1} Un point à surveiller.|]1,Inf[ %count% points à surveiller.'
+    nothing_critical: Rien de critique.
+    worst: 'Le plus sérieux : %what%, %detail%'
+    blocked: '{1} 1 voie bloquée sur le plan|]1,Inf[ %count% voies bloquées sur le plan'
+    see: 'Voir %what%'
+  attention: À surveiller
+  attention_count: '{1} 1 · le plus grave d''abord|]1,Inf[ %count% · le plus grave d''abord'
+  more: '+ %count% autres'
+  products: Produits
+  products_sub: '%checks% contrôles · vérifiés à %time% · un produit avec un problème s''ouvre seul'
+  checks: '{1} 1 contrôle|]1,Inf[ %count% contrôles'
+  ok_checks: '{1} + 1 contrôle ok|]1,Inf[ + %count% contrôles ok'
+  badge:
+    warning: '{1} 1 avertissement|]1,Inf[ %count% avertissements'
+    critical: '{1} 1 critique|]1,Inf[ %count% critiques'
+    info: '{1} 1 note|]1,Inf[ %count% notes'
+    ok: ok
+  facts: Faits
+  probes: Sondes
+  monitoring: Pour la supervision
+  monitoring_text: 200 tant que rien n'est critique, 503 sinon, avec chaque contrôle ; jeton requis. Les sondes de chaque produit sont dans son bloc.

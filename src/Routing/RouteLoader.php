@@ -33,6 +33,8 @@ final class RouteLoader extends Loader
 
         // The suite's pages: wherever the host imports the kit's routes.
         $this->add($routes, 'switchyard_home', '', SuitePages::class.'::home');
+        $this->add($routes, 'switchyard_yard', '/yard', SuitePages::class.'::yard');
+        // The suite's health is on the general page now: /health stays, as a permanent redirect there.
         $this->add($routes, 'switchyard_health', '/health', SuitePages::class.'::health');
         $this->add($routes, 'switchyard_health_json', '/health.json', SuitePages::class.'::healthJson');
         $this->add($routes, 'switchyard_search', '/search', SuitePages::class.'::search');

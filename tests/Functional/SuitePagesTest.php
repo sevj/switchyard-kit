@@ -54,29 +54,36 @@ final class SuitePagesTest extends TestCase
         self::assertSame('/switchyard', $this->client->getResponse()->headers->get('Location'));
     }
 
-    public function testTheOverviewShowsWhatNeedsAttentionWorstFirstThenTheCardsAndActivity(): void
+    public function testTheGeneralPageSaysHowTheSuiteIsThenWhatNeedsSomeoneThenEachProductsHealth(): void
     {
         $this->login('admin@example.com');
         $this->client->request('GET', '/switchyard');
         $html = $this->content();
 
         self::assertSame(200, $this->httpStatus());
+        // The sentence counts the critical problems, and points at the worst.
+        self::assertStringContainsString('One critical problem.', $html);
+        self::assertStringContainsString('The most serious: storage, the database does not answer', $html);
         // Needs attention: beta's critical check before alpha's warning; alpha's ok check is left out.
-        self::assertLessThan(strpos($html, 'sync failed twice'), strpos($html, 'the database does not answer'));
-        self::assertStringNotContainsString('2 alive', $html);
-        // Alpha's card keeps three figures out of four, and its line.
-        self::assertStringContainsString('Runs today', $html);
-        self::assertStringNotContainsString('Ignored', $html);
-        self::assertStringContainsString('Next run', $html);
-        // Beta's lines have no time: its card leaves the time column out instead of an empty one.
-        self::assertMatchesRegularExpression('~<div class="sy-feed-row untimed"><span class="sy-dot bad"></span><span>Endpoint orders failing</span>~', $html);
-        self::assertMatchesRegularExpression('~<div class="sy-feed-row"><time>14:00</time>~', $html);
-        // Activity, newest first across products.
-        self::assertLessThan(strpos($html, 'key rotated'), strpos($html, 'sync completed'));
-        self::assertLessThan(strpos($html, 'sync failed<'), strpos($html, 'key rotated'));
-        // The kit's menu leads with the overview and the health page.
+        $attention = substr($html, (int) strpos($html, 'id="gp-attention"'), (int) strpos($html, 'id="produits"') - (int) strpos($html, 'id="gp-attention"'));
+        self::assertLessThan(strpos($attention, 'sync failed twice'), strpos($attention, 'the database does not answer'));
+        self::assertStringNotContainsString('2 alive', $attention);
+        // One block per product, open when it has a problem: its problems, its ok checks folded, its duration,
+        // its headline (two facts at most), its facts and its probes.
+        self::assertStringContainsString('<details class="sy-panel gp-prod" id="alpha" open>', $html);
+        self::assertStringContainsString('2 checks · 2 workers · queue empty</span>', $html);
+        self::assertStringNotContainsString('one too many', $html);
+        self::assertStringContainsString('+ 1 check ok · workers', $html);
+        self::assertStringContainsString('1,3 ms', $html);
+        self::assertStringContainsString('doctrine · default', $html);
+        self::assertStringContainsString('/alpha/health/ready', $html);
+        self::assertStringContainsString('For monitoring tools', $html);
+        // The day's figures and the activity are gone.
+        self::assertStringNotContainsString('Runs today', $html);
+        self::assertStringNotContainsString('key rotated', $html);
+        // The kit's menu: the overview, then the yard plan; no health page any more.
         self::assertStringContainsString('href="/switchyard" aria-current="page"', $html);
-        self::assertStringContainsString('href="/switchyard/health"', $html);
+        self::assertStringNotContainsString('href="/switchyard/health"', $html);
         // The suite bar's field opens switchyard-ui's Ctrl K dialog, with the kit's texts.
         self::assertStringContainsString('data-suite-search="/switchyard/search"', $html);
         preg_match('/data-suite-search-text="([^"]+)"/', $html, $text);
@@ -95,29 +102,15 @@ final class SuitePagesTest extends TestCase
         self::assertSame(200, $this->httpStatus());
         self::assertStringContainsString('sync failed twice', $html);
         self::assertStringNotContainsString('the database does not answer', $html);
-        self::assertStringNotContainsString('key rotated', $html);
-
-        $this->client->request('GET', '/switchyard/health');
-        self::assertStringContainsString('sync failed twice', $this->content());
-        self::assertStringNotContainsString('the database does not answer', $this->content());
     }
 
-    public function testTheHealthPageGroupsChecksByProductAndCanShowOnlyProblems(): void
+    public function testTheHealthPageMovedToTheGeneralPage(): void
     {
         $this->login('admin@example.com');
         $this->client->request('GET', '/switchyard/health');
-        $html = $this->content();
 
-        self::assertSame(200, $this->httpStatus());
-        self::assertStringContainsString('CRITICAL', $html);
-        self::assertStringContainsString('2 problems', $html);
-        self::assertStringContainsString('1 warning · 1 ok', $html);
-        self::assertStringContainsString('2 alive', $html);
-        self::assertStringContainsString('GET /switchyard/health.json', $html);
-
-        $this->client->request('GET', '/switchyard/health?show=problems');
-        self::assertStringNotContainsString('2 alive', $this->content());
-        self::assertStringContainsString('sync failed twice', $this->content());
+        self::assertSame(301, $this->httpStatus());
+        self::assertSame('/switchyard#produits', $this->client->getResponse()->headers->get('Location'));
     }
 
     public function testTheHealthEndpointNeedsItsTokenAndAnswers503WhenACheckIsCritical(): void

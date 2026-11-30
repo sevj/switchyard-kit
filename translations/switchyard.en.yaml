@@ -32,6 +32,7 @@ shell:
   nav:
     overview: Overview
     health: Health
+    yard: Yard plan
     partners: Partners
     users: Users
     account: My account
@@ -320,3 +321,33 @@ links:
       step: step
       run: run
       execution: run
+  page:
+    crumb: yard plan
+general:
+  sentence:
+    none: No product reports its health yet.
+    none_text: The products' checks show here once they are installed.
+    fine: All is well.
+    fine_text: '%checks% checks are fine across %products% products.'
+    critical: '{1} One critical problem.|]1,Inf[ %count% critical problems.'
+    watch: '{1} One thing to watch.|]1,Inf[ %count% things to watch.'
+    nothing_critical: Nothing critical.
+    worst: 'The most serious: %what%, %detail%'
+    blocked: '{1} 1 track blocked on the yard plan|]1,Inf[ %count% tracks blocked on the yard plan'
+    see: 'See %what%'
+  attention: Needs attention
+  attention_count: '{1} 1 · worst first|]1,Inf[ %count% · worst first'
+  more: '+ %count% more'
+  products: Products
+  products_sub: '%checks% checks · checked at %time% · a product with a problem opens by itself'
+  checks: '{1} 1 check|]1,Inf[ %count% checks'
+  ok_checks: '{1} + 1 check ok|]1,Inf[ + %count% checks ok'
+  badge:
+    warning: '{1} 1 warning|]1,Inf[ %count% warnings'
+    critical: '{1} 1 critical|]1,Inf[ %count% critical'
+    info: '{1} 1 note|]1,Inf[ %count% notes'
+    ok: ok
+  facts: Facts
+  probes: Probes
+  monitoring: For monitoring tools
+  monitoring_text: 200 as long as nothing is critical, 503 otherwise, with every check; a token is needed. Each product's probes are in its block.

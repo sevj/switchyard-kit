@@ -34,7 +34,7 @@ final class AlphaHealth implements HealthCheckProviderInterface
 
     public function checks(): iterable
     {
-        yield new HealthCheck('workers', 'workers', HealthStatus::Ok, '2 alive');
+        yield new HealthCheck('workers', 'workers', HealthStatus::Ok, '2 alive', durationMs: 1.25);
         yield new HealthCheck('failed_runs', 'failed runs', HealthStatus::Warning, 'sync failed twice', '/alpha/items');
     }
 }
@@ -193,5 +193,28 @@ final class BetaAccountSection implements AccountSectionProviderInterface
     public function sections(): iterable
     {
         yield new AccountSection('beta_alerts', 'Beta alerts', '/beta');
+    }
+}
+
+final class AlphaDetails implements \Switchyard\Kit\Health\ProductHealthDetailsProviderInterface
+{
+    public function product(): string
+    {
+        return 'alpha';
+    }
+
+    public function headline(): array
+    {
+        return ['2 workers', 'queue empty', 'one too many'];
+    }
+
+    public function facts(): array
+    {
+        return [new \Switchyard\Kit\Health\HealthFact('storage', 'doctrine · default')];
+    }
+
+    public function probes(): array
+    {
+        return [new \Switchyard\Kit\Health\HealthProbe('GET', '/alpha/health/ready', '503 only when critical')];
     }
 }

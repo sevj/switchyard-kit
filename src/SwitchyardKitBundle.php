@@ -47,6 +47,7 @@ use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\ProductAccess;
 use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\Suite\GeneralPage;
 use Switchyard\Kit\Suite\OrderedProviders;
 use Switchyard\Kit\Suite\Overview;
 use Switchyard\Kit\Suite\SuiteProducts;
@@ -343,6 +344,15 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->tag('kernel.reset', ['method' => 'reset']);
         $services->alias(HealthReport::class, 'switchyard_kit.health_report');
 
+        $services->set('switchyard_kit.general_page', GeneralPage::class)
+            ->args([
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.health_report'),
+                tagged_iterator('switchyard.health_details'),
+                service('switchyard_kit.links')->nullOnInvalid(),
+                service('logger')->nullOnInvalid(),
+            ]);
+
         $services->set('switchyard_kit.overview', Overview::class)
             ->args([
                 service('switchyard_kit.suite_products'),
@@ -360,11 +370,12 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('twig'),
                 service('switchyard_kit.suite_products'),
                 service('switchyard_kit.health_report'),
-                service('switchyard_kit.overview'),
+                service('switchyard_kit.general_page'),
                 service('switchyard_kit.suite_search'),
                 $health['token'],
                 service('switchyard_kit.mark_renderer'),
                 service('switchyard_kit.yard_view')->nullOnInvalid(),
+                service('router'),
             ])
             ->public()
             ->tag('controller.service_arguments');

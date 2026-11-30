@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Controller;
 
-use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Health\HealthStatus;
 use Switchyard\Kit\Link\YardView;
 use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
-use Switchyard\Kit\Suite\Overview;
+use Switchyard\Kit\Suite\GeneralPage;
 use Switchyard\Kit\Suite\SuiteProducts;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
 /**
@@ -30,41 +31,48 @@ final readonly class SuitePages
         private Environment $twig,
         private SuiteProducts $products,
         private HealthReport $health,
-        private Overview $overview,
+        private GeneralPage $general,
         private SuiteSearch $search,
         private ?string $healthToken = null,
         private ?MarkRenderer $marks = null,
         private ?YardView $yard = null,
+        private ?UrlGeneratorInterface $urls = null,
     ) {
     }
 
-    public function home(Request $request): Response
+    /**
+     * The general page: how the suite is doing, what needs someone, and each product's health.
+     */
+    public function home(): Response
     {
-        $open = array_values(array_filter(explode(',', (string) $request->query->get('open', '')), static fn (string $id): bool => 1 === preg_match('/^[a-z][a-z0-9_]*$/', $id)));
-
-        return new Response($this->twig->render('@SwitchyardKit/suite/home.html.twig', [
-            'yard' => $this->yard?->suite($open),
-            'attention' => $this->health->attention(),
-            'reporting' => [] !== $this->health->byProduct(),
-            'cards' => $this->overview->cards(),
-            'activity' => $this->overview->activity(),
+        return new Response($this->twig->render('@SwitchyardKit/suite/home.html.twig', $this->general->build() + [
             'installed' => \count($this->products->all()),
+            'json' => null !== $this->healthToken,
+            'yard_available' => null !== $this->yard,
         ]));
     }
 
-    public function health(Request $request): Response
+    /**
+     * The yard plan on its own page.
+     */
+    public function yard(Request $request): Response
     {
-        $problems = 'problems' === $request->query->get('show');
-        $byProduct = $this->health->byProduct();
+        if (null === $this->yard) {
+            throw new NotFoundHttpException('The yard plan needs switchyard-contracts.');
+        }
+        $open = array_values(array_filter(explode(',', (string) $request->query->get('open', '')), static fn (string $id): bool => 1 === preg_match('/^[a-z][a-z0-9_]*$/', $id)));
 
-        return new Response($this->twig->render('@SwitchyardKit/suite/health.html.twig', [
-            'groups' => $byProduct,
-            'shown' => $problems ? array_filter(array_map(static fn (array $checks): array => array_values(array_filter($checks, static fn (HealthCheck $check): bool => $check->status->severity() >= HealthStatus::Warning->severity())), $byProduct)) : $byProduct,
-            'status' => $this->health->status(),
-            'problems' => $problems,
-            'products' => $this->products->all(),
-            'json' => null !== $this->healthToken,
-        ]));
+        return new Response($this->twig->render('@SwitchyardKit/suite/yard.html.twig', ['yard' => $this->yard->suite($open)]));
+    }
+
+    /**
+     * The suite's health moved to the general page: its products section.
+     */
+    public function health(): Response
+    {
+        $home = $this->urls?->generate('switchyard_home') ?? '/switchyard';
+
+        return new RedirectResponse($home.'#produits', 301);
     }
 
     public function search(Request $request): Response

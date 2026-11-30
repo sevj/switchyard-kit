@@ -6,6 +6,15 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- `/switchyard` is the suite's general page: one sentence on how the suite is doing (with the tracks blocked on
+  the yard plan), what needs attention (three lines, then "+ N more"), and one folding block per product with its
+  checks (problems first, durations, the ok ones folded), its facts and its probes, open when it has a problem
+  and reachable as `/switchyard#<product>`; a line for monitoring tools points at `/switchyard/health.json`. The
+  products' cards with the day's figures and the activity feed are gone.
+- The yard plan has its own page, `/switchyard/yard`, with "Yard plan" in the suite's menu under the overview.
+- `/switchyard/health` redirects (301) to `/switchyard#produits`, and "Health" leaves the suite's menu.
+
 ### Added
 - `HealthCheck` takes an optional `durationMs`, shown next to the check, and a product may implement the new
   `Health\ProductHealthDetailsProviderInterface` (tag `switchyard.health_details`, autoconfigured): `headline()`
