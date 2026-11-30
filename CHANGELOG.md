@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-01
+
 ### Fixed
 - The "Started" block (`sy_caused()`) showed each object one word per line: its rows lacked the first cell of the
   feed row grid. The count of identical objects now sits in that cell ("× 36", "× 50+").
