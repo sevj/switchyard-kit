@@ -421,5 +421,5 @@ caused:
   count: '{1} 1 objet|]1,Inf[ %count% objets'
   count_more: '%count% objets ou plus'
   times: '× %count%'
-  times_more: '× %count% ou plus'
+  times_more: '× %count%+'
   see_all: Tout voir

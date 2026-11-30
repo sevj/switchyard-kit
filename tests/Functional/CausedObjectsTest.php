@@ -53,7 +53,8 @@ final class CausedObjectsTest extends TestCase
 
         $block = $this->twig()->createTemplate("{{ sy_caused('alpha:step:42/sync') }}")->render();
         self::assertStringContainsString('50 objects or more', $block);
-        self::assertStringContainsString('× 50 or more', $block);
+        self::assertStringContainsString('× 50+', $block);
+        self::assertStringContainsString('<div class="sy-feed-row"><span class="sy-mu">× 50+</span><span class="sy-dot neutral"></span>', $block, 'Three cells, as the feed row grid has: the count, the dot, the object.');
         self::assertStringContainsString('href="/beta/calls?cause=alpha:step:42/sync"', $block);
         self::assertSame(1, substr_count($block, 'PUT /stock · 200'), 'one line for the sixty calls');
     }
