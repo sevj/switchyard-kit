@@ -165,13 +165,15 @@ final readonly class YardPlan
             ];
         }
 
-        // Partners and systems on both sides, centred on the middle row; past SIDE_MAX, the rest fold.
+        // Partners and systems on both sides, centred on the middle row; past SIDE_MAX partners, the rest fold.
+        // The host's systems never fold: there are few, and each is a station of its own.
         $sides = [];
         $folded = [];
         foreach ([0 => $inbound, 4 => $outbound] as $column => $ends) {
             uksort($ends, static fn (string $a, string $b): int => [str_starts_with($a, 'system:'), $a] <=> [str_starts_with($b, 'system:'), $b]);
-            $shown = null === $partner && \count($ends) > self::SIDE_MAX ? \array_slice($ends, 0, self::SIDE_MAX - 1, true) : $ends;
-            $rest = array_diff_key($ends, $shown);
+            $partners = array_filter($ends, static fn (LinkEnd $end): bool => LinkEndType::Partner === $end->type);
+            $rest = null === $partner && \count($partners) > self::SIDE_MAX ? \array_slice($partners, self::SIDE_MAX - 1, null, true) : [];
+            $shown = array_diff_key($ends, $rest);
             $count = \count($shown) + ([] === $rest ? 0 : 1);
             $top = max(16, $rowY['middle'] + intdiv($rowHeight('middle'), 2) - intdiv(($count - 1) * self::SIDE_GAP, 2) - 10);
             $i = 0;
