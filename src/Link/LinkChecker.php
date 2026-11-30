@@ -9,6 +9,7 @@ use Switchyard\Contracts\Link\Link;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkEndType;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Partner\PartnerDirectory;
 use Switchyard\Kit\Suite\SuiteProducts;
 
@@ -69,7 +70,7 @@ final readonly class LinkChecker
                 LinkEndType::Object => $this->resolves($end) ? null : new LinkProblem(LinkProblem::UNRESOLVED, \sprintf('"%s" does not resolve: renamed or removed without its declaration, or its product is not installed.', $name)),
                 LinkEndType::System => isset($this->registry->systems()[$end->key]) ? null : new LinkProblem(LinkProblem::UNKNOWN_SYSTEM, \sprintf('"%s" is not declared under switchyard.systems.', $name)),
                 LinkEndType::Partner => \in_array($end->key, $partnerKeys ??= $this->partnerKeys(), true) || null === $this->partners ? null : new LinkProblem(LinkProblem::UNKNOWN_PARTNER, \sprintf('The partner "%s" is not described under switchyard.partners.', $end->key), false),
-                LinkEndType::Product => null !== $this->products && !isset($this->products->all()[$end->key]) ? new LinkProblem(LinkProblem::UNRESOLVED, \sprintf('"%s": this product is not installed.', $name)) : null,
+                LinkEndType::Product => null !== $this->products && HealthReport::SUITE !== $end->key && !isset($this->products->all()[$end->key]) ? new LinkProblem(LinkProblem::UNRESOLVED, \sprintf('"%s": this product is not installed.', $name)) : null,
             };
             if (null !== $problem) {
                 $problems[] = $problem;
