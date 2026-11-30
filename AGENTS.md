@@ -44,6 +44,7 @@ docker compose run --rm php composer cs-fix
   | `User` | The suite's users through DBAL (`UserStore`, `UserManager`, `UserProvider`), access levels per product, login listener, language preference |
   | `Partner` | Partners from the configuration and edited on the screens (`PartnerDirectory`, `PartnerStore`), and the products' sections about a partner |
   | `Link` | The links between products and partners declared in code (`CollectLinkAttributesPass`, `LinkRegistry`), their check, health and signals, and the yard plan (`YardPlan`, `YardView`) |
+  | `Correlation` | What an object started in the other products (`CausedObjects`, `sy_caused()`), from switchyard-contracts' `CausedObjectsProviderInterface` |
   | `Schema`, `Doctrine` | `switchyard:setup`: `SchemaProviderInterface`, `DbalSchemaProvider`, `UpgradeStep`, the kit's own tables (`KitSchema`), the "Database tables" health check; the `utc_datetime_immutable` type |
   | `Controller`, `Routing`, `Twig` | The suite pages, login, users and partners screens; the `switchyard` route type (`RouteLoader`); `sy_shell()`, `sy_product()`, `sy_mark()` and the link helpers |
   | `Command`, `Test` | `switchyard:*` commands; `AssertsLinks` for the products' tests |

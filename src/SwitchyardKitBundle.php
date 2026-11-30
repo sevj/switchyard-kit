@@ -6,6 +6,7 @@ namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
+use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
@@ -23,6 +24,8 @@ use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
+use Switchyard\Kit\Correlation\CausedListProviderInterface;
+use Switchyard\Kit\Correlation\CausedObjects;
 use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
@@ -62,6 +65,7 @@ use Switchyard\Kit\Suite\OrderedProviders;
 use Switchyard\Kit\Suite\Overview;
 use Switchyard\Kit\Suite\SuiteProducts;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
+use Switchyard\Kit\Twig\CausedExtension;
 use Switchyard\Kit\Twig\LinkExtension;
 use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\Update\LatestReleases;
@@ -245,6 +249,10 @@ final class SwitchyardKitBundle extends AbstractBundle
         if (interface_exists(PartnerSectionProviderInterface::class)) {
             $builder->registerForAutoconfiguration(PartnerSectionProviderInterface::class)->addTag('switchyard.partner_section_provider');
         }
+        if (interface_exists(CausedObjectsProviderInterface::class)) {
+            $builder->registerForAutoconfiguration(CausedObjectsProviderInterface::class)->addTag('switchyard.caused_objects_provider');
+        }
+        $builder->registerForAutoconfiguration(CausedListProviderInterface::class)->addTag('switchyard.caused_list_provider');
 
         /** @var array{enabled: bool, connection: string, table: string} $security */
         $security = $config['security'];
@@ -284,6 +292,22 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.twig.shell', ShellExtension::class)
             // The alerting product (Flagman) registers it; without it, sy_alert_rule_url() gives null.
             ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid()])
+            ->tag('twig.extension');
+
+        // sy_caused(), sy_caused_objects(): what an object started in the other products; empty without switchyard-contracts.
+        if (interface_exists(CausedObjectsProviderInterface::class)) {
+            $services->set('switchyard_kit.caused_objects', CausedObjects::class)
+                ->args([
+                    tagged_iterator('switchyard.caused_objects_provider'),
+                    tagged_iterator('switchyard.reference_resolver'),
+                    service('logger')->nullOnInvalid(),
+                    tagged_iterator('switchyard.caused_list_provider'),
+                ])
+                ->public();
+            $services->alias(CausedObjects::class, 'switchyard_kit.caused_objects')->public();
+        }
+        $services->set('switchyard_kit.twig.caused', CausedExtension::class)
+            ->args([service('switchyard_kit.caused_objects')->nullOnInvalid()])
             ->tag('twig.extension');
 
         // sy_links(), sy_link_to(), sy_class_links(): empty without switchyard-contracts' Link.

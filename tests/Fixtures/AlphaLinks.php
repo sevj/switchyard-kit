@@ -58,7 +58,8 @@ final class AlphaLinks implements LinkProviderInterface, LinkActivityProviderInt
     public function resolve(ObjectReference $reference): ?ResolvedReference
     {
         return \in_array($reference->product, ['alpha', 'beta'], true) && 'missing' !== $reference->id
-            ? new ResolvedReference($reference, '/'.$reference->product.'/items/'.$reference->id, $reference->id)
+            // Beta's calls "same-…" all read alike, as calls to one endpoint do.
+            ? new ResolvedReference($reference, '/'.$reference->product.'/items/'.$reference->id, str_starts_with($reference->id, 'same-') ? 'PUT /stock · 200' : $reference->id)
             : null;
     }
 }

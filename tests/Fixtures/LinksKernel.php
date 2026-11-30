@@ -81,6 +81,7 @@ final class LinksKernel extends Kernel
         $services->set(BetaProduct::class);
         $services->set(AlphaLinks::class)->tag('switchyard.reference_resolver');
         $services->set(PushStep::class);
+        $services->set(BetaCausedObjects::class);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
