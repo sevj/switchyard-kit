@@ -55,6 +55,9 @@ final class LinksTest extends TestCase
         self::assertSame(LinkState::Blocked, $states['partner:acme|delivers|alpha:source:orders']);
         self::assertSame(LinkState::Flowing, $states['alpha:source:orders|starts|beta:job:import']);
         self::assertSame(LinkState::Quiet, $states['beta:client:crm|sends|partner:crm']);
+        // Seen with a run as its cause, counted on the declared job.
+        self::assertSame(LinkState::Flowing, $states['beta:job:import|calls|beta:client:crm']);
+        self::assertArrayNotHasKey('beta:execution:43|calls|beta:client:crm', $states);
         self::assertSame(LinkState::Undeclared, $states['beta:job:import|calls|partner:ghost']);
     }
 

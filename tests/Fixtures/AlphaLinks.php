@@ -13,6 +13,7 @@ use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
 use Switchyard\Contracts\Reference\ResolvedReference;
+use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
 
 /**
@@ -21,8 +22,13 @@ use Switchyard\Kit\Link\LinkOriginProviderInterface;
  * the host's legacy ERP. What alpha saw: acme's last delivery failed, and the job called a partner nobody
  * declared.
  */
-final class AlphaLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface, ObjectReferenceResolverInterface
+final class AlphaLinks implements LinkProviderInterface, LinkActivityProviderInterface, LinkOriginProviderInterface, LinkCauseResolverInterface, ObjectReferenceResolverInterface
 {
+    public function origin(ObjectReference $cause): ?LinkEnd
+    {
+        return 'beta' === $cause->product && 'execution' === $cause->type ? LinkEnd::fromString('beta:job:import') : null;
+    }
+
     public function links(): iterable
     {
         yield new Link(LinkEnd::partner('acme'), LinkEnd::fromString('alpha:source:orders'), LinkKind::Delivers, 'alpha');
@@ -37,7 +43,9 @@ final class AlphaLinks implements LinkProviderInterface, LinkActivityProviderInt
         $at = new \DateTimeImmutable('-10 minutes');
         yield new LinkActivity(new Link(LinkEnd::partner('acme'), LinkEnd::fromString('alpha:source:orders'), LinkKind::Delivers, 'alpha'), 4, 1, $at, new \DateTimeImmutable('-2 minutes'));
         yield new LinkActivity(new Link(LinkEnd::fromString('alpha:source:orders'), LinkEnd::fromString('beta:job:import'), LinkKind::Starts, 'alpha'), 3, 0, new \DateTimeImmutable('-1 minute'));
-        yield new LinkActivity(new Link(LinkEnd::fromString('beta:job:import'), LinkEnd::partner('ghost'), LinkKind::Calls, 'beta'), 2, 0, $at);
+        // Recorded with the run as its cause: counted on the job it belongs to (origin()).
+        yield new LinkActivity(new Link(LinkEnd::fromString('beta:execution:42'), LinkEnd::partner('ghost'), LinkKind::Calls, 'beta'), 2, 0, $at);
+        yield new LinkActivity(new Link(LinkEnd::fromString('beta:execution:43'), LinkEnd::fromString('beta:client:crm'), LinkKind::Calls, 'beta'), 1, 0, $at);
     }
 
     public function origins(string $class): iterable

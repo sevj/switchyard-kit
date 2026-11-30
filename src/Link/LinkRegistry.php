@@ -35,6 +35,7 @@ final class LinkRegistry
      * @param iterable<LinkOriginProviderInterface>             $originProviders
      * @param array<class-string, list<AttributeDeclaration>>   $attributes        collected by CollectLinkAttributesPass
      * @param array<string, array{name: ?string, kind: string}> $systems           switchyard.systems
+     * @param iterable<LinkCauseResolverInterface>              $causeResolvers    turn a recorded cause (a run) into its declared end
      */
     public function __construct(
         private readonly iterable $providers,
@@ -43,6 +44,7 @@ final class LinkRegistry
         private readonly array $attributes = [],
         array $systems = [],
         private readonly ?LoggerInterface $logger = null,
+        private readonly iterable $causeResolvers = [],
     ) {
         $hostSystems = [];
         foreach ($systems as $key => $system) {
@@ -118,9 +120,11 @@ final class LinkRegistry
     public function activity(\DateTimeImmutable $since): array
     {
         $seen = [];
+        $origins = [];
         foreach ($this->activityProviders as $provider) {
             try {
                 foreach ($provider->activity($since) as $activity) {
+                    $activity = $this->onDeclaredEnds($activity, $origins);
                     $key = $activity->link->key();
                     $seen[$key] = isset($seen[$key]) ? self::add($seen[$key], $activity) : $activity;
                 }
@@ -201,6 +205,51 @@ final class LinkRegistry
         }
 
         return array_values($origins);
+    }
+
+    /**
+     * The activity on the ends links are declared with: a run recorded as a cause counts for its workflow or job.
+     *
+     * @param array<string, LinkEnd> $origins the ends already looked up, by cause
+     */
+    private function onDeclaredEnds(LinkActivity $activity, array &$origins): LinkActivity
+    {
+        $link = $activity->link;
+        $from = $this->origin($link->from, $origins);
+        $to = $this->origin($link->to, $origins);
+        if ($from === $link->from && $to === $link->to || $from->equals($to)) {
+            return $activity;
+        }
+
+        return new LinkActivity(new Link($from, $to, $link->kind, $link->declaredBy, $link->label), $activity->count, $activity->failed, $activity->lastAt, $activity->lastFailedAt);
+    }
+
+    /**
+     * @param array<string, LinkEnd> $origins
+     */
+    private function origin(LinkEnd $end, array &$origins): LinkEnd
+    {
+        if (null === $end->reference) {
+            return $end;
+        }
+        $name = (string) $end;
+        if (!isset($origins[$name])) {
+            $origins[$name] = $end;
+            foreach ($this->causeResolvers as $resolver) {
+                try {
+                    $origin = $resolver->origin($end->reference);
+                } catch (\Throwable $exception) {
+                    $this->logger?->warning('{resolver} could not resolve the cause {cause}: {message}', ['resolver' => $resolver::class, 'cause' => $name, 'message' => $exception->getMessage()]);
+                    continue;
+                }
+                if (null !== $origin) {
+                    $origins[$name] = $origin;
+                    break;
+                }
+            }
+        }
+
+        return $origins[$name];
     }
 
     private static function add(LinkActivity $a, LinkActivity $b): LinkActivity

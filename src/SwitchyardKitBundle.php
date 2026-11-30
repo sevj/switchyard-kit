@@ -24,6 +24,7 @@ use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Link\CollectLinkAttributesPass;
 use Switchyard\Kit\Link\HostSystem;
+use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Link\LinkChecker;
 use Switchyard\Kit\Link\LinkHealth;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
@@ -439,6 +440,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(LinkProviderInterface::class)->addTag('switchyard.link_provider');
         $builder->registerForAutoconfiguration(LinkActivityProviderInterface::class)->addTag('switchyard.link_activity_provider');
         $builder->registerForAutoconfiguration(LinkOriginProviderInterface::class)->addTag('switchyard.link_origin_provider');
+        $builder->registerForAutoconfiguration(LinkCauseResolverInterface::class)->addTag('switchyard.link_cause_resolver');
 
         /** @var array<string, array{name: ?string, kind: string}> $systems */
         $systems = $config['systems'];
@@ -452,6 +454,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 [],
                 $systems,
                 service('logger')->nullOnInvalid(),
+                tagged_iterator('switchyard.link_cause_resolver'),
             ])
             ->tag('kernel.reset', ['method' => 'reset']);
         $services->alias(LinkRegistry::class, CollectLinkAttributesPass::REGISTRY);
