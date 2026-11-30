@@ -295,7 +295,12 @@ page; nothing when nothing was started, or without switchyard-contracts.
 Each product answers for its own objects by implementing switchyard-contracts'
 `Correlation\CausedObjectsProviderInterface` (tagged `switchyard.caused_objects_provider` automatically), and makes
 them links with `Reference\ObjectReferenceResolverInterface` (tagged `switchyard.reference_resolver`). A provider
-matches the cause it is given exactly; a product that fails is logged and leaves out only its own objects. A page
+matches the cause it is given exactly; a product that fails is logged and leaves out only its own objects.
+
+Objects of one product that read the same and come from the same cause (a step's 36 calls to one endpoint) are one
+line with their count: the kit reads up to 50 per product and cause, and says "or more" beyond. A product with a page
+listing everything a cause started implements `Correlation\CausedListProviderInterface` (tagged
+`switchyard.caused_list_provider` automatically), and the line links to it. A page
 that draws the objects its own way reads them with `sy_caused_objects()`, or from the `CausedObjects` service
 (`switchyard_kit.caused_objects`).
 
@@ -397,8 +402,8 @@ Semantic Versioning, from 1.0. The public API is:
   constructor;
 - `@SwitchyardKit/shell.html.twig` with its blocks and the `shell_product` variable, and
   `@SwitchyardKit/login.html.twig` with the context above;
-- the Twig functions `sy_caused()` and `sy_caused_objects()`, and `Correlation\CausedObjects::of()` with the
-  `CausedObject` it returns;
+- the Twig functions `sy_caused()` and `sy_caused_objects()`, `Correlation\CausedObjects::of()` with the
+  `CausedObject` it returns, and `Correlation\CausedListProviderInterface` (`switchyard.caused_list_provider`);
 - the route type `switchyard`, the route names and the `/switchyard` paths, the configuration, the roles
   and the `switchyard_users` provider, the service ids `switchyard_kit.user_manager` and
   `switchyard_kit.user_provider`, the commands, and the `switchyard` translation domain.

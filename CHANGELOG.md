@@ -14,6 +14,10 @@ All notable changes to this package are documented in this file. The format foll
   once (a run and its steps). A product that fails is logged and leaves out only its own objects. `sy_caused_objects()`
   and the `CausedObjects` service give the same objects to a page that draws them its own way.
 - `CausedObjectsProviderInterface` is tagged `switchyard.caused_objects_provider` automatically.
+- In that block, objects of one product that read the same and come from the same cause are one line with their
+  count ("× 36", "× 50 or more" past what the kit reads), instead of one identical line each. A product that lists
+  everything a cause started on one of its pages implements the new `CausedListProviderInterface`, and the line
+  links to that list ("See them all").
 
 ## [1.4.0] - 2026-11-30
 

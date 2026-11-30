@@ -419,3 +419,7 @@ schema:
 caused:
   title: A déclenché
   count: '{1} 1 objet|]1,Inf[ %count% objets'
+  count_more: '%count% objets ou plus'
+  times: '× %count%'
+  times_more: '× %count% ou plus'
+  see_all: Tout voir

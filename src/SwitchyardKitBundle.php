@@ -24,6 +24,7 @@ use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
+use Switchyard\Kit\Correlation\CausedListProviderInterface;
 use Switchyard\Kit\Correlation\CausedObjects;
 use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
@@ -251,6 +252,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         if (interface_exists(CausedObjectsProviderInterface::class)) {
             $builder->registerForAutoconfiguration(CausedObjectsProviderInterface::class)->addTag('switchyard.caused_objects_provider');
         }
+        $builder->registerForAutoconfiguration(CausedListProviderInterface::class)->addTag('switchyard.caused_list_provider');
 
         /** @var array{enabled: bool, connection: string, table: string} $security */
         $security = $config['security'];
@@ -299,6 +301,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                     tagged_iterator('switchyard.caused_objects_provider'),
                     tagged_iterator('switchyard.reference_resolver'),
                     service('logger')->nullOnInvalid(),
+                    tagged_iterator('switchyard.caused_list_provider'),
                 ])
                 ->public();
             $services->alias(CausedObjects::class, 'switchyard_kit.caused_objects')->public();

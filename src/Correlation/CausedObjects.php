@@ -15,26 +15,34 @@ use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
  * CausedObjectsProviderInterface answers for its own objects, and each one is resolved to its page.
  *
  * Several causes can be asked at once (a run and each of its steps): what they started is gathered, each object once.
+ * Objects of a product that read the same and come from the same cause are one line with their count, so a step that
+ * made 36 identical calls does not fill the block with 36 identical lines.
  */
 final readonly class CausedObjects
 {
     public const int LIMIT = 20;
 
+    /** How many objects are read per product and cause to count the identical ones. */
+    public const int READ = 50;
+
     /**
-     * @param iterable<object> $providers CausedObjectsProviderInterface, tagged switchyard.caused_objects_provider
-     * @param iterable<object> $resolvers ObjectReferenceResolverInterface, tagged switchyard.reference_resolver
+     * @param iterable<object> $providers     CausedObjectsProviderInterface, tagged switchyard.caused_objects_provider
+     * @param iterable<object> $resolvers     ObjectReferenceResolverInterface, tagged switchyard.reference_resolver
+     * @param iterable<object> $listProviders CausedListProviderInterface, tagged switchyard.caused_list_provider
      */
     public function __construct(
         private iterable $providers = [],
         private iterable $resolvers = [],
         private ?LoggerInterface $logger = null,
+        private iterable $listProviders = [],
     ) {
     }
 
     /**
      * @param string|ObjectReference|list<string|ObjectReference> $causes
      *
-     * @return list<CausedObject> grouped by product, in the order the products answer, each product's most recent first
+     * @return list<CausedObject> grouped by product, in the order the products answer, each product's most recent
+     *                            first, at most $limit lines per product
      */
     public function of(string|ObjectReference|array $causes, int $limit = self::LIMIT): array
     {
@@ -47,35 +55,56 @@ final readonly class CausedObjects
             }
         }
 
+        /** @var array<string, array{ObjectReference, ObjectReference}> $started the object and the cause it came from */
         $started = [];
+        /** @var array<string, true> $capped "product|cause" pairs whose answer filled the read */
+        $capped = [];
         foreach ($this->providers as $provider) {
             if (!$provider instanceof CausedObjectsProviderInterface) {
                 continue;
             }
             foreach ($references as $cause) {
                 try {
-                    $answer = $provider->causedBy($cause, $limit);
+                    $answer = $provider->causedBy($cause, max($limit, self::READ));
                 } catch (\Throwable $exception) {
                     // One product failing must not hide what the others started.
                     $this->logger?->error('Switchyard could not list what {cause} started: {message}', ['cause' => (string) $cause, 'message' => $exception->getMessage(), 'exception' => $exception]);
 
                     continue;
                 }
+                if (\count($answer) >= max($limit, self::READ)) {
+                    $capped[$answer[0]->product.'|'.$cause] = true;
+                }
                 foreach ($answer as $reference) {
-                    $started[(string) $reference] ??= $reference;
+                    $started[(string) $reference] ??= [$reference, $cause];
                 }
             }
         }
 
-        $byProduct = [];
-        foreach ($started as $reference) {
-            $byProduct[$reference->product][] = $reference;
+        /** @var array<string, array<string, array{object: CausedObject, cause: ObjectReference, count: int}>> $lines */
+        $lines = [];
+        foreach ($started as [$reference, $cause]) {
+            $object = $this->resolve($reference);
+            $key = $object->label.'|'.$cause;
+            if (isset($lines[$reference->product][$key])) {
+                ++$lines[$reference->product][$key]['count'];
+            } else {
+                $lines[$reference->product][$key] = ['object' => $object, 'cause' => $cause, 'count' => 1];
+            }
         }
 
         $objects = [];
-        foreach ($byProduct as $references) {
-            foreach (\array_slice($references, 0, $limit) as $reference) {
-                $objects[] = $this->resolve($reference);
+        foreach ($lines as $product => $byLabel) {
+            foreach (\array_slice($byLabel, 0, $limit) as $line) {
+                $object = $line['object'];
+                $objects[] = 1 === $line['count'] ? $object : new CausedObject(
+                    $object->reference,
+                    $object->label,
+                    $object->url,
+                    $line['count'],
+                    isset($capped[$product.'|'.$line['cause']]),
+                    $this->listUrl($product, (string) $line['cause']),
+                );
             }
         }
 
@@ -101,5 +130,16 @@ final readonly class CausedObjects
         }
 
         return new CausedObject($reference, (string) $reference, null);
+    }
+
+    private function listUrl(string $product, string $cause): ?string
+    {
+        foreach ($this->listProviders as $provider) {
+            if ($provider instanceof CausedListProviderInterface && $provider->product() === $product) {
+                return $provider->causedListUrl($cause);
+            }
+        }
+
+        return null;
     }
 }

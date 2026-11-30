@@ -1,12 +1,15 @@
 {% trans_default_domain 'switchyard' %}
-{#- The "Started" block of an object (sy_caused): what the other products started because of it, by product. -#}
+{#- The "Started" block of an object (sy_caused): what the other products started because of it, by product. Identical
+    objects from one cause are one line with their count and, when the product lists them, a link to that list. -#}
 <section class="sy-panel" aria-labelledby="sy-caused-title">
-<div class="sy-ph"><h2 id="sy-caused-title">{{ 'caused.title'|trans }} <small>{{ 'caused.count'|trans({'%count%': count}) }}</small></h2></div>
+<div class="sy-ph"><h2 id="sy-caused-title">{{ 'caused.title'|trans }} <small>{{ (more ? 'caused.count_more' : 'caused.count')|trans({'%count%': count}) }}</small></h2></div>
 {% for product, objects in groups %}
 <div class="sy-pad" style="padding-bottom: 0">{{ sy_product(product, 16, true) }}</div>
 <div class="sy-feed">
 {% for object in objects %}
-<div class="sy-feed-row"><span class="sy-dot neutral"></span><span>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}</span></div>
+<div class="sy-feed-row"><span class="sy-dot neutral"></span><span>{% if object.url %}<a href="{{ object.url }}">{{ object.label }}</a>{% else %}<span class="sy-m">{{ object.label }}</span>{% endif %}
+{%- if object.count > 1 %} <span class="sy-mu">{{ (object.more ? 'caused.times_more' : 'caused.times')|trans({'%count%': object.count}) }}</span>{% endif %}
+{%- if object.listUrl %} <a class="sy-mu" href="{{ object.listUrl }}">{{ 'caused.see_all'|trans }} →</a>{% endif %}</span></div>
 {% endfor %}
 </div>
 {% endfor %}

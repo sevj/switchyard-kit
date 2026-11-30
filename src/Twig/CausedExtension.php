@@ -46,11 +46,15 @@ final class CausedExtension extends AbstractExtension
         }
 
         $groups = [];
+        $count = 0;
+        $more = false;
         foreach ($objects as $object) {
             $groups[$object->product()][] = $object;
+            $count += $object->count;
+            $more = $more || $object->more;
         }
 
-        return $twig->render('@SwitchyardKit/suite/_caused_block.html.twig', ['groups' => $groups, 'count' => \count($objects)]);
+        return $twig->render('@SwitchyardKit/suite/_caused_block.html.twig', ['groups' => $groups, 'count' => $count, 'more' => $more]);
     }
 
     /**
