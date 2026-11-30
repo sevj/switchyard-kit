@@ -5,23 +5,13 @@
 {% block crumbs %}<span class="here">{{ 'links.page.crumb'|trans }}</span>{% endblock %}
 {% block body %}
 {# The yard plan on its own page: what feeds what, and whether it flows (links.md, section 6). #}
-{% import '@SwitchyardKit/suite/_yard.html.twig' as yd %}
-{% set problems = yard.problems %}
-<div class="sy-head"><div>
+{#- The plan speaks for itself: blocked tracks are red on it and in the list below. Only an empty plan says why. -#}
 {% if yard.empty %}
+<div class="sy-head"><div>
 <h1>{{ 'links.sentence.empty'|trans }}</h1>
 <p class="sy-mu" style="margin: 6px 0 0">{{ 'links.sentence.empty_text'|trans }}</p>
-{% elseif problems is empty %}
-<h1>{{ 'links.sentence.flowing'|trans }}</h1>
-<p class="sy-mu" style="margin: 6px 0 0">{{ 'links.sentence.flowing_text'|trans({'%count%': yard.links}) }}</p>
-{% else %}
-{% set first = problems|first %}
-<h1 style="color: var(--sy-bad)">{{ 'links.sentence.problems'|trans({'%count%': problems|length}) }}</h1>
-<p style="margin: 6px 0 0">{{ yd.name(first.from) }} {{ ('links.kind.' ~ first.kind)|trans }} {{ yd.name(first.to) }} · {{ first.declared ? 'links.sentence.blocked_detail'|trans({'%time%': first.lastAt ? first.lastAt|date('H:i') : '—'}) : 'links.sentence.undeclared_detail'|trans }}{% if problems|length > 1 %} <span class="sy-mu">{{ 'links.sentence.and_more'|trans({'%count%': problems|length - 1}) }}</span>{% endif %}</p>
-{% set target = first.from.url ?? first.to.url %}
-{% if target %}<p style="margin: 10px 0 0"><a class="sy-btn pri" href="{{ target }}">{{ 'links.sentence.open'|trans }} →</a></p>{% endif %}
-{% endif %}
 </div></div>
+{% endif %}
 
 <section class="sy-panel" aria-label="{{ 'links.map.label'|trans }}">
 {% include '@SwitchyardKit/suite/_yard.html.twig' with {yard: yard, toggle_route: 'switchyard_yard'} only %}

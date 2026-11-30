@@ -119,7 +119,7 @@ final class LinksTest extends TestCase
         $html = (string) $client->getResponse()->getContent();
 
         self::assertSame(200, $client->getResponse()->getStatusCode(), $html);
-        self::assertStringContainsString('2 tracks blocked.', $html);
+        self::assertStringNotContainsString('tracks blocked', $html);
         self::assertStringContainsString('class="yd-map"', $html);
         // Five links or fewer: every station starts open, with a row per object linking to it.
         self::assertStringContainsString('href="/alpha/items/orders"', $html);

@@ -231,13 +231,6 @@ partner:
     taken: A partner already has this key.
 links:
   sentence:
-    flowing: Everything flows.
-    flowing_text: '{1} The one link declared went through.|]1,Inf[ %count% links declared, none blocked in the last hour.'
-    problems: '{1} One track blocked.|]1,Inf[ %count% tracks blocked.'
-    blocked_detail: 'the last exchange failed at %time%.'
-    undeclared_detail: seen, but not declared.
-    and_more: '{1} and 1 more below.|]1,Inf[ and %count% more below.'
-    open: Open it
     empty: No link declared yet.
     empty_text: The products declare the links of their configuration; the host declares its own with #[Link]. Run bin/console switchyard:links:check.
   map:

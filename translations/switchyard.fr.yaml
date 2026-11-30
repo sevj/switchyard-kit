@@ -231,13 +231,6 @@ partner:
     taken: Un partenaire a déjà cette clé.
 links:
   sentence:
-    flowing: Tout circule.
-    flowing_text: '{1} Le seul lien déclaré est passé.|]1,Inf[ %count% liens déclarés, aucun bloqué depuis une heure.'
-    problems: '{1} Une voie bloquée.|]1,Inf[ %count% voies bloquées.'
-    blocked_detail: 'le dernier échange a échoué à %time%.'
-    undeclared_detail: vu, mais pas déclaré.
-    and_more: '{1} et 1 autre plus bas.|]1,Inf[ et %count% autres plus bas.'
-    open: L'ouvrir
     empty: Aucun lien déclaré pour l'instant.
     empty_text: Les produits déclarent les liens de leur configuration ; l'hôte déclare les siens avec #[Link]. Lancez bin/console switchyard:links:check.
   map:
