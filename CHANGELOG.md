@@ -6,6 +6,11 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- The yard plan's chosen pair names its two ends as the plan draws them, a product with its mark ("Fluxx —
+  Tollbooth" was plain text).
+- `SwitchyardKitBundle::VERSION` says the version installed: 1.6.0 still said 1.5.1.
+
 ## [1.6.0] - 2026-12-01
 
 ### Added

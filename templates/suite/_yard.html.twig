@@ -107,10 +107,10 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% endfor %}
 {#- A partner's or a system's track carries no label; when it has a problem, the alert icon alone marks its middle. -#}
 {% for track in yard.tracks|filter(t => not t.labelled and t.state in ['blocked', 'undeclared'] and t.between|filter(n => n.product is null)|length > 0) %}
-<a class="yd-lbl icon {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{{ _self.alert('links.state.' ~ track.state) }}</a>
+<a class="yd-lbl icon {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px"><template data-pair-html>{{ _self.end(track.between[0]) }} — {{ _self.end(track.between[1]) }}</template>{{ _self.alert('links.state.' ~ track.state) }}</a>
 {% endfor %}
 {% for track in yard.tracks|filter(t => t.labelled) %}
-<a class="yd-lbl {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px">{% if track.state in ['blocked', 'undeclared'] %}{{ _self.alert('links.state.' ~ track.state) }}{% endif %}{% if track.count == 1 %}{{ ('links.kind.' ~ track.links[0].kind)|trans }}{% else %}{{ 'links.map.links'|trans({'%count%': track.count}) }}{% endif %}{% if track.state in ['blocked', 'undeclared'] %} · {{ ('links.state.' ~ track.state)|trans }}{% endif %}</a>
+<a class="yd-lbl {{ track.state }}" href="#{{ track.id }}" data-pair-label="{{ track.between[0].label }} — {{ track.between[1].label }}" style="left: {{ (track.label.x * 100 / yard.width)|round(3) }}%; top: {{ track.label.y }}px"><template data-pair-html>{{ _self.end(track.between[0]) }} — {{ _self.end(track.between[1]) }}</template>{% if track.state in ['blocked', 'undeclared'] %}{{ _self.alert('links.state.' ~ track.state) }}{% endif %}{% if track.count == 1 %}{{ ('links.kind.' ~ track.links[0].kind)|trans }}{% else %}{{ 'links.map.links'|trans({'%count%': track.count}) }}{% endif %}{% if track.state in ['blocked', 'undeclared'] %} · {{ ('links.state.' ~ track.state)|trans }}{% endif %}</a>
 {% endfor %}
 </div>
 </div>
@@ -194,10 +194,15 @@ a.yd-row:hover{background:var(--sy-row-hover)}
     count.textContent = String(shown) === total ? total : count.dataset.of.replace('%shown%', shown).replace('%total%', total);
     list.querySelector('[data-yd-empty]').hidden = shown > 0;
   }
-  function choosePair(id, label) {
+  // The pair is written with the ends as the plan draws them: a product with its mark.
+  function choosePair(id, label, marked) {
     pair = id;
     pairBox.hidden = !id;
-    pairLabel.textContent = id ? pairLabel.dataset.text.replace('%pair%', label) : '';
+    var parts = pairLabel.dataset.text.split('%pair%');
+    pairLabel.replaceChildren();
+    if (id) {
+      pairLabel.append(parts[0], marked ? marked.content.cloneNode(true) : label, parts.slice(1).join(label));
+    }
     apply();
   }
   list.querySelectorAll('[data-yd-filter]').forEach(function (chip) {
@@ -207,17 +212,17 @@ a.yd-row:hover{background:var(--sy-row-hover)}
       apply();
     });
   });
-  list.querySelector('[data-yd-pair-clear]').addEventListener('click', function () { choosePair(null, ''); });
+  list.querySelector('[data-yd-pair-clear]').addEventListener('click', function () { choosePair(null, '', null); });
   search.addEventListener('input', apply);
   document.querySelectorAll('.yd-lbl[data-pair-label]').forEach(function (label) {
     label.addEventListener('click', function (event) {
       event.preventDefault();
-      choosePair(label.getAttribute('href').slice(1), label.dataset.pairLabel);
+      choosePair(label.getAttribute('href').slice(1), label.dataset.pairLabel, label.querySelector('template[data-pair-html]'));
       list.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     });
   });
   var target = location.hash && document.querySelector('.yd-lbl[href="' + location.hash + '"]');
-  if (target) { choosePair(location.hash.slice(1), target.dataset.pairLabel); } else { apply(); }
+  if (target) { choosePair(location.hash.slice(1), target.dataset.pairLabel, target.querySelector('template[data-pair-html]')); } else { apply(); }
 })();
 </script>
 {% endif %}
