@@ -24,7 +24,7 @@
     "require": {
         "php": "^8.4",
         "composer-runtime-api": "^2.2",
-        "sevj/switchyard-ui": "dev-feature/caused-work as 1.7.0",
+        "sevj/switchyard-ui": "^1.7",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/filesystem": "^7.4 || ^8.0",
@@ -51,7 +51,7 @@
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.4",
-        "sevj/switchyard-contracts": "dev-feature/caused-work as 1.6.0",
+        "sevj/switchyard-contracts": "^1.6",
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/http-client": "^7.4 || ^8.0",
         "symfony/security-bundle": "^7.4 || ^8.0",
