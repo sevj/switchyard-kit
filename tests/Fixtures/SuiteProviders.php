@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Tests\Fixtures;
 
+use Switchyard\Contracts\Correlation\CausedFact;
+use Switchyard\Contracts\Correlation\CausedFactsProviderInterface;
+use Switchyard\Contracts\Reference\ObjectReference;
+use Switchyard\Contracts\Reference\Tone as ContractTone;
 use Switchyard\Kit\Account\AccountSection;
 use Switchyard\Kit\Account\AccountSectionProviderInterface;
 use Switchyard\Kit\Activity\ActivityEntry;
@@ -90,7 +94,7 @@ final class AlphaActivity implements ActivityProviderInterface
 
     public function recent(int $limit): iterable
     {
-        yield new ActivityEntry(new \DateTimeImmutable('-1 minute'), 'sync completed', Tone::Ok, '/alpha/items/1', 'cron');
+        yield new ActivityEntry(new \DateTimeImmutable('-1 minute'), 'sync completed', Tone::Ok, '/alpha/items/1', 'cron', new ObjectReference('alpha', 'run', '1'));
         yield new ActivityEntry(new \DateTimeImmutable('-10 minutes'), 'sync failed', Tone::Bad);
     }
 }
@@ -105,6 +109,23 @@ final class BetaActivity implements ActivityProviderInterface
     public function recent(int $limit): iterable
     {
         yield new ActivityEntry(new \DateTimeImmutable('-5 minutes'), 'key rotated', null, null, 'admin@example.com');
+        yield new ActivityEntry(new \DateTimeImmutable('-2 minutes'), 'problem opened during the sync', Tone::Bad, '/beta/problems/7', causedBy: new ObjectReference('alpha', 'run', '1'));
+    }
+}
+
+/**
+ * What beta knows alpha's run caused, for the activity page.
+ */
+final class BetaCausedFacts implements CausedFactsProviderInterface
+{
+    public function product(): string
+    {
+        return 'beta';
+    }
+
+    public function factsFor(ObjectReference $work): array
+    {
+        return 'alpha:run:1' === (string) $work ? [new CausedFact('beta 3 sends', ContractTone::Warning, '/beta/sends')] : [];
     }
 }
 

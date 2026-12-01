@@ -63,6 +63,30 @@ final class SuitePagesTest extends TestCase
         self::assertSame('/switchyard', $this->client->getResponse()->headers->get('Location'));
     }
 
+    public function testTheActivityPageShowsAUnitOfWorkAsOneLineWithWhatItCaused(): void
+    {
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard/activity');
+        self::assertSame(200, $this->httpStatus());
+        $page = $this->content();
+
+        self::assertStringContainsString('data-refresh="standard"', $page, 'live');
+        self::assertStringContainsString('<a href="/alpha/items/1">sync completed</a>', $page);
+        self::assertStringContainsString('<a class="sy-badge warning" href="/beta/sends">beta 3 sends</a>', $page, 'what beta knows the run caused');
+        self::assertStringContainsString('<a class="sy-badge bad" href="/beta/problems/7">problem opened during the sync</a>', $page, 'an entry that belongs to the run is folded into it');
+        self::assertSame(1, substr_count($page, 'problem opened during the sync'), 'and not shown on its own line');
+        self::assertStringContainsString('key rotated', $page);
+
+        $this->client->request('GET', '/switchyard/activity?attention=1');
+        $attention = $this->content();
+        self::assertStringContainsString('sync failed', $attention);
+        self::assertStringNotContainsString('key rotated', $attention);
+
+        $this->client->request('GET', '/switchyard/activity?product=beta');
+        self::assertStringNotContainsString('sync completed', $this->content());
+        self::assertStringContainsString('problem opened during the sync', $this->content(), 'without its run on the page, an entry shows on its own line');
+    }
+
     public function testTheGeneralPageSaysHowTheSuiteIsThenWhatNeedsSomeoneThenEachProductsHealth(): void
     {
         $this->login('admin@example.com');
@@ -176,7 +200,8 @@ final class SuitePagesTest extends TestCase
         $this->client->request('GET', '/switchyard/search?q=viewer@');
         self::assertStringContainsString('switchyard</span> · users', $this->content());
         self::assertStringContainsString('viewer@example.com', $this->content());
-        self::assertStringContainsString('beta: too slow, skipped', $this->content());
+        self::assertStringContainsString('beta: too slow, skipped', strip_tags($this->content()));
+        self::assertStringContainsString('<svg class="beta-mark"', $this->content(), 'the late product is shown with its mark');
 
         $this->login('viewer@example.com');
         $this->client->request('GET', '/switchyard/search?q=admin@&format=json');

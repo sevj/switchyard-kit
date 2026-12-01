@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Twig;
 
 use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
+use Switchyard\Kit\Correlation\ObjectLinks;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\Shell;
 use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\Suite\OrderedProviders;
 use Twig\Environment;
 use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 /**
  * `sy_shell(product = null)` gives the shell template its current product, menu and products.
  * `sy_product(id, size = 16)` shows a product's mark before its name, wherever a page names it.
+ * `sy_object(reference)` shows another product's object with its product's mark, its link and its state.
+ * `text|sy_products` puts its mark before each product a sentence names: "the caller or Fluxx decides".
  *
  * @internal
  */
@@ -23,7 +28,13 @@ final class ShellExtension extends AbstractExtension
     public function __construct(
         private readonly ShellBuilder $builder,
         private readonly ?AlertRuleLinkInterface $alertRules = null,
+        private readonly ?ObjectLinks $objects = null,
     ) {
+    }
+
+    public function getFilters(): array
+    {
+        return [new TwigFilter('sy_products', $this->products(...), ['needs_environment' => true, 'pre_escape' => 'html', 'is_safe' => ['html']])];
     }
 
     public function getFunctions(): array
@@ -32,6 +43,7 @@ final class ShellExtension extends AbstractExtension
             new TwigFunction('sy_shell', $this->shell(...)),
             new TwigFunction('sy_product', $this->product(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('sy_mark', $this->mark(...), ['needs_environment' => true, 'is_safe' => ['html']]),
+            new TwigFunction('sy_object', $this->object(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('sy_alert_rule_url', $this->alertRuleUrl(...)),
         ];
     }
@@ -83,5 +95,44 @@ final class ShellExtension extends AbstractExtension
         $box = \sprintf('<span class="sy-product-mark" aria-hidden="true"%s>%s</span>', 16 === $size ? '' : \sprintf(' style="--mark: %dpx"', $size), $markup);
 
         return \sprintf('<span class="sy-product">%s%s</span>', $box, $name);
+    }
+
+    /**
+     * Another product's object, as "started by" or "caused by" show it: its product's mark, its label linked
+     * to its page, and its state when its product gives one. The reference itself when no product resolves it.
+     */
+    public function object(Environment $twig, mixed $reference, bool $link = true): string
+    {
+        $object = $this->objects?->resolve(\is_string($reference) || $reference instanceof \Stringable ? (string) $reference : null);
+        if (null === $object) {
+            return \is_scalar($reference) ? htmlspecialchars((string) $reference, \ENT_QUOTES | \ENT_HTML5) : '';
+        }
+
+        $label = htmlspecialchars($object['label'], \ENT_QUOTES | \ENT_HTML5);
+        $label = $link && null !== $object['url'] ? \sprintf('<a href="%s">%s</a>', htmlspecialchars($object['url'], \ENT_QUOTES | \ENT_HTML5), $label) : \sprintf('<span>%s</span>', $label);
+        $state = null !== $object['state'] ? \sprintf(' <span class="sy-badge %s">%s</span>', preg_match('/^[a-z]+$/', $object['state']['tone']) ? $object['state']['tone'] : 'neutral', htmlspecialchars($object['state']['label'], \ENT_QUOTES | \ENT_HTML5)) : '';
+        $markup = '' !== $object['product'] ? (new MarkRenderer($this->builder, $twig))->render($object['product']) : null;
+        if (null === $markup) {
+            return $label.$state;
+        }
+
+        return \sprintf('<span class="sy-product"><span class="sy-product-mark" aria-hidden="true">%s</span>%s</span>%s', $markup, $label, $state);
+    }
+
+    /**
+     * A sentence (a translated message, a health check's detail, an alert's message) with the mark of each
+     * product it names: "the caller or Fluxx decides". Only the names as written in prose are marked, capitalized
+     * and whole ("Fluxx", never "fluxx:run:12"); a product this application does not install keeps its name alone.
+     * The sentence arrives escaped.
+     */
+    public function products(Environment $twig, string $text): string
+    {
+        $names = implode('|', array_map(static fn (string $id): string => ucfirst($id), [...OrderedProviders::DEFAULT_ORDER, ShellBuilder::KIT]));
+
+        return preg_replace_callback('/(?<![\w:\/.-])('.$names.')(?![\w:\/-])/u', function (array $match) use ($twig): string {
+            $id = strtolower($match[1]);
+
+            return null === (new MarkRenderer($this->builder, $twig))->render($id) ? $match[1] : $this->product($twig, $id, 16, true);
+        }, $text) ?? $text;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Controller;
 
+use Switchyard\Kit\Activity\ActivityFeed;
 use Switchyard\Kit\Health\HealthReport;
 use Switchyard\Kit\Health\HealthStatus;
 use Switchyard\Kit\Link\YardView;
@@ -37,6 +38,7 @@ final readonly class SuitePages
         private ?MarkRenderer $marks = null,
         private ?YardView $yard = null,
         private ?UrlGeneratorInterface $urls = null,
+        private ?ActivityFeed $activity = null,
     ) {
     }
 
@@ -49,6 +51,28 @@ final readonly class SuitePages
             'installed' => \count($this->products->all()),
             'json' => null !== $this->healthToken,
             'yard_available' => null !== $this->yard,
+        ]));
+    }
+
+    /**
+     * What happened in the suite, live: a unit of work as one line with what it caused, filtered by product or to
+     * what needs attention, older pages by a "before" cursor.
+     */
+    public function activity(Request $request): Response
+    {
+        if (null === $this->activity) {
+            throw new NotFoundHttpException('The activity page is not available.');
+        }
+        $product = $request->query->getString('product');
+        $product = 1 === preg_match('/^[a-z][a-z0-9_]*$/', $product) ? $product : null;
+        $before = $request->query->getInt('before');
+        $attention = $request->query->getBoolean('attention');
+        $page = $this->activity->page($before > 0 ? new \DateTimeImmutable('@'.$before) : null, $product, $attention);
+
+        return new Response($this->twig->render('@SwitchyardKit/suite/activity.html.twig', $page + [
+            'product' => $product,
+            'attention' => $attention,
+            'before' => $before > 0 ? $before : null,
         ]));
     }
 

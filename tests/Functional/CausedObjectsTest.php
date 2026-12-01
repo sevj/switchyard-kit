@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Tests\Functional;
 
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Kit\Correlation\CausedObject;
 use Switchyard\Kit\Correlation\CausedObjects;
+use Switchyard\Kit\Correlation\ObjectLinks;
 use Switchyard\Kit\Tests\Fixtures\LinksKernel;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Twig\Environment;
@@ -69,6 +71,29 @@ final class CausedObjectsTest extends TestCase
         self::assertStringContainsString('href="/beta/items/c2"', $block);
         self::assertStringContainsString('beta:call:missing', $block);
         self::assertSame('', trim($twig->createTemplate("{{ sy_caused('alpha:run:7') }}")->render()), 'nothing when nothing was started');
+    }
+
+    public function testAnotherProductsObjectIsShownWithItsMarkAndItsLabelAlone(): void
+    {
+        $twig = $this->twig();
+
+        $object = $twig->createTemplate("{{ sy_object('beta:call:c2') }}")->render();
+        self::assertStringContainsString('<a href="/beta/items/c2">c2</a>', $object);
+        self::assertStringContainsString('<svg class="beta-mark"', $object, 'with its product\'s mark');
+        self::assertStringEndsWith('<span>call missing</span></span>', $twig->createTemplate("{{ sy_object('beta:call:missing') }}")->render(), 'no resolver: the type and the id, not linked');
+        self::assertSame('<span>&lt;b&gt;</span>', $twig->createTemplate("{{ sy_object('<b>') }}")->render(), 'not a reference: escaped as it is');
+        self::assertSame('', $twig->createTemplate('{{ sy_object(null) }}')->render());
+
+        self::assertSame('&lt;i&gt; the caller or Fluxx decides, fluxx:run:1', $twig->createTemplate('{{ text|sy_products }}')->render(['text' => '<i> the caller or Fluxx decides, fluxx:run:1']), 'a product this application does not install keeps its name alone');
+        self::assertSame('Ask Mars', $twig->createTemplate("{{ 'Ask Mars'|sy_products }}")->render());
+    }
+
+    public function testAResolversLabelLosesTheProductsNameInFront(): void
+    {
+        $run = new ObjectReference('fluxx', 'run', '412');
+        self::assertSame('412 · orders_import', ObjectLinks::label($run, 'fluxx run 412 · orders_import'));
+        self::assertSame('GET /orders · shop', ObjectLinks::label(new ObjectReference('tollbooth', 'call', '01J'), 'Tollbooth · GET /orders · shop'));
+        self::assertSame('Fluxx', ObjectLinks::label($run, 'Fluxx'), 'nothing left: the label as given');
     }
 
     private function twig(): Environment

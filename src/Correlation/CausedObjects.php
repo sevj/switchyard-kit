@@ -125,7 +125,7 @@ final readonly class CausedObjects
                 continue;
             }
             if (null !== $resolved) {
-                return new CausedObject($reference, $resolved->label, $resolved->url);
+                return new CausedObject($reference, ObjectLinks::label($reference, $resolved->label), $resolved->url);
             }
         }
 

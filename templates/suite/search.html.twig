@@ -29,7 +29,7 @@
 </div>
 {% endif %}
 {% if answer.late is not empty or answer.failed is not empty %}
-<div class="sy-foot">{% for product in answer.late %}<span class="sy-mu">{{ 'search.late'|trans({'%product%': product}) }}</span>{% endfor %}{% for product in answer.failed %}<span class="sy-mu">{{ 'search.failed'|trans({'%product%': product}) }}</span>{% endfor %}</div>
+<div class="sy-foot">{% for product in answer.late %}<span class="sy-mu">{{ ('search.late'|trans({'%product%': '%p%'}))|e|replace({'%p%': sy_product(product)})|raw }}</span>{% endfor %}{% for product in answer.failed %}<span class="sy-mu">{{ ('search.failed'|trans({'%product%': '%p%'}))|e|replace({'%p%': sy_product(product)})|raw }}</span>{% endfor %}</div>
 {% endif %}
 </section>
 {% endblock %}

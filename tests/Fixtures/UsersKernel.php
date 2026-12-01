@@ -145,6 +145,7 @@ final class UsersKernel extends Kernel
             $services->set(BetaHealth::class);
             $services->set(BetaSummary::class);
             $services->set(BetaActivity::class);
+            $services->set(BetaCausedFacts::class);
             $services->set(SlowSearch::class);
             $services->set(BetaAttention::class);
             $services->set(BetaAccountSection::class);

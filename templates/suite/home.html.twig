@@ -59,7 +59,7 @@
 <div class="gp-checks">
 {% if own %}
 {% for check in own.problems|merge(own.ok) %}
-<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{% if check.url %}<a href="{{ check.url }}">{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</a>{% else %}{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}{% endif %}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
+<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{% if check.url %}<a href="{{ check.url }}">{{ (check.detail ?? ('health.status.' ~ check.status.value)|trans)|sy_products }}</a>{% else %}{{ (check.detail ?? ('health.status.' ~ check.status.value)|trans)|sy_products }}{% endif %}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
 {% endfor %}
 {% endif %}
 {% if suite.packages is not empty %}
@@ -111,17 +111,17 @@
 <div class="gp-body{{ block.facts is empty and block.probes is empty and block.storage is null ? ' single' : '' }}">
 <div class="gp-checks">
 {% for check in block.problems %}
-<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{% if check.url %}<a href="{{ check.url }}">{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</a>{% else %}{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}{% endif %}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
+<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{% if check.url %}<a href="{{ check.url }}">{{ (check.detail ?? ('health.status.' ~ check.status.value)|trans)|sy_products }}</a>{% else %}{{ (check.detail ?? ('health.status.' ~ check.status.value)|trans)|sy_products }}{% endif %}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
 {% endfor %}
 {% if block.ok is not empty %}
 {% if block.problems is empty %}
 {% for check in block.ok %}
-<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
+<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{{ (check.detail ?? ('health.status.' ~ check.status.value)|trans)|sy_products }}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
 {% endfor %}
 {% else %}
 <details class="gp-ok"><summary>{{ 'general.ok_checks'|trans({'%count%': block.ok|length}) }} · {{ block.ok|map(c => c.label)|join(', ') }}</summary>
 {% for check in block.ok %}
-<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{{ check.detail ?? ('health.status.' ~ check.status.value)|trans }}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
+<div class="gp-row"><span class="n"><span class="sy-dot {{ check.status.tone.value }}"></span><span class="sy-m">{{ check.label }}</span></span><span class="sy-mu">{{ (check.detail ?? ('health.status.' ~ check.status.value)|trans)|sy_products }}</span><span class="t">{{ check.durationMs is not null ? check.durationMs|number_format(1, ',', ' ') ~ ' ms' : '' }}</span></div>
 {% endfor %}
 </details>
 {% endif %}

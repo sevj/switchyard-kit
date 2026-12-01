@@ -6,12 +6,14 @@ namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
+use Switchyard\Contracts\Correlation\CausedFactsProviderInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
 use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Account\AccountSectionProviderInterface;
+use Switchyard\Kit\Activity\ActivityFeed;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
@@ -26,6 +28,7 @@ use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Switchyard\Kit\Correlation\CausedListProviderInterface;
 use Switchyard\Kit\Correlation\CausedObjects;
+use Switchyard\Kit\Correlation\ObjectLinks;
 use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
@@ -242,6 +245,9 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ProductHealthDetailsProviderInterface::class)->addTag('switchyard.health_details');
         $builder->registerForAutoconfiguration(ProductSummaryProviderInterface::class)->addTag('switchyard.summary');
         $builder->registerForAutoconfiguration(ActivityProviderInterface::class)->addTag('switchyard.activity');
+        if (interface_exists(CausedFactsProviderInterface::class)) {
+            $builder->registerForAutoconfiguration(CausedFactsProviderInterface::class)->addTag('switchyard.caused_facts_provider');
+        }
         $builder->registerForAutoconfiguration(AttentionProviderInterface::class)->addTag('switchyard.attention');
         $builder->registerForAutoconfiguration(AccountSectionProviderInterface::class)->addTag('switchyard.account_section');
         $builder->registerForAutoconfiguration(SearchProviderInterface::class)->addTag('switchyard.search');
@@ -291,11 +297,12 @@ final class SwitchyardKitBundle extends AbstractBundle
 
         $services->set('switchyard_kit.twig.shell', ShellExtension::class)
             // The alerting product (Flagman) registers it; without it, sy_alert_rule_url() gives null.
-            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid()])
+            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid(), service('switchyard_kit.object_links')->nullOnInvalid()])
             ->tag('twig.extension');
 
         // sy_caused(), sy_caused_objects(): what an object started in the other products; empty without switchyard-contracts.
         if (interface_exists(CausedObjectsProviderInterface::class)) {
+            $services->set('switchyard_kit.object_links', ObjectLinks::class)->args([tagged_iterator('switchyard.reference_resolver')]);
             $services->set('switchyard_kit.caused_objects', CausedObjects::class)
                 ->args([
                     tagged_iterator('switchyard.caused_objects_provider'),
@@ -454,6 +461,15 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('logger')->nullOnInvalid(),
             ]);
 
+        $services->set('switchyard_kit.activity_feed', ActivityFeed::class)
+            ->args([
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.ordered.activity'),
+                tagged_iterator('switchyard.caused_facts_provider'),
+                $search['budget_ms'],
+                service('logger')->nullOnInvalid(),
+            ]);
+
         $services->set('switchyard_kit.suite_search', SuiteSearch::class)
             ->args([service('switchyard_kit.ordered.search'), service('switchyard_kit.suite_products'), $search['budget_ms'], $search['limit'], service('logger')->nullOnInvalid()]);
 
@@ -468,6 +484,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.mark_renderer'),
                 service('switchyard_kit.yard_view')->nullOnInvalid(),
                 service('router'),
+                service('switchyard_kit.activity_feed'),
             ])
             ->public()
             ->tag('controller.service_arguments');

@@ -6,6 +6,33 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-01
+
+### Added
+- **Activity** page (`/switchyard/activity`, route `switchyard_activity`, in the suite's menu): every product's
+  activity merged by date and refreshed live, filtered by product or to what needs attention, older entries by
+  pages. A unit of work is one line with what the other products know it caused as chips (switchyard-contracts'
+  `CausedFactsProviderInterface`, tag `switchyard.caused_facts_provider`, each product within the search's time
+  budget), and an entry that belongs to a line of the page is folded into it as a chip.
+- `ActivityEntry` takes an optional `subject` (what the line is about) and `causedBy` (what it belongs to), last
+  in its constructor. `PagedActivityProviderInterface` lets a provider give its older entries; a provider that only
+  implements `recent()` shows on the first page only.
+- `sy_object(reference)` shows another product's object as "started by" or "caused by" do: its product's mark,
+  its label without the product's name in front, linked to its page, and its state when its product gives one
+  (switchyard-contracts 1.6).
+- `text|sy_products` puts its mark before each product a sentence names ("the caller or Fluxx decides"), for
+  translated messages, health check details and alert messages. A product this application does not install
+  keeps its name alone.
+
+### Changed
+- The "Started" block, the search's late and failed products and the health checks' details show the products
+  they name with their marks; a resolver's label loses the product's name in front, since the mark says it.
+
+### Upgrade notes
+- Products: give your activity entries a `subject` (and a `causedBy` when they belong to another product's
+  object), implement `PagedActivityProviderInterface`, and print other products' objects with `sy_object()` and
+  sentences that name a product with `|sy_products`.
+
 ## [1.5.1] - 2026-12-01
 
 ### Fixed

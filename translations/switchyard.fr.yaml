@@ -33,6 +33,7 @@ shell:
     overview: Vue d'ensemble
     health: Santé
     yard: Plan de voies
+    activity: Activité
     partners: Partenaires
     users: Utilisateurs
     account: Mon compte
@@ -423,3 +424,17 @@ caused:
   times: '× %count%'
   times_more: '× %count%+'
   see_all: Tout voir
+activity:
+  title: Activité
+  crumb: activité
+  sub: Ce qui s'est passé dans la suite · une unité de travail et ce qu'elle a causé sur une ligne
+  all: tout
+  attention: à traiter seulement
+  empty: Rien ne s'est encore passé ici.
+  empty_attention: Rien n'est à traiter.
+  older: Plus anciens
+  newest: Plus récents
+  pages: Pages de l'activité
+  facts:
+    folded: Ce qu'une ligne a causé y est replié
+    single: Les envois un par un n'apparaissent jamais ici, ils restent dans leur produit
