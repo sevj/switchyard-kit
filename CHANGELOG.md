@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-01
+
 ### Fixed
 - The yard plan's chosen pair names its two ends as the plan draws them, a product with its mark ("Fluxx —
   Tollbooth" was plain text).
