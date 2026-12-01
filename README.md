@@ -316,6 +316,16 @@ switchyard:
     products_order: [tollbooth, fluxx, signalbox, headway, flagman]   # the default
 ```
 
+### Easter eggs
+
+The suite pages hide a joke or two: on the yard page, the Konami code (or `tchou` typed outside a field) sends a
+little train along the tracks. It runs in the browser only and changes nothing. To leave them out:
+
+```yaml
+switchyard:
+    easter_eggs: false
+```
+
 ## Database tables
 
 One command creates and updates the tables of every installed product, the kit's own included:

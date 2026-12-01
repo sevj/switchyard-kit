@@ -423,3 +423,7 @@ caused:
   times: '× %count%'
   times_more: '× %count%+'
   see_all: Tout voir
+yard:
+  egg:
+    whistle: 'Tchou tchou !'
+    signal: Signal fermé

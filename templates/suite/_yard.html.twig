@@ -77,7 +77,7 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 <div class="yd-wrap">
 <div class="yd-map" role="group" aria-label="{{ 'links.map.label'|trans }}" style="width: 100%; min-width: {{ (yard.width * 0.88)|round }}px; height: {{ yard.height }}px">
 <svg width="100%" height="{{ yard.height }}" viewBox="0 0 {{ yard.width }} {{ yard.height }}" preserveAspectRatio="none" aria-hidden="true">
-{% for track in yard.tracks %}<path class="yd-t {{ track.state }}" d="{{ track.path }}"></path>{% if track.moving and track.state != 'undeclared' %}<path class="yd-train" d="{{ track.path }}"></path>{% endif %}
+{% for track in yard.tracks %}<path class="yd-t {{ track.state }}" d="{{ track.path }}" data-a="{{ track.between[0].product ?? track.between[0].label }}" data-b="{{ track.between[1].product ?? track.between[1].label }}"></path>{% if track.moving and track.state != 'undeclared' %}<path class="yd-train" d="{{ track.path }}"></path>{% endif %}
 {% endfor %}
 </svg>
 {% for side in yard.sides %}

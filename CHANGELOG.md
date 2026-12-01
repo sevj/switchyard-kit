@@ -6,6 +6,11 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- An easter egg on the yard page: the Konami code, or "tchou" typed outside a field, sends a little train along the
+  plan's tracks from station to station; it stops at the signal of a failing track and backs away. It runs in the
+  browser only, honours reduced motion and stops with Escape. Set `switchyard.easter_eggs: false` to leave it out.
+
 ## [1.5.1] - 2026-12-01
 
 ### Fixed

@@ -192,6 +192,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                         ->integerNode('limit')->defaultValue(5)->min(1)->max(20)->info('Results per type of each product (endpoints, keys…); a product shows at most three times this many.')->end()
                     ->end()
                 ->end()
+                ->booleanNode('easter_eggs')->defaultTrue()->info('The suite pages\' hidden jokes, such as the little train of the yard plan. False to leave them out.')->end()
                 ->arrayNode('updates')
                     ->addDefaultsIfNotSet()
                     ->info('The general page shows each package\'s version and whether a newer one is published, read from its GitHub tags. Needs symfony/http-client.')
@@ -468,6 +469,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.mark_renderer'),
                 service('switchyard_kit.yard_view')->nullOnInvalid(),
                 service('router'),
+                $config['easter_eggs'],
             ])
             ->public()
             ->tag('controller.service_arguments');

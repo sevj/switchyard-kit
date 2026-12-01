@@ -16,4 +16,5 @@
 <section class="sy-panel" aria-label="{{ 'links.map.label'|trans }}">
 {% include '@SwitchyardKit/suite/_yard.html.twig' with {yard: yard, toggle_route: 'switchyard_yard'} only %}
 </section>
+{% if easter_eggs ?? false and not yard.empty %}{% include '@SwitchyardKit/suite/_yard_train.html.twig' %}{% endif %}
 {% endblock %}

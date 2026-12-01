@@ -37,6 +37,7 @@ final readonly class SuitePages
         private ?MarkRenderer $marks = null,
         private ?YardView $yard = null,
         private ?UrlGeneratorInterface $urls = null,
+        private bool $easterEggs = true,
     ) {
     }
 
@@ -62,7 +63,7 @@ final readonly class SuitePages
         }
         $open = array_values(array_filter(explode(',', (string) $request->query->get('open', '')), static fn (string $id): bool => 1 === preg_match('/^[a-z][a-z0-9_]*$/', $id)));
 
-        return new Response($this->twig->render('@SwitchyardKit/suite/yard.html.twig', ['yard' => $this->yard->suite($open)]));
+        return new Response($this->twig->render('@SwitchyardKit/suite/yard.html.twig', ['yard' => $this->yard->suite($open), 'easter_eggs' => $this->easterEggs]));
     }
 
     /**

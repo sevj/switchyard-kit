@@ -129,6 +129,25 @@ final class LinksTest extends TestCase
         self::assertStringStartsWith('track-', (string) $page->querySelector('[data-yd-row]')?->getAttribute('data-pair'));
     }
 
+    public function testTheYardPageHidesItsTrainUnlessTheEasterEggsAreOff(): void
+    {
+        $client = new KernelBrowser($this->kernel());
+        $client->request('GET', '/switchyard/yard');
+        $page = \Dom\HTMLDocument::createFromString((string) $client->getResponse()->getContent(), \LIBXML_NOERROR);
+
+        self::assertNotNull($page->getElementById('yd-egg-loco'));
+        // The train runs from station to station: each track knows its two ends.
+        self::assertNotSame('', (string) $page->querySelector('.yd-map path.yd-t')?->getAttribute('data-a'));
+
+        $this->kernel = new LinksKernel(easterEggs: false);
+        $this->kernel->boot();
+        $client = new KernelBrowser($this->kernel);
+        $client->request('GET', '/switchyard/yard');
+
+        self::assertSame(200, $client->getResponse()->getStatusCode());
+        self::assertStringNotContainsString('yd-egg', (string) $client->getResponse()->getContent());
+    }
+
     public function testTheYardPageDrawsThePlanWithItsSentence(): void
     {
         $client = new KernelBrowser($this->kernel());

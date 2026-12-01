@@ -423,3 +423,7 @@ caused:
   times: '× %count%'
   times_more: '× %count%+'
   see_all: See them all
+yard:
+  egg:
+    whistle: 'Choo choo!'
+    signal: Signal at danger
