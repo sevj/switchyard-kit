@@ -11,7 +11,11 @@ namespace Switchyard\Kit\Activity;
 interface PagedActivityProviderInterface extends ActivityProviderInterface
 {
     /**
-     * @return iterable<ActivityEntry> newest first, strictly before $before when given, at most $limit
+     * @param \DateTimeImmutable|null $before    the page's cursor, to the second: entries strictly before it
+     * @param bool                    $attention only the entries that need attention (the warning and bad tones), so
+     *                                           a page of them is full even after many entries that went well
+     *
+     * @return iterable<ActivityEntry> newest first, at most $limit
      */
-    public function page(?\DateTimeImmutable $before, int $limit): iterable;
+    public function page(?\DateTimeImmutable $before, int $limit, bool $attention = false): iterable;
 }
