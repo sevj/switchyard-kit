@@ -33,6 +33,7 @@ shell:
     overview: Overview
     health: Health
     yard: Yard plan
+    activity: Activity
     partners: Partners
     users: Users
     account: My account
@@ -423,3 +424,17 @@ caused:
   times: '× %count%'
   times_more: '× %count%+'
   see_all: See them all
+activity:
+  title: Activity
+  crumb: activity
+  sub: What happened in the suite · a unit of work and what it caused on one line
+  all: all
+  attention: needs attention only
+  empty: Nothing happened here yet.
+  empty_attention: Nothing needs attention.
+  older: Older
+  newest: Newest
+  pages: Pages of activity
+  facts:
+    folded: What a line caused is folded into it
+    single: Single sends never show here, they stay in their product

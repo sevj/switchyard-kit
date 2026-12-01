@@ -6,12 +6,14 @@ namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
+use Switchyard\Contracts\Correlation\CausedFactsProviderInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Partner\PartnerSectionProviderInterface;
 use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Account\AccountSectionProviderInterface;
+use Switchyard\Kit\Activity\ActivityFeed;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
@@ -243,6 +245,9 @@ final class SwitchyardKitBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ProductHealthDetailsProviderInterface::class)->addTag('switchyard.health_details');
         $builder->registerForAutoconfiguration(ProductSummaryProviderInterface::class)->addTag('switchyard.summary');
         $builder->registerForAutoconfiguration(ActivityProviderInterface::class)->addTag('switchyard.activity');
+        if (interface_exists(CausedFactsProviderInterface::class)) {
+            $builder->registerForAutoconfiguration(CausedFactsProviderInterface::class)->addTag('switchyard.caused_facts_provider');
+        }
         $builder->registerForAutoconfiguration(AttentionProviderInterface::class)->addTag('switchyard.attention');
         $builder->registerForAutoconfiguration(AccountSectionProviderInterface::class)->addTag('switchyard.account_section');
         $builder->registerForAutoconfiguration(SearchProviderInterface::class)->addTag('switchyard.search');
@@ -456,6 +461,15 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('logger')->nullOnInvalid(),
             ]);
 
+        $services->set('switchyard_kit.activity_feed', ActivityFeed::class)
+            ->args([
+                service('switchyard_kit.suite_products'),
+                service('switchyard_kit.ordered.activity'),
+                tagged_iterator('switchyard.caused_facts_provider'),
+                $search['budget_ms'],
+                service('logger')->nullOnInvalid(),
+            ]);
+
         $services->set('switchyard_kit.suite_search', SuiteSearch::class)
             ->args([service('switchyard_kit.ordered.search'), service('switchyard_kit.suite_products'), $search['budget_ms'], $search['limit'], service('logger')->nullOnInvalid()]);
 
@@ -470,6 +484,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.mark_renderer'),
                 service('switchyard_kit.yard_view')->nullOnInvalid(),
                 service('router'),
+                service('switchyard_kit.activity_feed'),
             ])
             ->public()
             ->tag('controller.service_arguments');

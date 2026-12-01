@@ -1,0 +1,44 @@
+{% extends '@SwitchyardKit/shell.html.twig' %}
+{% trans_default_domain 'switchyard' %}
+{% set shell_product = 'switchyard' %}
+{% block title %}{{ 'activity.title'|trans }}{% endblock %}
+{% block crumbs %}<span class="here">{{ 'activity.crumb'|trans }}</span>{% endblock %}
+{% block body %}
+{# What happened in the suite (caused-work.md 6): a unit of work is one line, with what the other products know
+   it caused and the entries that belong to it as chips; single sends never show here. #}
+<div class="sy-head">
+<div><h1>{{ 'activity.title'|trans }}</h1><div class="sub">{{ 'activity.sub'|trans }}</div></div>
+<div class="sy-actions">{{ sy_live('standard', {key: 'switchyard-activity'}) }}</div>
+</div>
+
+<div class="sy-filters">
+<div class="sy-segs" role="group" aria-label="{{ 'activity.title'|trans }}">
+<a class="sy-seg{{ product is null ? ' sel' : '' }}" href="{{ path('switchyard_activity', attention ? {attention: 1} : {}) }}">{{ 'activity.all'|trans }}</a>
+{% for id in products %}<a class="sy-seg{{ product == id ? ' sel' : '' }}" href="{{ path('switchyard_activity', {product: id} + (attention ? {attention: 1} : {})) }}">{{ sy_product(id) }}</a>{% endfor %}
+</div>
+<a class="sy-flt{{ attention ? ' on' : '' }}" href="{{ path('switchyard_activity', (product ? {product: product} : {}) + (attention ? {} : {attention: 1})) }}">{{ 'activity.attention'|trans }}</a>
+</div>
+
+<section class="sy-panel" data-refresh-region="activity">
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: 72px 132px minmax(0, 1fr) minmax(120px, 180px); --min: 0">
+{% for row in rows %}
+{% set entry = row.entry %}
+<div class="sy-tr" role="row">
+<span role="cell" class="sy-mu"><time datetime="{{ entry.at|date('c') }}" title="{{ entry.at|date('Y-m-d H:i:s') }}">{{ entry.at|date('Y-m-d') == 'now'|date('Y-m-d') ? entry.at|date('H:i') : entry.at|date('m-d H:i') }}</time></span>
+<span role="cell">{{ sy_product(row.product) }}</span>
+<span role="cell" class="cell-stack">
+<span><span class="sy-dot {{ (entry.tone ?? 'neutral')|sy_tone }}"></span> {% if entry.url %}<a href="{{ entry.url }}">{{ entry.text|sy_products }}</a>{% else %}{{ entry.text|sy_products }}{% endif %}</span>
+{% if row.facts is not empty %}<span style="display: flex; gap: 6px; flex-wrap: wrap">{% for fact in row.facts %}{% if fact.url %}<a class="sy-badge {{ fact.tone|sy_tone }}" href="{{ fact.url }}">{{ fact.text }}</a>{% else %}<span class="sy-badge {{ fact.tone|sy_tone }}">{{ fact.text }}</span>{% endif %}{% endfor %}</span>{% endif %}
+</span>
+<span role="cell" class="sy-mu wrap">{{ entry.actor ?? '' }}</span>
+</div>
+{% else %}
+<div class="sy-empty">{{ (attention ? 'activity.empty_attention' : 'activity.empty')|trans }}</div>
+{% endfor %}
+</div>
+</div>
+{% if before or next %}<div class="sy-foot"><span></span><nav class="sy-pages" aria-label="{{ 'activity.pages'|trans }}">{% if before %}<a href="{{ path('switchyard_activity', (product ? {product: product} : {}) + (attention ? {attention: 1} : {})) }}">{{ 'activity.newest'|trans }}</a>{% endif %}{% if next %}<a href="{{ path('switchyard_activity', {before: next|date('U')} + (product ? {product: product} : {}) + (attention ? {attention: 1} : {})) }}">{{ 'activity.older'|trans }} ›</a>{% endif %}</nav></div>{% endif %}
+<div class="sy-facts"><span>{{ 'activity.facts.folded'|trans }}</span><span>{{ 'activity.facts.single'|trans }}</span></div>
+</section>
+{% endblock %}
