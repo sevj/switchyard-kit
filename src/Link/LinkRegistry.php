@@ -123,7 +123,9 @@ final class LinkRegistry
     }
 
     /**
-     * What went through the links since $since, added up by link key.
+     * What went through the links since $since, by link key: added up within a product, and the widest of the
+     * products' counts across them, since two products may watch the same traffic (Tollbooth its receptions, Fluxx
+     * the runs they started) and it went through once.
      *
      * @return array<string, LinkActivity>
      */
@@ -132,14 +134,20 @@ final class LinkRegistry
         $seen = [];
         $origins = [];
         foreach ($this->activityProviders as $provider) {
+            $own = [];
             try {
                 foreach ($provider->activity($since) as $activity) {
                     $activity = $this->onDeclaredEnds($activity, $origins);
                     $key = $activity->link->key();
-                    $seen[$key] = isset($seen[$key]) ? self::add($seen[$key], $activity) : $activity;
+                    $own[$key] = isset($own[$key]) ? self::add($own[$key], $activity) : $activity;
                 }
             } catch (\Throwable $exception) {
                 $this->logger?->error('{provider} could not tell its link activity: {message}', ['provider' => $provider::class, 'message' => $exception->getMessage(), 'exception' => $exception]);
+
+                continue;
+            }
+            foreach ($own as $key => $activity) {
+                $seen[$key] = isset($seen[$key]) ? self::widest($seen[$key], $activity) : $activity;
             }
         }
 
@@ -267,5 +275,16 @@ final class LinkRegistry
         $latest = static fn (?\DateTimeImmutable $x, ?\DateTimeImmutable $y): ?\DateTimeImmutable => null === $x ? $y : (null === $y ? $x : max($x, $y));
 
         return new LinkActivity($a->link, $a->count + $b->count, $a->failed + $b->failed, $latest($a->lastAt, $b->lastAt), $latest($a->lastFailedAt, $b->lastFailedAt));
+    }
+
+    /**
+     * Two products' views of the same traffic: the larger counts, the latest times.
+     */
+    private static function widest(LinkActivity $a, LinkActivity $b): LinkActivity
+    {
+        $latest = static fn (?\DateTimeImmutable $x, ?\DateTimeImmutable $y): ?\DateTimeImmutable => null === $x ? $y : (null === $y ? $x : max($x, $y));
+        $count = max($a->count, $b->count);
+
+        return new LinkActivity($a->link, $count, min($count, max($a->failed, $b->failed)), $latest($a->lastAt, $b->lastAt), $latest($a->lastFailedAt, $b->lastFailedAt));
     }
 }

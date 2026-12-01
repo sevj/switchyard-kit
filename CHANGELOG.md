@@ -6,6 +6,14 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-01
+
+### Changed
+- Two products that report the same link's activity are counted once: the registry adds up what one product
+  reports for a link, and takes the widest of the products' counts (and their latest times) across them, since
+  they watch the same traffic (Tollbooth its receptions, Fluxx the runs they started). A product's entries for one
+  link still add up.
+
 ## [1.6.1] - 2026-12-01
 
 ### Fixed

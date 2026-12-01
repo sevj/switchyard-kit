@@ -205,6 +205,16 @@ final class LinksTest extends TestCase
         return $container;
     }
 
+    public function testTwoProductsWatchingTheSameTrafficCountItOnce(): void
+    {
+        $activity = $this->registry()->activity(new \DateTimeImmutable('-1 hour'))['alpha:source:orders|starts|beta:job:import'] ?? self::fail('no activity on the link');
+
+        // Alpha saw 3, beta 3 + 2 in its own entries: the widest view, not 8.
+        self::assertSame([5, 1], [$activity->count, $activity->failed]);
+        self::assertEqualsWithDelta(time() - 30, $activity->lastAt?->getTimestamp() ?? 0, 5, 'the latest time of both views');
+        self::assertFalse($activity->lastFailed(), 'a failure followed by a success: the link flows');
+    }
+
     private function registry(): LinkRegistry
     {
         $registry = $this->container()->get(LinkRegistry::class);
