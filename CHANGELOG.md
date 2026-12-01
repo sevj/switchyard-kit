@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-01
+
 ### Added
 - **Activity** page (`/switchyard/activity`, route `switchyard_activity`, in the suite's menu): every product's
   activity merged by date and refreshed live, filtered by product or to what needs attention, older entries by
