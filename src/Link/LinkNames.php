@@ -7,6 +7,7 @@ namespace Switchyard\Kit\Link;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkEndType;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Kit\Correlation\ObjectLinks;
 
 /**
  * How the suite names the end of a link for people: a product by its id (drawn with its mark), an object by the
@@ -72,9 +73,7 @@ final class LinkNames
             }
             if (null !== $found) {
                 // "fluxx workflow orders_import" → "orders_import": the mark and the type are drawn next to it.
-                $label = preg_replace('/^'.preg_quote($end->reference->product, '/').'\s*(·\s*)?('.preg_quote($end->reference->type, '/').'\s+)?/iu', '', $found->label) ?? $found->label;
-
-                return $this->resolved[$key] = ['label' => '' === trim($label) ? $found->label : $label, 'url' => $found->url];
+                return $this->resolved[$key] = ['label' => ObjectLinks::label($end->reference, $found->label), 'url' => $found->url];
             }
         }
 

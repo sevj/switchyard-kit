@@ -26,6 +26,7 @@ use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
 use Switchyard\Kit\Correlation\CausedListProviderInterface;
 use Switchyard\Kit\Correlation\CausedObjects;
+use Switchyard\Kit\Correlation\ObjectLinks;
 use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
@@ -291,11 +292,12 @@ final class SwitchyardKitBundle extends AbstractBundle
 
         $services->set('switchyard_kit.twig.shell', ShellExtension::class)
             // The alerting product (Flagman) registers it; without it, sy_alert_rule_url() gives null.
-            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid()])
+            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid(), service('switchyard_kit.object_links')->nullOnInvalid()])
             ->tag('twig.extension');
 
         // sy_caused(), sy_caused_objects(): what an object started in the other products; empty without switchyard-contracts.
         if (interface_exists(CausedObjectsProviderInterface::class)) {
+            $services->set('switchyard_kit.object_links', ObjectLinks::class)->args([tagged_iterator('switchyard.reference_resolver')]);
             $services->set('switchyard_kit.caused_objects', CausedObjects::class)
                 ->args([
                     tagged_iterator('switchyard.caused_objects_provider'),
