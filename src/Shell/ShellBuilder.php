@@ -10,6 +10,7 @@ use Switchyard\Kit\Attention\AttentionItem;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
+use Switchyard\Kit\Product\DevelopmentProductInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\SwitchyardKitBundle;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -224,7 +225,7 @@ final readonly class ShellBuilder
                 continue;
             }
 
-            $views[] = new ShellProduct($id, $product->name(), $product->version(), $product->mark(), $product->tagline(), $href, $id === $current);
+            $views[] = new ShellProduct($id, $product->name(), $product->version(), $product->mark(), $product->tagline(), $href, $id === $current, $product instanceof DevelopmentProductInterface);
         }
 
         return $views;

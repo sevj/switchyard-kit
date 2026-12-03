@@ -6,6 +6,10 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- `Product\DevelopmentProductInterface`: a product that only exists in development has a "devmode" badge next to its
+  name, in the launcher and in its menu.
+
 ## [1.7.0] - 2026-12-01
 
 ### Changed

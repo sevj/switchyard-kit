@@ -50,6 +50,9 @@ final class TollboothProduct implements ProductInterface
 }
 ```
 
+A product that only exists in development implements `DevelopmentProductInterface` instead: a "devmode" badge
+follows its name in the launcher and in its menu.
+
 Its menu comes from a `Switchyard\Kit\Navigation\NavigationProviderInterface` (tagged
 `switchyard.navigation`): sections of entries, separated by a line, each with an optional label.
 
@@ -393,6 +396,7 @@ Commit the skills with the application.
 Semantic Versioning, from 1.0. The public API is:
 
 - the interfaces products implement, with their tags: `ProductInterface` (`switchyard.product`),
+  `DevelopmentProductInterface`,
   `NavigationProviderInterface`, `HealthCheckProviderInterface`, `ProductSummaryProviderInterface`,
   `ActivityProviderInterface`, `SearchProviderInterface`, `AttentionProviderInterface`,
   `AccountSectionProviderInterface`;

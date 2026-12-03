@@ -1,6 +1,9 @@
 shell:
   environment: Environnement du kernel
   menu: Menu
+  development:
+    label: devmode
+    hint: Disponible seulement en développement
   theme:
     label: Thème
     auto: auto

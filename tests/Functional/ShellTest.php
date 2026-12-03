@@ -78,6 +78,8 @@ final class ShellTest extends TestCase
         self::assertNotNull($alpha);
         self::assertNotNull($beta);
         self::assertSame('page', $alpha->getAttribute('aria-current'));
+        self::assertNull($alpha->querySelector('.sy-badge'));
+        self::assertSame('devmode', $beta->querySelector('.sy-badge')?->textContent, 'A development product says so.');
         self::assertSame('3 items waiting', $alpha->querySelector('small')?->textContent);
         self::assertNull($beta->getAttribute('aria-current'));
         self::assertNull($beta->querySelector('small'));

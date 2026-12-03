@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Tests\Fixtures;
 
-use Switchyard\Kit\Product\ProductInterface;
+use Switchyard\Kit\Product\DevelopmentProductInterface;
 
-final class BetaProduct implements ProductInterface
+final class BetaProduct implements DevelopmentProductInterface
 {
     public function id(): string
     {

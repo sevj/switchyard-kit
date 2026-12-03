@@ -17,6 +17,7 @@ final readonly class ShellProduct
         public ?string $tagline,
         public string $href,
         public bool $current,
+        public bool $development = false,
     ) {
     }
 
