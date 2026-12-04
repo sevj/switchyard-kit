@@ -11,6 +11,7 @@ use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkKind;
 use Switchyard\Contracts\Link\LinkProviderInterface;
+use Switchyard\Kit\Reference\ReferencePreload;
 
 /**
  * Every link of the application: what the products declare (configuration and building blocks), what the
@@ -24,6 +25,8 @@ final class LinkRegistry
 {
     /** @var array<string, Link>|null */
     private ?array $declared = null;
+    /** @var array<string, array<string, LinkActivity>> by the minute it starts from */
+    private array $activity = [];
     /** @var list<string> */
     private array $attributeProblems = [];
     /** @var array<string, HostSystem> */
@@ -54,11 +57,12 @@ final class LinkRegistry
     }
 
     /**
-     * Forgets the declarations gathered, so a long-running worker reads them again.
+     * Forgets what was gathered, so a long-running worker reads it again.
      */
     public function reset(): void
     {
         $this->declared = null;
+        $this->activity = [];
         $this->attributeProblems = [];
     }
 
@@ -127,31 +131,54 @@ final class LinkRegistry
      * products' counts across them, since two products may watch the same traffic (Tollbooth its receptions, Fluxx
      * the runs they started) and it went through once.
      *
+     * Kept for the request: the health checks, the alert signals, the general page and the links of an object all
+     * read the last hour.
+     *
      * @return array<string, LinkActivity>
      */
     public function activity(\DateTimeImmutable $since): array
     {
-        $seen = [];
-        $origins = [];
+        $window = $since->format('Y-m-d H:i P');
+        if (isset($this->activity[$window])) {
+            return $this->activity[$window];
+        }
+
+        $reported = [];
+        $ends = [];
         foreach ($this->activityProviders as $provider) {
-            $own = [];
             try {
+                $activities = [];
                 foreach ($provider->activity($since) as $activity) {
-                    $activity = $this->onDeclaredEnds($activity, $origins);
-                    $key = $activity->link->key();
-                    $own[$key] = isset($own[$key]) ? self::add($own[$key], $activity) : $activity;
+                    $activities[] = $activity;
                 }
             } catch (\Throwable $exception) {
                 $this->logger?->error('{provider} could not tell its link activity: {message}', ['provider' => $provider::class, 'message' => $exception->getMessage(), 'exception' => $exception]);
 
                 continue;
             }
+            $reported[] = $activities;
+            foreach ($activities as $activity) {
+                array_push($ends, $activity->link->from->reference, $activity->link->to->reference);
+            }
+        }
+        // A cause per run: without this, a busy hour is a query per run.
+        ReferencePreload::into($this->causeResolvers, $ends, $this->logger);
+
+        $seen = [];
+        $origins = [];
+        foreach ($reported as $activities) {
+            $own = [];
+            foreach ($activities as $activity) {
+                $activity = $this->onDeclaredEnds($activity, $origins);
+                $key = $activity->link->key();
+                $own[$key] = isset($own[$key]) ? self::add($own[$key], $activity) : $activity;
+            }
             foreach ($own as $key => $activity) {
                 $seen[$key] = isset($seen[$key]) ? self::widest($seen[$key], $activity) : $activity;
             }
         }
 
-        return $seen;
+        return $this->activity[$window] = $seen;
     }
 
     /**

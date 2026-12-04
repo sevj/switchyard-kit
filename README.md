@@ -388,6 +388,19 @@ A skill the command installed is replaced at each run (it leaves a `.switchyard-
 skill of the same name written by hand is left alone unless `--force`. `--target` installs elsewhere.
 Commit the skills with the application.
 
+## Pages that show many references
+
+A page that shows the cause of fifty sends, or the links of a busy hour, asks the products about as many
+references. Three optional interfaces let a product answer in one query; without them it is asked once per
+reference, as before.
+
+- `Reference\ReferencePreloaderInterface`, on a reference resolver or a link cause resolver: `preload()` receives
+  the references about to be resolved. Read yours at once, keep them for the request and reset them between two
+  (`kernel.reset`). A page that resolves references itself calls `ReferencePreload::into($resolvers, $references)`
+  before it does.
+- `Correlation\CausedObjectsBatchInterface`, on a caused objects provider: `causedByEach()`.
+- `Correlation\CausedFactsBatchInterface`, on a caused facts provider: `factsForEach()`.
+
 ## Versioning
 
 Semantic Versioning, from 1.0. The public API is:
@@ -404,6 +417,9 @@ Semantic Versioning, from 1.0. The public API is:
   `@SwitchyardKit/login.html.twig` with the context above;
 - the Twig functions `sy_caused()` and `sy_caused_objects()`, `Correlation\CausedObjects::of()` with the
   `CausedObject` it returns, and `Correlation\CausedListProviderInterface` (`switchyard.caused_list_provider`);
+- what a product adds to a provider to answer in one query: `Reference\ReferencePreloaderInterface` (with
+  `ReferencePreload::into()`, which gives it the references), `Correlation\CausedObjectsBatchInterface` and
+  `Correlation\CausedFactsBatchInterface`;
 - the route type `switchyard`, the route names and the `/switchyard` paths, the configuration, the roles
   and the `switchyard_users` provider, the service ids `switchyard_kit.user_manager` and
   `switchyard_kit.user_provider`, the commands, and the `switchyard` translation domain.
