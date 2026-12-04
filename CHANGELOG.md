@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-04
+
 ### Fixed
 - The language can be changed from the user menu, under the theme and the colours, where it was only in My account:
   the browser's, English or French, for every product's pages. A host that signs its own users in, and so has no My
