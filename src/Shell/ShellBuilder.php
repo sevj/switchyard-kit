@@ -12,6 +12,7 @@ use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\SwitchyardKitBundle;
+use Switchyard\Ui\Locale\LocalePreferenceInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
@@ -43,6 +44,7 @@ final readonly class ShellBuilder
         private ?LogoutUrlGenerator $logoutUrls = null,
         private iterable $attention = [],
         private iterable $accountSections = [],
+        private ?LocalePreferenceInterface $language = null,
     ) {
     }
 
@@ -116,6 +118,9 @@ final readonly class ShellBuilder
             \count($products) > 1 ? $this->url('switchyard_search') : null,
             null === $user ? [] : $this->attentionItems($views),
             null === $user ? [] : $this->accountSectionList($views),
+            // Without security everyone may choose; with it, the page that keeps the choice needs a user.
+            null === $user && null !== $this->tokens ? null : $this->url('switchyard_language'),
+            null === $request ? null : $this->language?->preferredLocale($request),
         );
     }
 

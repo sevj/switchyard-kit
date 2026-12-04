@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Routing;
 
+use Switchyard\Kit\Controller\LanguageController;
 use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
@@ -43,6 +44,8 @@ final class RouteLoader extends Loader
         $this->add($routes, 'switchyard_partner_new', '/partners/new', PartnerPages::class.'::create', ['GET', 'POST']);
         $this->add($routes, 'switchyard_partner', '/partners/{key}', PartnerPages::class.'::show', ['GET'], ['key' => '[a-z][a-z0-9_-]*']);
         $this->add($routes, 'switchyard_partner_edit', '/partners/{key}/edit', PartnerPages::class.'::edit', ['GET', 'POST'], ['key' => '[a-z][a-z0-9_-]*']);
+
+        $this->add($routes, 'switchyard_language', '/language', LanguageController::class, ['POST']);
 
         if (!$this->users) {
             return $routes;
