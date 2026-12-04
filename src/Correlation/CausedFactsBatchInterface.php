@@ -12,7 +12,7 @@ use Switchyard\Contracts\Reference\ObjectReference;
  * units of work at once: the activity page asks for every line it shows. Optional: without it, the product is asked
  * once per line.
  *
- * @experimental like CausedFactsProviderInterface
+ * @internal between the packages of the suite, which must tolerate its absence: a host does not implement it
  */
 interface CausedFactsBatchInterface
 {

@@ -10,6 +10,8 @@ use Switchyard\Contracts\Reference\ObjectReference;
  * Implemented next to switchyard-contracts' CausedObjectsProviderInterface by a product that can answer for several
  * causes at once: the "Started" block of a run asks for the run and each of its steps. Optional: without it, the
  * product is asked once per cause.
+ *
+ * @internal between the packages of the suite, which must tolerate its absence: a host does not implement it
  */
 interface CausedObjectsBatchInterface
 {

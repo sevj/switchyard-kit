@@ -6,18 +6,12 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
-### Added
-- `Reference\ReferencePreloaderInterface`: a product's reference resolver or link cause resolver that implements it
-  receives, before they are resolved, the references a page is about to show, and reads its own in one query instead
-  of one per reference. `Reference\ReferencePreload::into()` gives them to the resolvers that can. The links'
-  activity and the "Started" block use it.
-- `Correlation\CausedObjectsBatchInterface` and `Correlation\CausedFactsBatchInterface`: a product answers for
-  several causes, or several lines of the activity page, at once.
-
 ### Changed
 - Far fewer queries on the suite's pages. What went through the links is read once per request instead of once for
   each of the health checks, the alert signals, the general page and an object's links; the tables of every product
-  are measured together, once per connection.
+  are measured together, once per connection. The causes counted on the links, the "Started" block of a page and the
+  facts of the activity page are asked of the products together instead of one by one, once the products are up to
+  date too.
 
 ## [1.7.0] - 2026-12-01
 

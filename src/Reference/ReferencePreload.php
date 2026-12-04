@@ -9,6 +9,8 @@ use Switchyard\Contracts\Reference\ObjectReference;
 
 /**
  * Gives the references a page is about to resolve to the products that can read theirs at once.
+ *
+ * @internal between the packages of the suite
  */
 final class ReferencePreload
 {

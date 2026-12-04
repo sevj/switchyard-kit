@@ -13,6 +13,8 @@ use Switchyard\Contracts\Reference\ObjectReference;
  *
  * Only a hint: resolve() and origin() give the same answer without it. What was read is kept for the request, so the
  * service is reset between two (kernel.reset). Optional.
+ *
+ * @internal between the packages of the suite, which must tolerate its absence: a host does not implement it
  */
 interface ReferencePreloaderInterface
 {
