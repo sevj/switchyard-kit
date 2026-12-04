@@ -22,6 +22,7 @@ use Switchyard\Kit\Command\LinksCheckCommand;
 use Switchyard\Kit\Command\SetupCommand;
 use Switchyard\Kit\Command\SetupPartnersCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
+use Switchyard\Kit\Controller\LanguageController;
 use Switchyard\Kit\Controller\LoginController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
@@ -73,6 +74,7 @@ use Switchyard\Kit\Twig\LinkExtension;
 use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\Update\LatestReleases;
 use Switchyard\Kit\Update\SuiteVersions;
+use Switchyard\Kit\User\CookieLocalePreference;
 use Switchyard\Kit\User\LoginListener;
 use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
@@ -284,6 +286,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('security.logout_url_generator')->nullOnInvalid(),
                 service('switchyard_kit.ordered.attention'),
                 service('switchyard_kit.ordered.account_section'),
+                service('switchyard_kit.locale_preference'),
             ]);
         $services->alias(ShellBuilder::class, 'switchyard_kit.shell_builder');
 
@@ -326,6 +329,19 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([$security['enabled']])
             ->tag('routing.loader');
 
+        // The language chosen in the user menu: on the user's account, else in the browser.
+        $services->set('switchyard_kit.locale_preference', $security['enabled'] ? SessionLocalePreference::class : CookieLocalePreference::class)
+            ->tag('switchyard_ui.locale_preference');
+        $services->set(LanguageController::class)
+            ->args([
+                service(FormGuard::class),
+                service('switchyard_kit.shell_builder'),
+                service('security.token_storage')->nullOnInvalid(),
+                service('switchyard_kit.user_manager')->nullOnInvalid(),
+            ])
+            ->public()
+            ->tag('controller.service_arguments');
+
         $this->loadLinks($config, $container, $builder);
         $this->loadSuitePages($config, $container, $security['enabled']);
         $this->loadPartners($config, $container);
@@ -350,9 +366,6 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.login_listener', LoginListener::class)
             ->args([service('switchyard_kit.user_store')])
             ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class]);
-
-        $services->set('switchyard_kit.locale_preference', SessionLocalePreference::class)
-            ->tag('switchyard_ui.locale_preference');
 
         $services->set('switchyard_kit.user_search', UserSearch::class)
             ->args([service('switchyard_kit.user_store'), service('security.authorization_checker'), service('router'), service('translator')->nullOnInvalid()])

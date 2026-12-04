@@ -6,11 +6,27 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
-## [1.8.0] - 2026-12-03
+## [1.8.0] - 2026-12-04
 
 ### Added
 - `Product\DevelopmentProductInterface`: a product that only exists in development has a "devmode" badge next to its
   name, in the launcher and in its menu.
+
+## [1.7.2] - 2026-12-04
+
+### Fixed
+- The language can be changed from the user menu, under the theme and the colours, where it was only in My account:
+  the browser's, English or French, for every product's pages. A host that signs its own users in, and so has no My
+  account, gets it too: the choice is then kept in a cookie of the browser (`switchyard_locale`).
+
+## [1.7.1] - 2026-12-04
+
+### Changed
+- Far fewer queries on the suite's pages. What went through the links is read once per request instead of once for
+  each of the health checks, the alert signals, the general page and an object's links; the tables of every product
+  are measured together, once per connection. The causes counted on the links, the "Started" block of a page and the
+  facts of the activity page are asked of the products together instead of one by one, once the products are up to
+  date too.
 
 ## [1.7.0] - 2026-12-01
 

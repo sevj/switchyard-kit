@@ -194,7 +194,8 @@ follow:
 Every user gets `ROLE_USER`. A disabled user can't log in. The last active suite admin can't be
 disabled, demoted or deleted, and nobody can disable or delete their own account. My account lets
 every user change their name, password and language (applied by switchyard-ui to every product's
-pages).
+pages). The user menu changes the language too, also in a host that signs its own users in: the
+choice is then kept in a cookie, `switchyard_locale`.
 
 With several products, the user screens are the suite's own app, with its menu and the products
 below it; with one product, they show inside it.

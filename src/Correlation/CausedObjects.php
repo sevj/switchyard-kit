@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Kit\Reference\ReferencePreload;
 
 /**
  * What the installed products started because of an object: the Signalbox calls a Fluxx step made, the Fluxx runs an
@@ -63,15 +64,7 @@ final readonly class CausedObjects
             if (!$provider instanceof CausedObjectsProviderInterface) {
                 continue;
             }
-            foreach ($references as $cause) {
-                try {
-                    $answer = $provider->causedBy($cause, max($limit, self::READ));
-                } catch (\Throwable $exception) {
-                    // One product failing must not hide what the others started.
-                    $this->logger?->error('Switchyard could not list what {cause} started: {message}', ['cause' => (string) $cause, 'message' => $exception->getMessage(), 'exception' => $exception]);
-
-                    continue;
-                }
+            foreach ($this->answers($provider, $references, max($limit, self::READ)) as [$cause, $answer]) {
                 if (\count($answer) >= max($limit, self::READ)) {
                     $capped[$answer[0]->product.'|'.$cause] = true;
                 }
@@ -80,6 +73,8 @@ final readonly class CausedObjects
                 }
             }
         }
+
+        ReferencePreload::into($this->resolvers, array_column($started, 0), $this->logger);
 
         /** @var array<string, array<string, array{object: CausedObject, cause: ObjectReference, count: int}>> $lines */
         $lines = [];
@@ -109,6 +104,41 @@ final readonly class CausedObjects
         }
 
         return $objects;
+    }
+
+    /**
+     * @param list<ObjectReference> $causes
+     *
+     * @return iterable<array{ObjectReference, list<ObjectReference>}> each cause with what the product started for it
+     */
+    private function answers(CausedObjectsProviderInterface $provider, array $causes, int $limit): iterable
+    {
+        if ($provider instanceof CausedObjectsBatchInterface && \count($causes) > 1) {
+            try {
+                $answers = $provider->causedByEach($causes, $limit);
+            } catch (\Throwable $exception) {
+                // One product failing must not hide what the others started.
+                $this->logger?->error('Switchyard could not list what {cause} and others started: {message}', ['cause' => (string) $causes[0], 'message' => $exception->getMessage(), 'exception' => $exception]);
+
+                return;
+            }
+            foreach ($causes as $cause) {
+                yield [$cause, $answers[(string) $cause] ?? []];
+            }
+
+            return;
+        }
+
+        foreach ($causes as $cause) {
+            try {
+                $answer = $provider->causedBy($cause, $limit);
+            } catch (\Throwable $exception) {
+                $this->logger?->error('Switchyard could not list what {cause} started: {message}', ['cause' => (string) $cause, 'message' => $exception->getMessage(), 'exception' => $exception]);
+
+                continue;
+            }
+            yield [$cause, $answer];
+        }
     }
 
     private function resolve(ObjectReference $reference): CausedObject

@@ -6,7 +6,7 @@ namespace Switchyard\Kit\Controller;
 
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\User\AccessLevel;
-use Switchyard\Kit\User\LoginListener;
+use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
 use Switchyard\Kit\User\UserManager;
 use Switchyard\Kit\User\UserRuleException;
@@ -187,13 +187,7 @@ final readonly class UserPages
                     $this->guard->check($request, 'account.profile');
                     $locale = (string) $request->request->get('locale', '');
                     $user = $this->users->updateProfile($user, (string) $request->request->get('display_name', ''), '' === $locale ? null : $locale);
-
-                    if ($request->hasSession()) {
-                        null === $user->locale
-                            ? $request->getSession()->remove(LoginListener::SESSION_LOCALE)
-                            : $request->getSession()->set(LoginListener::SESSION_LOCALE, $user->locale);
-                    }
-
+                    SessionLocalePreference::keep($request, $user->locale);
                     $this->flash($request, 'success', 'account.flash.profile');
 
                     return $this->redirect('switchyard_account');

@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Correlation\CausedFact;
+use Switchyard\Contracts\Correlation\CausedFactsProviderInterface;
+use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Kit\Activity\ActivityEntry;
 use Switchyard\Kit\Activity\ActivityFeed;
 use Switchyard\Kit\Activity\ActivityRow;
 use Switchyard\Kit\Activity\PagedActivityProviderInterface;
+use Switchyard\Kit\Correlation\CausedFactsBatchInterface;
 use Switchyard\Kit\Navigation\Tone;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Suite\SuiteProducts;
@@ -37,6 +41,17 @@ final class ActivityFeedTest extends TestCase
         (new ActivityFeed(self::products(), [$provider]))->page(null, null, true);
 
         self::assertSame([[null, ActivityFeed::PAGE + 1, true]], $provider->asked);
+    }
+
+    public function testAProductThatAnswersForSeveralLinesIsAskedForItsFactsOnce(): void
+    {
+        $facts = new BatchFacts();
+
+        $page = (new ActivityFeed(self::products(), [new SecondsActivity(['12:00:09', '12:00:07'], 'run')], [$facts]))->page();
+
+        self::assertSame([['alpha:run:0', 'alpha:run:1']], $facts->asked);
+        self::assertSame(['facts of 0'], array_column($page['rows'][0]->facts, 'text'));
+        self::assertSame([], $page['rows'][1]->facts);
     }
 
     /**
@@ -120,7 +135,7 @@ final class SecondsActivity implements PagedActivityProviderInterface
     public array $asked = [];
 
     /** @param list<string> $times */
-    public function __construct(private readonly array $times)
+    public function __construct(private readonly array $times, private readonly ?string $subject = null)
     {
     }
 
@@ -141,10 +156,33 @@ final class SecondsActivity implements PagedActivityProviderInterface
         foreach ($this->times as $i => $time) {
             $at = new \DateTimeImmutable('2026-12-01 '.$time.' UTC');
             if (null === $before || $at < $before) {
-                $entries[] = new ActivityEntry($at, 'entry '.$i, Tone::Bad);
+                $entries[] = new ActivityEntry($at, 'entry '.$i, Tone::Bad, subject: null === $this->subject ? null : new ObjectReference('alpha', $this->subject, (string) $i));
             }
         }
 
         return \array_slice($entries, 0, $limit);
+    }
+}
+
+final class BatchFacts implements CausedFactsProviderInterface, CausedFactsBatchInterface
+{
+    /** @var list<list<string>> */
+    public array $asked = [];
+
+    public function product(): string
+    {
+        return 'alpha';
+    }
+
+    public function factsFor(ObjectReference $work): array
+    {
+        throw new \LogicException('Asked one by one.');
+    }
+
+    public function factsForEach(array $works): array
+    {
+        $this->asked[] = array_map(strval(...), $works);
+
+        return ['alpha:run:0' => [new CausedFact('facts of 0')]];
     }
 }

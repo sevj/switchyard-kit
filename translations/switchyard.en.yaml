@@ -22,6 +22,9 @@ shell:
     low: soft
     normal: normal
     high: high
+  language:
+    label: Language
+    auto: auto
   launcher:
     label: Products
     installed: Installed products

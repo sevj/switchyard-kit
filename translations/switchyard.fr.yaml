@@ -22,6 +22,9 @@ shell:
     low: doux
     normal: normal
     high: élevé
+  language:
+    label: Langue
+    auto: auto
   launcher:
     label: Produits
     installed: Produits installés

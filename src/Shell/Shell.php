@@ -19,6 +19,8 @@ final readonly class Shell
      * @param list<ShellSection>   $sections
      * @param list<AttentionItem>  $attention       what needs attention in the products the user can open
      * @param list<AccountSection> $accountSections the products' pages of the user's own area
+     * @param ?string              $languageHref    where the language buttons post, null when the choice can't be kept
+     * @param ?string              $language        the language chosen, null to follow the browser
      */
     public function __construct(
         public ShellProduct $product,
@@ -34,6 +36,8 @@ final readonly class Shell
         public ?string $searchHref = null,
         public array $attention = [],
         public array $accountSections = [],
+        public ?string $languageHref = null,
+        public ?string $language = null,
     ) {
     }
 

@@ -7,6 +7,7 @@ namespace Switchyard\Kit\Tests\Functional;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Tests\Fixtures\TestKernel;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -176,6 +177,41 @@ final class ShellTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         self::assertStringContainsString('<h2>Produits</h2>', (string) $response->getContent());
+    }
+
+    public function testTheBrowserKeepsTheLanguageWithoutTheSuitesUsers(): void
+    {
+        // A kernel per request: the second one would reset the token.
+        $handle = static function (Request $request): Response {
+            $kernel = new TestKernel(2);
+            $kernel->boot();
+            $tokens = $kernel->getContainer()->get('security.token_storage');
+            self::assertInstanceOf(TokenStorage::class, $tokens);
+            $tokens->setToken(new UsernamePasswordToken(new InMemoryUser('host@example.com', null), 'main'));
+            $response = $kernel->handle($request);
+            $kernel->shutdown();
+
+            return $response;
+        };
+        $page = \Dom\HTMLDocument::createFromString((string) $handle(Request::create('/switchyard'))->getContent(), \LIBXML_NOERROR);
+        self::assertCount(3, $page->querySelectorAll('.sy-user .sy-menu button[form="sy-language"]'));
+        $fields = [];
+        foreach ($page->querySelectorAll('#sy-language input') as $input) {
+            $fields[(string) $input->getAttribute('name')] = (string) $input->getAttribute('value');
+        }
+
+        $response = $handle(Request::create('/switchyard/language', 'POST', $fields + ['locale' => 'fr']));
+        self::assertSame(303, $response->getStatusCode(), (string) $response->getContent());
+        self::assertSame('/switchyard', $response->headers->get('Location'));
+        $cookie = $response->headers->getCookies()[0];
+        self::assertSame(['switchyard_locale', 'fr'], [$cookie->getName(), $cookie->getValue()]);
+
+        $french = (string) $handle(Request::create('/switchyard', cookies: ['switchyard_locale' => 'fr']))->getContent();
+        self::assertStringContainsString('<h2>Produits</h2>', $french);
+        self::assertStringContainsString('value="fr" aria-pressed="true"', $french);
+
+        $auto = $handle(Request::create('/switchyard/language', 'POST', $fields + ['locale' => '']));
+        self::assertTrue($auto->headers->getCookies()[0]->isCleared());
     }
 
     /**

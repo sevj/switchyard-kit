@@ -8,6 +8,7 @@
 {%- set sy_with_user_menu = sy_shell.suite and sy_shell.user is not null -%}
 {% set sy_theme_switch %}<div class="sy-theme" role="group" aria-label="{{ 'shell.theme.label'|trans }}"><button type="button" data-theme-choice="auto" aria-pressed="true">{{ 'shell.theme.auto'|trans }}</button><button type="button" data-theme-choice="light" aria-pressed="false">{{ 'shell.theme.light'|trans }}</button><button type="button" data-theme-choice="dark" aria-pressed="false">{{ 'shell.theme.dark'|trans }}</button></div>{% endset -%}
 {% set sy_palette_switch %}<div class="sy-swatches" role="group" aria-label="{{ 'shell.palette.label'|trans }}">{% for palette in ['amber', 'cobalt', 'raspberry', 'teal', 'iris', 'slate'] %}<button type="button" data-palette-choice="{{ palette }}" aria-pressed="{{ palette == 'amber' ? 'true' : 'false' }}" title="{{ ('shell.palette.' ~ palette)|trans }}"><span class="swatch {{ palette }}" aria-hidden="true"></span>{{ ('shell.palette.' ~ palette)|trans }}</button>{% endfor %}</div><div class="sy-theme" style="margin-top: 6px" role="group" aria-label="{{ 'shell.contrast.label'|trans }}">{% for level in ['low', 'normal', 'high'] %}<button type="button" data-contrast-choice="{{ level }}" aria-pressed="{{ level == 'normal' ? 'true' : 'false' }}">{{ ('shell.contrast.' ~ level)|trans }}</button>{% endfor %}</div>{% endset -%}
+{% set sy_language_switch %}{% if sy_shell.languageHref %}<div class="sy-theme" style="margin-top: 6px" role="group" aria-label="{{ 'shell.language.label'|trans }}">{% for value, label in {'': 'shell.language.auto'|trans, en: 'English', fr: 'Français'} %}<button type="submit" form="sy-language" name="locale" value="{{ value }}" aria-pressed="{{ value == sy_shell.language|default('') ? 'true' : 'false' }}"{% if value %} lang="{{ value }}"{% endif %}>{{ label }}</button>{% endfor %}</div>{% endif %}{% endset -%}
 <!doctype html>
 <html lang="{{ app.request.locale|default('en') }}">
 <head>
@@ -51,6 +52,7 @@
 {% endif %}
 {{ sy_theme_switch }}
 {{ sy_palette_switch }}
+{{ sy_language_switch }}
 {% if sy_shell.logoutHref %}<a href="{{ sy_shell.logoutHref }}" role="menuitem">{{ sy_icon('logout') }}{{ 'shell.user.logout'|trans }}</a>
 {% endif %}
 </div>
@@ -85,6 +87,7 @@
 {% endif %}
 {{ sy_theme_switch }}
 {{ sy_palette_switch }}
+{{ sy_language_switch }}
 {% endif %}
 <div>{{ sy_shell.product.id }} {{ sy_shell.product.version }} · symfony {{ sy_shell.symfonyVersion }}</div>
 </div>
@@ -107,6 +110,9 @@
 </main>
 
 </div>
+{# After the page's own forms: the buttons are in the menu. #}
+{% if sy_shell.languageHref %}<form id="sy-language" method="post" action="{{ sy_shell.languageHref }}" hidden><input type="hidden" name="_token" value="{{ sy_token('language') }}"><input type="hidden" name="target" value="{{ app.request.requestUri }}"></form>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>
