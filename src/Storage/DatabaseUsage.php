@@ -93,7 +93,7 @@ final readonly class DatabaseUsage
         $usage = [];
         foreach ($present as $name) {
             $name = self::string($name);
-            $count = $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $connection->quoteSingleIdentifier($name)));
+            $count = $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $connection->getDatabasePlatform()->quoteSingleIdentifier($name)));
             $usage[] = new TableUsage($name, self::int($count), self::int($sizes[$name] ?? null));
         }
 

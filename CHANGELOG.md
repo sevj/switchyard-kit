@@ -6,6 +6,10 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- On SQLite, the general page shows what each product takes in the database with every Doctrine DBAL 4 release; before
+  DBAL 4.3 it showed nothing.
+
 ## [1.8.0] - 2026-12-04
 
 ### Added
