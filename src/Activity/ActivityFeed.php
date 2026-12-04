@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Switchyard\Kit\Activity;
 
 use Psr\Log\LoggerInterface;
+use Switchyard\Contracts\Correlation\CausedFact;
 use Switchyard\Contracts\Correlation\CausedFactsProviderInterface;
+use Switchyard\Kit\Correlation\CausedFactsBatchInterface;
 use Switchyard\Kit\Navigation\Tone;
 use Switchyard\Kit\Suite\SuiteProducts;
 
@@ -127,6 +129,10 @@ final readonly class ActivityFeed
             if (!$provider instanceof CausedFactsProviderInterface || !$this->products->canOpen($provider->product())) {
                 continue;
             }
+            if ($provider instanceof CausedFactsBatchInterface) {
+                $this->addFactsAtOnce($provider, $provider->product(), $rows);
+                continue;
+            }
             $spent = 0.0;
             foreach ($rows as $row) {
                 // A product past its budget is left out of the rest of the page rather than slowing it down.
@@ -135,14 +141,51 @@ final readonly class ActivityFeed
                 }
                 $start = hrtime(true);
                 try {
-                    foreach (\array_slice($provider->factsFor($row->entry->subject), 0, 4) as $fact) {
-                        $row->facts[] = ['product' => $provider->product(), 'text' => $fact->text, 'tone' => $fact->tone->value, 'url' => $fact->url];
-                    }
+                    self::addTo($row, $provider->product(), $provider->factsFor($row->entry->subject));
                 } catch (\Throwable $exception) {
                     $this->logger?->error('The caused facts of {product} failed: {message}', ['product' => $provider->product(), 'message' => $exception->getMessage(), 'exception' => $exception]);
                 }
                 $spent += (hrtime(true) - $start) / 1e6;
             }
+        }
+    }
+
+    /**
+     * @param list<ActivityRow> $rows
+     */
+    private function addFactsAtOnce(CausedFactsBatchInterface $provider, string $product, array $rows): void
+    {
+        $works = [];
+        foreach ($rows as $row) {
+            if (null !== $row->entry->subject) {
+                $works[(string) $row->entry->subject] = $row->entry->subject;
+            }
+        }
+        if ([] === $works) {
+            return;
+        }
+
+        try {
+            $facts = $provider->factsForEach(array_values($works));
+        } catch (\Throwable $exception) {
+            $this->logger?->error('The caused facts of {product} failed: {message}', ['product' => $product, 'message' => $exception->getMessage(), 'exception' => $exception]);
+
+            return;
+        }
+        foreach ($rows as $row) {
+            if (null !== $row->entry->subject) {
+                self::addTo($row, $product, $facts[(string) $row->entry->subject] ?? []);
+            }
+        }
+    }
+
+    /**
+     * @param list<CausedFact> $facts
+     */
+    private static function addTo(ActivityRow $row, string $product, array $facts): void
+    {
+        foreach (\array_slice($facts, 0, 4) as $fact) {
+            $row->facts[] = ['product' => $product, 'text' => $fact->text, 'tone' => $fact->tone->value, 'url' => $fact->url];
         }
     }
 }
