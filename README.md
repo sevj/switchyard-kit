@@ -232,6 +232,7 @@ The kit's routes (`type: switchyard`, see Users) also bring the suite's own page
 | Page | Route | What it shows |
 | --- | --- | --- |
 | Overview | `switchyard_home` | what needs attention (warning and critical checks, worst first), one card per product, the products' activity |
+| Latest versions | `switchyard_versions` | the packages' table of the overview with the latest version each one published, read live from GitHub; the overview asks for it once it is shown (`switchyard.updates.enabled: false` for a server that may not call github.com) |
 | Health | `switchyard_health` | every product's checks, by product, worst first |
 | Search | `switchyard_search` | one search across the products; `?format=json` (or `Accept: application/json`) for the Ctrl K dialog |
 | Health for monitoring | `switchyard_health_json` | every product's checks as JSON, 503 when one is critical, behind a token |

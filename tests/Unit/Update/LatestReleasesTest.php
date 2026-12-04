@@ -7,38 +7,52 @@ namespace Switchyard\Kit\Tests\Unit\Update;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Update\LatestReleases;
 use Switchyard\Kit\Update\PackageVersion;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class LatestReleasesTest extends TestCase
 {
-    public function testTheLatestIsTheHighestPublishedVersionAndItIsKept(): void
+    public function testTheLatestIsTheHighestPublishedVersionReadEachTime(): void
     {
-        $calls = 0;
-        $http = new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
-            ++$calls;
+        $urls = [];
+        $http = new MockHttpClient(static function (string $method, string $url) use (&$urls): MockResponse {
+            $urls[] = $url;
 
             return str_contains($url, 'sevj/fluxx')
-                ? new MockResponse((string) json_encode([['name' => 'v2.10.0'], ['name' => 'v2.9.1'], ['name' => 'v3.0.0-beta1'], ['name' => 'nightly']]))
+                ? new MockResponse(self::refs(['HEAD', 'refs/heads/v9.0.0', 'refs/tags/v2.10.0', 'refs/tags/v2.9.1', 'refs/tags/v2.9.1^{}', 'refs/tags/v3.0.0-beta1', 'refs/tags/nightly']))
                 : new MockResponse('', ['http_code' => 500]);
         });
-        $releases = new LatestReleases($http, new ArrayAdapter());
+        $releases = new LatestReleases($http);
 
-        $first = $releases->latest(['sevj/fluxx', 'sevj/headway']);
-        $again = $releases->latest(['sevj/fluxx', 'sevj/headway']);
-
-        self::assertSame(['sevj/fluxx' => '2.10.0', 'sevj/headway' => null], $first);
-        self::assertSame($first, $again);
-        self::assertSame(2, $calls, 'asked once per package: a version found and a failed check are both kept');
+        self::assertSame(['sevj/fluxx' => '2.10.0', 'sevj/headway' => null], $releases->latest(['sevj/fluxx', 'sevj/headway']));
+        $releases->latest(['sevj/fluxx']);
+        self::assertSame([
+            'https://github.com/sevj/fluxx.git/info/refs?service=git-upload-pack',
+            'https://github.com/sevj/headway.git/info/refs?service=git-upload-pack',
+            'https://github.com/sevj/fluxx.git/info/refs?service=git-upload-pack',
+        ], $urls, 'nothing is kept');
     }
 
     public function testWithoutAnHttpClientNothingIsChecked(): void
     {
-        $releases = new LatestReleases(null, new ArrayAdapter());
+        $releases = new LatestReleases(null);
 
         self::assertFalse($releases->enabled());
         self::assertSame(['sevj/fluxx' => null], $releases->latest(['sevj/fluxx']));
+    }
+
+    /**
+     * @param list<string> $names
+     */
+    private static function refs(array $names): string
+    {
+        $line = static fn (string $text): string => \sprintf('%04x%s', \strlen($text) + 4, $text);
+        $refs = $line("# service=git-upload-pack\n").'0000';
+        foreach ($names as $i => $name) {
+            $refs .= $line(str_repeat('a1', 20).' '.$name.(0 === $i ? "\0multi_ack side-band-64k" : '')."\n");
+        }
+
+        return $refs.'0000';
     }
 
     public function testAnUpdateIsOnlyOfferedForAPublishedVersionBehind(): void

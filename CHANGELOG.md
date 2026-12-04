@@ -12,6 +12,15 @@ All notable changes to this package are documented in this file. The format foll
 - `Product\DevelopmentProductInterface`: a product that only exists in development has a "devmode" badge next to its
   name, in the launcher and in its menu.
 
+### Changed
+- The general page shows the latest version of each package live, and no longer waits for it: the page shows first, then
+  asks for the versions (new route `switchyard_versions`, under `/switchyard/versions`). Nothing is cached any more, and
+  the versions come from the repositories' Git address instead of api.github.com, which answers 60 requests an hour.
+- *Upgrade notes*: a server behind a firewall now calls `github.com` instead of `api.github.com`.
+
+### Deprecated
+- `switchyard.updates.cache_ttl` has no effect any more and can be removed.
+
 ## [1.7.2] - 2026-12-04
 
 ### Fixed

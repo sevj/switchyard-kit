@@ -389,6 +389,7 @@ general:
     latest: 'dernière %version%'
     unknown: dernière inconnue
     not_checked: non vérifiée
+    checking: vérification…
     changelog: Ce qui a changé
   storage:
     title: Base de données

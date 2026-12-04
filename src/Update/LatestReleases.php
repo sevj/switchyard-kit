@@ -4,34 +4,31 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Update;
 
-use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * The latest version each package published, read from its GitHub repository's tags (the suite's packages
- * are not on Packagist). Kept in the cache: a found version for the configured time, a failed check for an
- * hour, so the general page never waits on GitHub more than once in a while. The requests go out together.
+ * The latest version each package published, read live from its GitHub repository's tags (the suite's packages
+ * are not on Packagist). Nothing is cached: the general page asks for them once it is shown, on its own request.
+ *
+ * The tags come from the address `git ls-remote` reads, not from api.github.com, which answers 60 requests an hour
+ * per address: a few displays of the page. The requests go out together.
  *
  * @internal
  */
 final readonly class LatestReleases
 {
-    private const int RETRY_AFTER_FAILURE = 3600;
-
     public function __construct(
         private ?HttpClientInterface $http,
-        private ?CacheItemPoolInterface $cache,
         private bool $enabled = true,
-        private int $ttl = 43200,
-        private float $timeout = 3.0,
+        private float $timeout = 5.0,
         private ?LoggerInterface $logger = null,
     ) {
     }
 
     public function enabled(): bool
     {
-        return $this->enabled && null !== $this->http && null !== $this->cache;
+        return $this->enabled && null !== $this->http;
     }
 
     /**
@@ -41,72 +38,56 @@ final readonly class LatestReleases
      */
     public function latest(array $packages): array
     {
-        if (!$this->enabled() || null === $this->http || null === $this->cache) {
-            return array_fill_keys($packages, null);
-        }
-
-        $latest = [];
-        $items = [];
-        foreach ($packages as $package) {
-            $item = $this->cache->getItem('switchyard_latest_'.hash('xxh3', $package));
-            if ($item->isHit()) {
-                $value = $item->get();
-                $latest[$package] = \is_string($value) && '' !== $value ? $value : null;
-            } else {
-                $items[$package] = $item;
-            }
+        $latest = array_fill_keys($packages, null);
+        if (!$this->enabled || null === $this->http) {
+            return $latest;
         }
 
         $responses = [];
-        foreach ($items as $package => $item) {
+        foreach ($packages as $package) {
             try {
-                $responses[$package] = $this->http->request('GET', \sprintf('https://api.github.com/repos/%s/tags', $package), [
-                    'query' => ['per_page' => 100],
-                    'headers' => ['Accept' => 'application/vnd.github+json', 'User-Agent' => 'switchyard-kit'],
+                $responses[$package] = $this->http->request('GET', \sprintf('https://github.com/%s.git/info/refs', $package), [
+                    'query' => ['service' => 'git-upload-pack'],
+                    'headers' => ['User-Agent' => 'git/switchyard-kit'],
                     'timeout' => $this->timeout,
-                    'max_duration' => $this->timeout * 2,
+                    'max_duration' => $this->timeout,
                 ]);
             } catch (\Throwable $exception) {
-                $responses[$package] = $exception;
+                $this->failed($package, $exception);
             }
         }
 
-        foreach ($items as $package => $item) {
-            $found = null;
+        foreach ($responses as $package => $response) {
             try {
-                $response = $responses[$package];
-                if ($response instanceof \Throwable) {
-                    throw $response;
-                }
-                $found = self::highest($response->toArray());
+                $latest[$package] = self::highest($response->getContent());
             } catch (\Throwable $exception) {
-                $this->logger?->notice('The latest version of {package} could not be read: {message}', ['package' => $package, 'message' => $exception->getMessage()]);
+                $this->failed($package, $exception);
             }
-            $item->set($found ?? '')->expiresAfter(null === $found ? self::RETRY_AFTER_FAILURE : $this->ttl);
-            $this->cache->saveDeferred($item);
-            $latest[$package] = $found;
-        }
-        if ([] !== $items) {
-            $this->cache->commit();
         }
 
         return $latest;
     }
 
     /**
-     * @param array<mixed> $tags GitHub's list of tags
+     * @param string $refs what Git's smart HTTP protocol answers: one reference per line, "<length><commit> refs/tags/v1.2.0"
      */
-    public static function highest(array $tags): ?string
+    public static function highest(string $refs): ?string
     {
+        preg_match_all('#^[0-9a-f]+ refs/tags/(v?\d+\.\d+\.\d+)$#m', $refs, $tags);
+
         $highest = null;
-        foreach ($tags as $tag) {
-            $name = \is_array($tag) && \is_string($tag['name'] ?? null) ? $tag['name'] : '';
-            $version = PackageVersion::normalize($name);
+        foreach ($tags[1] as $tag) {
+            $version = PackageVersion::normalize($tag);
             if (null !== $version && (null === $highest || version_compare($version, $highest, '>'))) {
                 $highest = $version;
             }
         }
 
         return $highest;
+    }
+
+    private function failed(string $package, \Throwable $exception): void
+    {
+        $this->logger?->notice('The latest version of {package} could not be read: {message}', ['package' => $package, 'message' => $exception->getMessage()]);
     }
 }
