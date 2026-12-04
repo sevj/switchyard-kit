@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-04
+
 ### Changed
 - Far fewer queries on the suite's pages. What went through the links is read once per request instead of once for
   each of the health checks, the alert signals, the general page and an object's links; the tables of every product
