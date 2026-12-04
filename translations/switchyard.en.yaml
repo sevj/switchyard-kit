@@ -1,6 +1,9 @@
 shell:
   environment: Kernel environment
   menu: Menu
+  development:
+    label: devmode
+    hint: Only available in development
   theme:
     label: Theme
     auto: auto
@@ -386,6 +389,7 @@ general:
     latest: 'latest %version%'
     unknown: latest unknown
     not_checked: not checked
+    checking: checking…
     changelog: What changed
   storage:
     title: Database

@@ -32,7 +32,7 @@
 <div class="sy-menu" role="menu" aria-label="{{ 'shell.launcher.label'|trans }}">
 <div class="lbl">{{ 'shell.launcher.installed'|trans }}</div>
 {% for product in sy_shell.products %}
-<a href="{{ product.href }}" role="menuitem"{% if product.current %} aria-current="page"{% endif %}>{% if product.markIsMarkup %}{{ product.mark|raw }}{% else %}{{ include(product.mark) }}{% endif %}<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">{{ product.id }}</b>{% if product.tagline %}<small class="sy-mu">{{ product.tagline }}</small>{% endif %}</span></a>
+<a href="{{ product.href }}" role="menuitem"{% if product.current %} aria-current="page"{% endif %}>{% if product.markIsMarkup %}{{ product.mark|raw }}{% else %}{{ include(product.mark) }}{% endif %}<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 600">{{ product.id }}</b>{% if product.tagline %}<small class="sy-mu">{{ product.tagline }}</small>{% endif %}</span>{% if product.development %}<span class="sy-badge warning" style="font: 600 10px var(--sy-mono); letter-spacing: .02em" title="{{ 'shell.development.hint'|trans }}">{{ 'shell.development.label'|trans }}</span>{% endif %}</a>
 {% endfor %}
 </div>
 </details>
@@ -66,6 +66,7 @@
 <a class="sy-brand" href="{{ sy_shell.product.href }}">
 {% if sy_shell.product.markIsMarkup %}{{ sy_shell.product.mark|raw }}{% else %}{{ include(sy_shell.product.mark) }}{% endif %}
 <span>{{ sy_shell.product.id }}</span>
+{% if sy_shell.product.development %}<span class="sy-badge warning" style="font: 600 10px var(--sy-mono); letter-spacing: .02em" title="{{ 'shell.development.hint'|trans }}">{{ 'shell.development.label'|trans }}</span>{% endif %}
 </a>
 {% block side_header %}{% endblock %}
 

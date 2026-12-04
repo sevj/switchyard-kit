@@ -31,27 +31,42 @@ final readonly class SuiteVersions
     }
 
     /**
+     * The products' packages, then the foundation's, without their latest versions: nothing is asked of GitHub.
+     *
      * @param list<string> $products the products' ids
      *
-     * @return array{products: array<string, PackageVersion>, foundation: list<PackageVersion>}
+     * @return list<PackageVersion>
      */
-    public function all(array $products): array
+    public function installed(array $products): array
     {
-        $byProduct = [];
-        foreach ($products as $id) {
-            $package = $this->packages[$id] ?? 'sevj/'.$id;
-            if (self::installed($package)) {
-                $byProduct[$id] = $package;
-            }
-        }
-        $foundation = array_values(array_filter(self::FOUNDATION, self::installed(...)));
+        return array_map(fn (string $package): PackageVersion => $this->version($package, null), $this->packages($products));
+    }
 
-        $latest = $this->releases->latest(array_values(array_unique([...array_values($byProduct), ...$foundation])));
+    /**
+     * The same with the latest version each one published, read live: it waits for GitHub.
+     *
+     * @param list<string> $products the products' ids
+     *
+     * @return list<PackageVersion>
+     */
+    public function latest(array $products): array
+    {
+        $packages = $this->packages($products);
+        $latest = $this->releases->latest($packages);
 
-        return [
-            'products' => array_map(fn (string $package): PackageVersion => $this->version($package, $latest[$package] ?? null), $byProduct),
-            'foundation' => array_map(fn (string $package): PackageVersion => $this->version($package, $latest[$package] ?? null), $foundation),
-        ];
+        return array_map(fn (string $package): PackageVersion => $this->version($package, $latest[$package] ?? null), $packages);
+    }
+
+    /**
+     * @param list<string> $products
+     *
+     * @return list<string>
+     */
+    private function packages(array $products): array
+    {
+        $packages = array_map(fn (string $id): string => $this->packages[$id] ?? 'sevj/'.$id, $products);
+
+        return array_values(array_unique(array_filter([...$packages, ...self::FOUNDATION], self::isInstalled(...))));
     }
 
     private function version(string $package, ?string $latest): PackageVersion
@@ -67,7 +82,7 @@ final readonly class SuiteVersions
         );
     }
 
-    private static function installed(string $package): bool
+    private static function isInstalled(string $package): bool
     {
         return class_exists(InstalledVersions::class) && InstalledVersions::isInstalled($package);
     }

@@ -97,7 +97,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '1.7.2';
+    public const string VERSION = '1.8.0';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -199,10 +199,10 @@ final class SwitchyardKitBundle extends AbstractBundle
                 ->end()
                 ->arrayNode('updates')
                     ->addDefaultsIfNotSet()
-                    ->info('The general page shows each package\'s version and whether a newer one is published, read from its GitHub tags. Needs symfony/http-client.')
+                    ->info('The general page shows each package\'s version and whether a newer one is published, read live from its GitHub tags once the page is shown. Needs symfony/http-client.')
                     ->children()
-                        ->booleanNode('enabled')->defaultTrue()->info('False for a server that may not call api.github.com: the versions installed still show.')->end()
-                        ->integerNode('cache_ttl')->defaultValue(43200)->min(600)->info('Seconds a version found is kept before asking again.')->end()
+                        ->booleanNode('enabled')->defaultTrue()->info('False for a server that may not call github.com: the versions installed still show.')->end()
+                        ->integerNode('cache_ttl')->setDeprecated('sevj/switchyard-kit', '1.8', 'The "%node%" option at "%path%" has no effect any more: the latest versions are read live.')->end()
                         ->arrayNode('packages')
                             ->info('Composer package of a product not named sevj/<id>, by product id.')
                             ->useAttributeAsKey('product')
@@ -413,7 +413,7 @@ final class SwitchyardKitBundle extends AbstractBundle
         $health = $config['health'];
         /** @var array{budget_ms: int, limit: int} $search */
         $search = $config['search'];
-        /** @var array{enabled: bool, cache_ttl: int, packages: array<string, string>} $updates */
+        /** @var array{enabled: bool, packages: array<string, string>} $updates */
         $updates = $config['updates'];
         $services = $container->services();
 
@@ -456,10 +456,8 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.latest_releases', LatestReleases::class)
             ->args([
                 interface_exists(HttpClientInterface::class) ? service('http_client')->nullOnInvalid() : null,
-                service('cache.app')->nullOnInvalid(),
                 $updates['enabled'],
-                $updates['cache_ttl'],
-                3.0,
+                5.0,
                 service('logger')->nullOnInvalid(),
             ]);
         $services->set('switchyard_kit.suite_versions', SuiteVersions::class)
