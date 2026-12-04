@@ -57,7 +57,6 @@ final readonly class GeneralPage
         $products = $this->products->all();
         $ids = array_map(strval(...), array_keys($byProduct));
         $storage = $this->storage?->all($ids) ?? [];
-        $versions = $this->versions();
 
         $blocks = [];
         foreach ($byProduct as $id => $checks) {
@@ -104,27 +103,36 @@ final readonly class GeneralPage
                 'block' => $suite,
                 'application' => $this->host?->application(),
                 'database' => $this->host?->database(),
-                'packages' => [...array_values($versions['products']), ...$versions['foundation']],
+                'packages' => $this->packages(),
                 'checking' => $this->versions?->checking() ?? false,
             ],
         ];
     }
 
     /**
-     * @return array{products: array<string, PackageVersion>, foundation: list<PackageVersion>}
+     * The packages with the latest version each one published, for the request the page sends once it is shown.
+     *
+     * @return array{packages: list<PackageVersion>, checking: bool}
      */
-    private function versions(): array
+    public function latestPackages(): array
     {
-        if (null === $this->versions) {
-            return ['products' => [], 'foundation' => []];
-        }
+        return [
+            'packages' => $this->versions?->latest(array_keys($this->products->all())) ?? [],
+            'checking' => $this->versions?->checking() ?? false,
+        ];
+    }
 
+    /**
+     * @return list<PackageVersion>
+     */
+    private function packages(): array
+    {
         try {
-            return $this->versions->all(array_keys($this->products->all()));
+            return $this->versions?->installed(array_keys($this->products->all())) ?? [];
         } catch (\Throwable $exception) {
             $this->logger?->warning('The suite\'s versions could not be read: {message}', ['message' => $exception->getMessage()]);
 
-            return ['products' => [], 'foundation' => []];
+            return [];
         }
     }
 

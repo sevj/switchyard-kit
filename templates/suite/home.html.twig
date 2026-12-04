@@ -49,11 +49,10 @@
 {% set app = suite.application %}
 {% set db = suite.database %}
 {% set own = suite.block %}
-{% set updates = suite.packages|filter(p => p.updateAvailable)|length %}
 <section class="sy-panel gp-suite" id="switchyard">
 <div class="sy-ph"><h2>{{ sy_mark('switchyard', 20) }} {{ 'general.suite.title'|trans }}
 {% if own and own.problems is not empty %}<span class="sy-badge {{ own.status.tone.value }}">{{ ('general.badge.' ~ own.status.value)|trans({'%count%': own.problems|length})|upper }}</span>{% else %}<span class="sy-badge ok">{{ 'health.status.ok'|trans|upper }}</span>{% endif %}
-{% if updates > 0 %}<span class="sy-badge info">{{ 'general.suite.updates'|trans({'%count%': updates})|upper }}</span>{% endif %}
+<span class="sy-badge info" id="gp-updates" hidden></span>
 </h2></div>
 <div class="gp-body">
 <div class="gp-checks">
@@ -63,12 +62,7 @@
 {% endfor %}
 {% endif %}
 {% if suite.packages is not empty %}
-<div class="gp-pkgs" role="table" aria-label="{{ 'general.suite.packages'|trans }}">
-<div class="gp-pkg head" role="row"><span role="columnheader">{{ 'general.suite.packages'|trans }}</span><span role="columnheader">{{ 'general.suite.installed'|trans }}</span><span role="columnheader">{{ 'general.suite.latest'|trans }}</span></div>
-{% for package in suite.packages %}
-<div class="gp-pkg" role="row"><span class="sy-m" role="cell"><span class="sy-dot {{ package.updateAvailable ? 'info' : (package.latest or package.branch ? 'ok' : 'neutral') }}"></span> {{ package.package }}</span><span class="sy-m" role="cell">{% if package.branch %}{{ 'general.version.branch'|trans({'%branch%': package.branch}) }}{% if package.reference %} <span class="sy-mu">· {{ package.reference }}</span>{% endif %}{% else %}v{{ package.installed|trim('v', 'left') }}{% endif %}</span><span role="cell">{% if package.updateAvailable %}<a class="sy-badge info" href="{{ package.releases }}" target="_blank" rel="noopener" title="{{ 'general.version.changelog'|trans }}">{{ 'general.version.update'|trans({'%version%': package.latest})|upper }}</a>{% elseif package.latest %}<a class="sy-m sy-mu" href="{{ package.releases }}" target="_blank" rel="noopener">v{{ package.latest }}{% if package.isRelease %} · {{ 'general.version.up_to_date'|trans }}{% endif %}</a>{% else %}<span class="sy-m sy-mu">{{ suite.checking ? 'general.version.unknown'|trans : 'general.version.not_checked'|trans }}</span>{% endif %}</span></div>
-{% endfor %}
-</div>
+{{ include('@SwitchyardKit/suite/_packages.html.twig', {packages: suite.packages, checking: suite.checking, checked: false}, with_context = false) }}
 {% endif %}
 </div>
 <div class="gp-side">
@@ -171,6 +165,26 @@
 (function () {
   function open() { var el = location.hash && document.getElementById(location.hash.slice(1)); if (el && el.tagName === 'DETAILS') { el.open = true; } }
   open(); window.addEventListener('hashchange', open);
+})();
+{#- The latest versions are read live from GitHub once the page is shown, so that it never waits for them. -#}
+(function () {
+  var table = document.getElementById('gp-pkgs');
+  if (!table || !table.dataset.url) { return; }
+  fetch(table.dataset.url, {credentials: 'same-origin', cache: 'no-store'}).then(function (response) {
+    if (!response.ok) { throw new Error(response.status); }
+    return response.text();
+  }).then(function (html) {
+    var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('gp-pkgs');
+    if (!fresh) { throw new Error('Not the packages.'); }
+    table.replaceWith(fresh);
+    if (fresh.dataset.updates) {
+      var badge = document.getElementById('gp-updates');
+      badge.textContent = fresh.dataset.updates; badge.hidden = false;
+    }
+  }).catch(function () {
+    table.querySelectorAll('[data-latest]').forEach(function (cell) { cell.textContent = table.dataset.unknown; });
+    table.removeAttribute('aria-busy');
+  });
 })();
 </script>
 {% endblock %}

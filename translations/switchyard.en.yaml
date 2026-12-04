@@ -386,6 +386,7 @@ general:
     latest: 'latest %version%'
     unknown: latest unknown
     not_checked: not checked
+    checking: checking…
     changelog: What changed
   storage:
     title: Database

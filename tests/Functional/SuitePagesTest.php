@@ -8,12 +8,17 @@ use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Partner\PartnerStore;
 use Switchyard\Kit\Schema\SchemaHealth;
 use Switchyard\Kit\Tests\Fixtures\UsersKernel;
+use Switchyard\Kit\Update\LatestReleases;
+use Switchyard\Kit\Update\SuiteVersions;
 use Switchyard\Kit\User\AccessLevel;
 use Switchyard\Kit\User\UserManager;
 use Switchyard\Kit\User\UserProvider;
 use Switchyard\Kit\User\UserStore;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Twig\Environment;
 
 /**
  * The overview, the suite's health, its JSON endpoint and the search, with two products: alpha (healthy
@@ -61,6 +66,49 @@ final class SuitePagesTest extends TestCase
 
         self::assertSame(302, $this->httpStatus());
         self::assertSame('/switchyard', $this->client->getResponse()->headers->get('Location'));
+    }
+
+    public function testTheGeneralPageAsksForTheLatestVersionsOnceShown(): void
+    {
+        // The test kernel has no HTTP client: the table is drawn here as the page draws it with one.
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard');
+        self::assertStringContainsString('id="gp-pkgs"', $this->content());
+        self::assertStringNotContainsString('data-url="/switchyard/versions"', $this->content(), 'nothing to ask for when the check is off');
+
+        $asked = 0;
+        $http = new MockHttpClient(static function () use (&$asked): MockResponse {
+            ++$asked;
+
+            return new MockResponse('003e'.str_repeat('a1', 20)." refs/tags/v99.0.0\n0000");
+        });
+        $versions = new SuiteVersions(new LatestReleases($http));
+        self::assertNotSame([], $versions->installed([]));
+        self::assertSame(0, $asked, 'showing the page asks nothing');
+
+        $twig = $this->container()->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+        $pending = $twig->render('@SwitchyardKit/suite/_packages.html.twig', ['packages' => $versions->installed([]), 'checking' => true, 'checked' => false]);
+        self::assertStringContainsString('data-url="/switchyard/versions"', $pending);
+        self::assertStringContainsString('checking…', $pending);
+        $checked = $twig->render('@SwitchyardKit/suite/_packages.html.twig', ['packages' => $versions->latest([]), 'checking' => true, 'checked' => true]);
+        self::assertStringNotContainsString('data-url', $checked, 'it does not ask again');
+        self::assertStringContainsString('v99.0.0', $checked);
+    }
+
+    public function testTheLatestVersionsAreServedToThePageAndNeverStored(): void
+    {
+        $this->client->request('GET', '/switchyard/versions');
+        self::assertSame(302, $this->httpStatus(), 'behind the login, as the page');
+
+        $this->login('admin@example.com');
+        $this->client->request('GET', '/switchyard/versions');
+        self::assertSame(200, $this->httpStatus());
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertStringContainsString('id="gp-pkgs"', $this->content());
+
+        $this->client->request('GET', '/switchyard');
+        self::assertSame(200, $this->httpStatus(), 'the session is still there');
     }
 
     public function testTheActivityPageShowsAUnitOfWorkAsOneLineWithWhatItCaused(): void

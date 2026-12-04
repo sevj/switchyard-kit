@@ -55,6 +55,22 @@ final readonly class SuitePages
     }
 
     /**
+     * The packages' table with their latest versions, which the general page asks for once it is shown.
+     */
+    public function versions(Request $request): Response
+    {
+        // Waiting for GitHub must not hold the session: the user's next page would wait too.
+        if ($request->hasSession() && $request->getSession()->isStarted()) {
+            $request->getSession()->save();
+        }
+
+        $response = new Response($this->twig->render('@SwitchyardKit/suite/_packages.html.twig', $this->general->latestPackages() + ['checked' => true]));
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
+    }
+
+    /**
      * What happened in the suite, live: a unit of work as one line with what it caused, filtered by product or to
      * what needs attention, older pages by a "before" cursor.
      */
