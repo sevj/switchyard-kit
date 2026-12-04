@@ -6,6 +6,11 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- The language can be changed from the user menu, under the theme and the colours, where it was only in My account:
+  the browser's, English or French, for every product's pages. A host that signs its own users in, and so has no My
+  account, gets it too: the choice is then kept in a cookie of the browser (`switchyard_locale`).
+
 ## [1.7.1] - 2026-12-04
 
 ### Changed

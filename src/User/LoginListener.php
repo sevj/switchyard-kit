@@ -29,14 +29,6 @@ final readonly class LoginListener
         }
 
         $this->store->touchLogin($user->id, new \DateTimeImmutable());
-        $request = $event->getRequest();
-
-        if ($request->hasSession()) {
-            if (null === $user->locale) {
-                $request->getSession()->remove(self::SESSION_LOCALE);
-            } else {
-                $request->getSession()->set(self::SESSION_LOCALE, $user->locale);
-            }
-        }
+        SessionLocalePreference::keep($event->getRequest(), $user->locale);
     }
 }

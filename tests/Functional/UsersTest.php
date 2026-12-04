@@ -325,6 +325,53 @@ final class UsersTest extends TestCase
         return (string) $this->client->getResponse()->getContent();
     }
 
+    public function testTheUserMenuChangesTheLanguageAndComesBackToThePage(): void
+    {
+        $this->login('viewer@example.com');
+        $this->client->request('GET', '/alpha/items?page=2');
+        self::assertSame(['' => 'true', 'en' => 'false', 'fr' => 'false'], $this->languages());
+
+        $token = $this->languageToken();
+        $this->client->request('POST', '/switchyard/language', ['_token' => $token, 'target' => '/alpha/items?page=2', 'locale' => 'fr']);
+        self::assertSame(303, $this->httpStatus());
+        self::assertSame('/alpha/items?page=2', $this->client->getResponse()->headers->get('Location'));
+        self::assertSame('fr', $this->user('viewer@example.com')->locale, 'kept on the account, for the next login');
+        self::assertSame('Viewer', $this->user('viewer@example.com')->displayName);
+
+        $this->client->request('GET', '/alpha/items');
+        self::assertSame(['' => 'false', 'en' => 'false', 'fr' => 'true'], $this->languages());
+        $this->client->request('GET', '/switchyard/account');
+        self::assertStringContainsString('<h1>Mon compte</h1>', $this->content());
+
+        foreach (['//evil.example/', '/\\evil.example', 'https://evil.example/'] as $target) {
+            $this->client->request('POST', '/switchyard/language', ['_token' => $token, 'target' => $target, 'locale' => '']);
+            self::assertSame('/switchyard', $this->client->getResponse()->headers->get('Location'), $target);
+        }
+        self::assertNull($this->user('viewer@example.com')->locale);
+
+        $this->client->request('POST', '/switchyard/language', ['_token' => $token, 'locale' => 'de']);
+        self::assertSame(400, $this->httpStatus());
+        $this->client->request('POST', '/switchyard/language', ['_token' => 'forged', 'locale' => 'fr']);
+        self::assertSame(403, $this->httpStatus());
+    }
+
+    /**
+     * @return array<string, string> whether each language button is pressed
+     */
+    private function languages(): array
+    {
+        preg_match_all('/form="sy-language" name="locale" value="(\w*)" aria-pressed="(\w+)"/', $this->content(), $matches);
+
+        return array_combine($matches[1], $matches[2]);
+    }
+
+    private function languageToken(): string
+    {
+        self::assertSame(1, preg_match('/<form id="sy-language".*?name="_token" value="([^"]+)"/', $this->content(), $match));
+
+        return $match[1] ?? '';
+    }
+
     private function field(string $name, int $index = 0): string
     {
         preg_match_all('/name="'.preg_quote($name, '/').'" value="([^"]+)"/', $this->content(), $matches);
