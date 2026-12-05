@@ -265,6 +265,7 @@ links:
     unfold_label: 'Unfold %product% into its objects'
     fold: fold ↑
     no_link: no link
+    product_links: '{1} 1 link|]1,Inf[ %count% links'
     seen: '%count% seen'
     failed: '%count% failed'
     not_seen: not seen in the last hour

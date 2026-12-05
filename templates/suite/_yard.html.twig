@@ -38,6 +38,9 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 .yd-side.out{text-align:left}
 .yd-side.in{text-align:right;padding-right:6px}
 .yd-side .sys{font-family:var(--sy-sans);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sy-muted)}
+/* A system's kind sits above its name, which gets the whole width: on one line, the name was cut. */
+.yd-side.system{line-height:14px;margin-top:-7px}
+.yd-side.system .sys{display:block}
 .yd-lbl{position:absolute;transform:translate(-50%,-50%);font:11px var(--sy-mono);color:var(--sy-muted);background:var(--sy-bg);padding:1px 5px;white-space:nowrap;text-decoration:none}
 .yd-lbl:hover{color:var(--sy-text)}
 .yd-lbl .yd-alert{vertical-align:-2px;margin-right:4px}
@@ -81,7 +84,7 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% endfor %}
 </svg>
 {% for side in yard.sides %}
-<div class="yd-side {{ side.inbound ? 'in' : 'out' }}{{ side.problem ? ' problem' : '' }}" style="left: {{ (side.box.x * 100 / yard.width)|round(3) }}%; top: {{ side.box.y }}px; width: {{ (side.box.w * 100 / yard.width)|round(3) }}%">
+<div class="yd-side {{ side.inbound ? 'in' : 'out' }}{{ side.kind not in ['more', 'partner'] ? ' system' : '' }}{{ side.problem ? ' problem' : '' }}"{% if side.kind not in ['more', 'partner'] %} title="{{ side.label }}"{% endif %} style="left: {{ (side.box.x * 100 / yard.width)|round(3) }}%; top: {{ side.box.y }}px; width: {{ (side.box.w * 100 / yard.width)|round(3) }}%">
 {%- if side.kind == 'more' -%}{{ 'links.map.more'|trans({'%count%': side.folded}) }}
 {%- elseif side.kind == 'partner' -%}<a href="{{ path('switchyard_partner', {key: side.key}) }}" title="{{ side.key }}">{{ side.label }}</a>{% if side.problem %}{{ _self.alert('links.map.problem') }}{% endif %}
 {%- else -%}<span class="sys">{{ 'links.map.system'|trans }}</span> {{ side.label }}{% if side.problem %}{{ _self.alert('links.map.problem') }}{% endif %}{%- endif -%}
@@ -97,7 +100,7 @@ a.yd-row:hover{background:var(--sy-row-hover)}
 {% endfor %}
 </div>
 {% else %}
-{% set summary = (station.summary|map(s => s.count ~ ' ' ~ s.type)|merge(station.serves|map((n, t) => ('links.map.serves.' ~ t)|trans({'%count%': n}))))|join(' · ') %}
+{% set summary = (station.summary|map(s => s.count ~ ' ' ~ s.type)|merge(station.summary is empty and station.links > 0 ? ['links.map.product_links'|trans({'%count%': station.links})] : [])|merge(station.serves|map((n, t) => ('links.map.serves.' ~ t)|trans({'%count%': n}))))|join(' · ') %}
 {% if toggle_route and station.summary is not empty %}
 <a class="yd-st{{ station.problem ? ' problem' : '' }}" href="{{ path(toggle_route, {open: station.toggle}) }}" style="left: {{ (b.x * 100 / yard.width)|round(3) }}%; top: {{ b.y }}px; width: {{ (b.w * 100 / yard.width)|round(3) }}%; height: {{ b.h }}px" aria-label="{{ 'links.map.unfold_label'|trans({'%product%': station.id}) }}"><b>{{ sy_product(station.id) }}{{ _self.badges(station) }}{% if station.problem %}{{ _self.alert('links.map.problem') }}{% endif %}</b><i>{{ summary }}</i><span class="yd-fold">{{ 'links.map.unfold'|trans }}</span></a>
 {% else %}

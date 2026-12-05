@@ -6,9 +6,14 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-05
+
 ### Fixed
 - On SQLite, the general page shows what each product takes in the database with every Doctrine DBAL 4 release; before
   DBAL 4.3 it showed nothing.
+- Yard plan: a product that declares its links as a whole, with no objects of its own, read "no link" on its station
+  although its tracks were drawn. Its station now counts them ("1 link").
+- Yard plan: an internal system's kind sits above its name, which gets the whole width instead of being cut.
 
 ## [1.8.0] - 2026-12-04
 
