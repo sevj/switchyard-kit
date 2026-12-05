@@ -77,6 +77,24 @@ final class YardPlanTest extends TestCase
         self::assertCount(1, $plan['problems']);
     }
 
+    public function testAProductDeclaredAsAWholeCountsItsLinks(): void
+    {
+        $tracked = [];
+        foreach ([
+            ['product:depot', 'system:db', LinkKind::Calls],
+            ['fluxx:workflow:import', 'system:db', LinkKind::Calls],
+        ] as [$from, $to, $kind]) {
+            $link = new Link(LinkEnd::fromString($from), LinkEnd::fromString($to), $kind, 'test');
+            $tracked[$link->key()] = TrackedLink::of($link, new LinkActivity($link, 0, 0, null));
+        }
+
+        $stations = array_column(new YardPlan()->build($tracked, ['fluxx', 'depot'], [])['stations'], null, 'id');
+
+        self::assertSame(1, $stations['depot']['links']);
+        self::assertSame([], $stations['depot']['summary']);
+        self::assertSame(0, $stations['fluxx']['links'], 'its link starts from one of its objects');
+    }
+
     public function testEndsAreNamedNotWrittenAsReferences(): void
     {
         $plan = $this->plan();

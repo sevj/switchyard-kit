@@ -22,7 +22,7 @@ use Switchyard\Contracts\Link\LinkKind;
  * @phpstan-type Box array{x: int, y: int, w: int, h: int}
  * @phpstan-type Row array{node: string, type: string, id: string, url: ?string, y: int, problem: bool}
  * @phpstan-type Badge array{type: string, id: string, state: string, problem: bool, count: int, links: list<Item>}
- * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, problem: bool, toggle: string, badges: list<Badge>, serves: array<string, int>}
+ * @phpstan-type Station array{id: string, open: bool, box: Box, rows: list<Row>, summary: list<array{type: string, count: int}>, links: int, problem: bool, toggle: string, badges: list<Badge>, serves: array<string, int>}
  * @phpstan-type Side array{node: string, kind: string, key: string, label: string, box: Box, inbound: bool, problem: bool, folded: int}
  *
  * @phpstan-import-type Name from LinkNames
@@ -135,8 +135,10 @@ final readonly class YardPlan
         $openIds = $all ? $stationIds : array_values(array_intersect($open, $stationIds));
         $namer = new LinkNames($this->resolvers);
 
-        // The objects of each station; partners and systems on the side of what they do.
+        // The objects of each station; partners and systems on the side of what they do. A product declared as a whole
+        // (one that has no objects of its own) only counts its links.
         $objects = [];
+        $productLinks = [];
         $inbound = [];
         $outbound = [];
         foreach ($links as $link) {
@@ -145,6 +147,8 @@ final readonly class YardPlan
                 if (null !== $owner) {
                     if (LinkEndType::Object === $end->type) {
                         $objects[$owner][(string) $end] ??= $end;
+                    } else {
+                        $productLinks[$owner] = ($productLinks[$owner] ?? 0) + 1;
                     }
                     continue;
                 }
@@ -236,6 +240,7 @@ final readonly class YardPlan
                 'box' => $box,
                 'rows' => $rowsOut,
                 'summary' => array_map(static fn (string $type, int $count): array => ['type' => $type, 'count' => $count], array_keys($summary), $summary),
+                'links' => $productLinks[$id] ?? 0,
                 'problem' => [] !== array_filter($badges, static fn (array $badge): bool => $badge['problem']),
                 'toggle' => implode(',', $toggle),
                 'badges' => $badges,

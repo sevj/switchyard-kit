@@ -265,6 +265,7 @@ links:
     unfold_label: 'Déplier %product% en ses objets'
     fold: replier ↑
     no_link: aucun lien
+    product_links: '{1} 1 lien|]1,Inf[ %count% liens'
     seen: '[0,1] %count% vu|]1,Inf[ %count% vus'
     failed: '%count% en échec'
     not_seen: rien vu depuis une heure
