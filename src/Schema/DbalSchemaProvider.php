@@ -75,6 +75,41 @@ abstract class DbalSchemaProvider implements SchemaProviderInterface
         return $this->unfiltered($this->computePendingSql(...));
     }
 
+    /**
+     * How many statements pendingSql() would give, compared with a read of the database shared with the other
+     * products. When a step is still to run, it asks pendingSql() itself: the count then depends on the step.
+     *
+     * @internal for SchemaHealth
+     */
+    final public function pendingCount(LiveSchema $live): int
+    {
+        $applied = $live->steps($this->product());
+        foreach ($this->upgradeSteps() as $step) {
+            if (!\in_array($step->name, $applied, true)) {
+                return \count($this->pendingSql());
+            }
+        }
+
+        $database = $live->schema();
+        $platform = $this->connection->getDatabasePlatform();
+        $comparator = $this->connection->createSchemaManager()->createComparator();
+        $missing = [];
+        $count = 0;
+        foreach ($this->definition()->getTables() as $table) {
+            if (!$database->hasTable($table->getName())) {
+                $missing[] = $table;
+                continue;
+            }
+
+            $diff = $comparator->compareTables($database->getTable($table->getName()), $table);
+            if (!$diff->isEmpty()) {
+                $count += \count($platform->getAlterTableSQL($diff));
+            }
+        }
+
+        return $count + ([] === $missing ? 0 : \count($platform->getCreateTablesSQL($missing)));
+    }
+
     final public function apply(): array
     {
         return $this->unfiltered($this->doApply(...));

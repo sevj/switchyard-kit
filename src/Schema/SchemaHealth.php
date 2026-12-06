@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Schema;
 
+use Doctrine\DBAL\Connection;
 use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\HealthReport;
@@ -101,15 +102,41 @@ final readonly class SchemaHealth implements HealthCheckProviderInterface
     {
         $behind = [];
         $any = false;
+        // One read of each database for every product, instead of each product reading it table by table: two
+        // connections to the same database (the host's, one a product keeps for its own writes) share it.
+        $live = [];
         foreach ($this->providers as $provider) {
             $any = true;
-            $count = \count($provider->pendingSql());
+            if ($provider instanceof DbalSchemaProvider) {
+                $connection = $provider->connection();
+                $count = $provider->pendingCount($live[self::database($connection)] ??= new LiveSchema($connection));
+            } else {
+                $count = \count($provider->pendingSql());
+            }
             if ($count > 0) {
                 $behind[$provider->product()] = ($behind[$provider->product()] ?? 0) + $count;
             }
         }
 
         return $any ? $behind : null;
+    }
+
+    /**
+     * Which database a connection reaches, from its parameters; an in-memory SQLite database is its connection's own.
+     */
+    private static function database(Connection $connection): string
+    {
+        $params = $connection->getParams();
+        if (true === ($params['memory'] ?? false)) {
+            return 'connection:'.spl_object_id($connection);
+        }
+        $reached = [];
+        foreach (['driver', 'driverClass', 'host', 'port', 'unix_socket', 'dbname', 'path', 'user'] as $key) {
+            $value = $params[$key] ?? null;
+            $reached[$key] = \is_scalar($value) ? (string) $value : null;
+        }
+
+        return 'database:'.hash('xxh128', serialize($reached));
     }
 
     /**

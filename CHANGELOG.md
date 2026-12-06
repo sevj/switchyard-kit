@@ -6,6 +6,29 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-06
+
+### Added
+- `sy_objects_preload(references)`: a page that shows many other products' objects with `sy_object()` gives their
+  references first, and each product that can read its objects at once (`ReferencePreloaderInterface`) does so,
+  instead of one query per object. It prints nothing.
+- The suite's own pages carry `_zone: Switchyard` in their route defaults, the route zone every Switchyard product
+  declares: a tool that groups the application's routes, such as Hotbox, files them under Switchyard.
+
+### Fixed
+- Once the users or partners table is found, it is not looked for again: a page asked more than once (the shell, then
+  the page), and each time listed the database's tables.
+- Looking for the users or partners table takes one query on that table's name (`to_regclass` on PostgreSQL,
+  `information_schema` on MySQL, `sqlite_master` on SQLite) instead of listing every table in four queries. A host
+  that boots the kernel for each request (php-fpm, `php -S`) looked for them on every page.
+- The "Database tables" health check reads each database once for every product, then compares each product's
+  tables with that read. It used to read the database table by table and product by product: on PostgreSQL, the
+  page that met an expired answer ran some 170 queries for it.
+- The users screen counts the users once when no search is typed, instead of twice.
+- The "Database tables" health check reads a database once even when products reach it through different connections
+  (the host's, and one a product keeps for its own writes, such as Hotbox's): the suite's home read the demo's
+  database three times whenever the check's answer expired, `SELECT CURRENT_DATABASE()` sixteen times.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed
