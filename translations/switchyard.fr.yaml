@@ -446,3 +446,31 @@ activity:
   facts:
     folded: Ce qu'une ligne a causé y est replié
     single: Les envois un par un n'apparaissent jamais ici, ils restent dans leur produit
+token:
+  title: Jetons d'accès pour les agents
+  intro: Un agent (Claude Code, un assistant de bureau) envoie un jeton pour lire cette application par le serveur MCP de la suite, avec vos accès. Il ne modifie jamais rien. Gardez un jeton comme un mot de passe.
+  intro_admin: Les jetons que cet utilisateur a créés pour des agents. En révoquer un coupe son agent aussitôt.
+  none: Aucun jeton.
+  name: Nom
+  name_placeholder: Claude Code sur mon portable
+  days: Valable (jours)
+  days_hint: '%max% jours au plus.'
+  create: Créer un jeton
+  created: 'Votre nouveau jeton, affiché une seule fois : copiez-le maintenant.'
+  created_hint: 'Donnez-le à votre agent dans l''en-tête « Authorization: Bearer <jeton> ». Il agit en votre nom, avec vos accès au moment de chaque appel.'
+  revoke: Révoquer
+  revoke_confirm: 'Révoquer le jeton « %name% » ? L''agent qui l''utilise est coupé aussitôt.'
+  expired: expiré
+  never: jamais utilisé
+  col:
+    name: Nom
+    id: Jeton
+    expires: Expire le
+    used: Dernier usage
+  flash:
+    revoked: Le jeton est révoqué.
+  error:
+    name: Donnez au jeton un nom de 100 caractères au plus.
+    days: Un jeton est valable entre 1 et 365 jours.
+    too_many: Vous avez déjà 10 jetons. Révoquez-en un d'abord.
+    not_yours: Ce jeton n'est pas à vous.

@@ -446,3 +446,31 @@ activity:
   facts:
     folded: What a line caused is folded into it
     single: Single sends never show here, they stay in their product
+token:
+  title: Access tokens for agents
+  intro: An agent (Claude Code, a desktop assistant) sends a token to read this application through the suite's MCP server, with your access. It never changes anything. Keep a token like a password.
+  intro_admin: The tokens this user created for agents. Revoking one cuts its agent off at once.
+  none: No token.
+  name: Name
+  name_placeholder: Claude Code on my laptop
+  days: Valid for (days)
+  days_hint: '%max% days at most.'
+  create: Create a token
+  created: 'Your new token, shown only once: copy it now.'
+  created_hint: 'Give it to your agent as the header "Authorization: Bearer <token>". It acts as you, with your access at the time of each call.'
+  revoke: Revoke
+  revoke_confirm: 'Revoke the token "%name%"? The agent that uses it is cut off at once.'
+  expired: expired
+  never: never used
+  col:
+    name: Name
+    id: Token
+    expires: Expires
+    used: Last used
+  flash:
+    revoked: The token is revoked.
+  error:
+    name: Give the token a name of 100 characters at most.
+    days: A token is valid between 1 and 365 days.
+    too_many: You have 10 tokens already. Revoke one first.
+    not_yours: This token is not yours.

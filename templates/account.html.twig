@@ -48,6 +48,9 @@
 {% endfor %}
 </dl>
 </section>
+{% if tokens is not null %}
+{% include '@SwitchyardKit/users/_tokens.html.twig' with {own: true, action: path('switchyard_account'), csrf: sy_token('account.token')} %}
+{% endif %}
 </div>
 </div>
 {% endblock %}
