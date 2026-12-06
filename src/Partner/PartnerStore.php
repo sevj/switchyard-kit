@@ -18,15 +18,30 @@ use Doctrine\DBAL\Types\Types;
  */
 final readonly class PartnerStore
 {
+    /**
+     * Once the table is there it stays for the life of the process: a page asks more than once (the shell, the
+     * page), and each answer lists the database's tables.
+     *
+     * @var \ArrayObject<string, true>
+     */
+    private \ArrayObject $found;
+
     public function __construct(
         private Connection $connection,
         private string $table = 'switchyard_partner',
     ) {
+        /** @var \ArrayObject<string, true> $found */
+        $found = new \ArrayObject();
+        $this->found = $found;
     }
 
     public function exists(): bool
     {
-        return $this->connection->createSchemaManager()->tablesExist([$this->table]);
+        if (!isset($this->found['table']) && $this->connection->createSchemaManager()->tablesExist([$this->table])) {
+            $this->found['table'] = true;
+        }
+
+        return isset($this->found['table']);
     }
 
     /**

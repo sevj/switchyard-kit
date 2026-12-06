@@ -11,6 +11,8 @@ All notable changes to this package are documented in this file. The format foll
   declares: a tool that groups the application's routes, such as Hotbox, files them under Switchyard.
 
 ### Fixed
+- Once the users or partners table is found, it is not looked for again: a page asked more than once (the shell, then
+  the page), and each time listed the database's tables.
 - The "Database tables" health check reads each database once for every product, then compares each product's
   tables with that read. It used to read the database table by table and product by product: on PostgreSQL, the
   page that met an expired answer ran some 170 queries for it.
