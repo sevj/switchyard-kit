@@ -8,6 +8,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-06
+
 ### Fixed
 - The "Database tables" health check reads the schema once per set of installed packages, a day at most, instead of
   every five minutes: every five minutes, the request that read the suite's health paid a dozen queries and a few
