@@ -58,7 +58,7 @@ final readonly class UserPages
         return $this->render('@SwitchyardKit/users/index.html.twig', [
             'users' => $this->store->search($query, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
             'total' => $total,
-            'all' => $this->store->count(),
+            'all' => '' === $query ? $total : $this->store->count(),
             'query' => $query,
             'page' => $page,
             'pages' => $pages,
