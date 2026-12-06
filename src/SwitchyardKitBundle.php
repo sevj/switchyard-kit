@@ -97,7 +97,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 
 final class SwitchyardKitBundle extends AbstractBundle
 {
-    public const string VERSION = '1.9.0';
+    public const string VERSION = '1.9.1';
 
     protected string $extensionAlias = 'switchyard';
 
@@ -573,6 +573,8 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.ordered.product'),
                 service('cache.app')->nullOnInvalid(),
                 service('translator')->nullOnInvalid(),
+                300,
+                param('kernel.debug'),
             ])
             ->tag('switchyard.health');
 

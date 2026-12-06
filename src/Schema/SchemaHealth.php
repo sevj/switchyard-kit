@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Schema;
 
+use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Switchyard\Kit\Health\HealthCheck;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
@@ -16,14 +17,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The suite's check that no product's tables are behind its code, so a forgotten `switchyard:setup`
- * shows on the health page and reaches the alerting product. Reading the schema costs a few queries per
- * product: the answer is kept five minutes, and `switchyard:setup` forgets it.
+ * shows on the health page and reaches the alerting product. Reading the schema costs a dozen queries and
+ * a few hundred milliseconds to the request that does it: the answer is kept until the installed packages
+ * change (a product's tables change with its version), a day at most, and `switchyard:setup` forgets it.
+ * In debug mode, where a product's code may change with no install, five minutes.
  *
  * @internal
  */
 final readonly class SchemaHealth implements HealthCheckProviderInterface
 {
     private const string CACHE_KEY = 'switchyard_kit.schema_health';
+    private const int DAY = 86400;
 
     /**
      * @param iterable<SchemaProviderInterface> $providers
@@ -35,6 +39,8 @@ final readonly class SchemaHealth implements HealthCheckProviderInterface
         private ?CacheInterface $cache = null,
         private ?TranslatorInterface $translator = null,
         private int $ttl = 300,
+        private bool $debug = true,
+        private ?string $installed = null,
     ) {
     }
 
@@ -75,7 +81,7 @@ final readonly class SchemaHealth implements HealthCheckProviderInterface
 
     public function forget(): void
     {
-        $this->cache?->delete(self::CACHE_KEY);
+        $this->cache?->delete($this->key());
     }
 
     /**
@@ -87,12 +93,28 @@ final readonly class SchemaHealth implements HealthCheckProviderInterface
             return $this->measure();
         }
 
+        $key = $this->key();
+
         /** @var ?array<string, int> */
-        return $this->cache->get(self::CACHE_KEY, function (ItemInterface $item): ?array {
-            $item->expiresAfter($this->ttl);
+        return $this->cache->get($key, function (ItemInterface $item) use ($key): ?array {
+            $item->expiresAfter(self::CACHE_KEY === $key ? $this->ttl : self::DAY);
 
             return $this->measure();
         });
+    }
+
+    /**
+     * The key changes with the installed packages: Composer writes its list of them on every install.
+     */
+    private function key(): string
+    {
+        if ($this->debug) {
+            return self::CACHE_KEY;
+        }
+        $installed = $this->installed ?? (class_exists(InstalledVersions::class) ? \dirname((string) new \ReflectionClass(InstalledVersions::class)->getFileName()).'/installed.php' : null);
+        $time = null === $installed ? false : @filemtime($installed);
+
+        return false === $time ? self::CACHE_KEY : self::CACHE_KEY.'.'.$time;
     }
 
     /**
