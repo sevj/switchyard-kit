@@ -13,6 +13,9 @@ All notable changes to this package are documented in this file. The format foll
 ### Fixed
 - Once the users or partners table is found, it is not looked for again: a page asked more than once (the shell, then
   the page), and each time listed the database's tables.
+- Looking for the users or partners table takes one query on that table's name (`to_regclass` on PostgreSQL,
+  `information_schema` on MySQL, `sqlite_master` on SQLite) instead of listing every table in four queries. A host
+  that boots the kernel for each request (php-fpm, `php -S`) looked for them on every page.
 - The "Database tables" health check reads each database once for every product, then compares each product's
   tables with that read. It used to read the database table by table and product by product: on PostgreSQL, the
   page that met an expired answer ran some 170 queries for it.

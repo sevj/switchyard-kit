@@ -7,6 +7,7 @@ namespace Switchyard\Kit\Partner;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Types;
+use Switchyard\Kit\Doctrine\TableLookup;
 
 /**
  * What was edited about partners from the screens (`switchyard_partner`): one row per partner, a null
@@ -37,7 +38,7 @@ final readonly class PartnerStore
 
     public function exists(): bool
     {
-        if (!isset($this->found['table']) && $this->connection->createSchemaManager()->tablesExist([$this->table])) {
+        if (!isset($this->found['table']) && TableLookup::exists($this->connection, $this->table)) {
             $this->found['table'] = true;
         }
 

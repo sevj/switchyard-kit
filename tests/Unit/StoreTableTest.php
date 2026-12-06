@@ -21,13 +21,17 @@ final class StoreTableTest extends TestCase
 
             public function log($level, \Stringable|string $message, array $context = []): void
             {
-                ++$this->count;
+                if (str_starts_with((string) $message, 'Executing')) {
+                    ++$this->count;
+                }
             }
         };
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], new Configuration()->setMiddlewares([new Middleware($queries)]));
 
         foreach ([new UserStore($connection), new PartnerStore($connection)] as $store) {
+            $queries->count = 0;
             self::assertFalse($store->exists());
+            self::assertSame(1, $queries->count, 'One query for one table, not the list of every table.');
             self::assertFalse($store->exists(), 'A missing table is looked for again: setup may create it.');
             $store->setup();
             self::assertTrue($store->exists());

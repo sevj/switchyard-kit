@@ -7,6 +7,7 @@ namespace Switchyard\Kit\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Types;
+use Switchyard\Kit\Doctrine\TableLookup;
 
 /**
  * The suite's users in one table (`switchyard_user`), through Doctrine DBAL: no ORM needed.
@@ -34,7 +35,7 @@ final readonly class UserStore
 
     public function exists(): bool
     {
-        if (!isset($this->found['table']) && $this->connection->createSchemaManager()->tablesExist([$this->table])) {
+        if (!isset($this->found['table']) && TableLookup::exists($this->connection, $this->table)) {
             $this->found['table'] = true;
         }
 
