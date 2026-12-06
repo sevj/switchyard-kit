@@ -12,6 +12,8 @@ use Mcp\Schema\ToolAnnotations;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Handler\ToolHandlerInterface;
 use Mcp\Server\Server;
+use Mcp\Server\Transport\Http\Middleware\CorsMiddleware;
+use Mcp\Server\Transport\Http\Middleware\DnsRebindingProtectionMiddleware;
 use Mcp\Server\Transport\StdioTransport;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Log\LoggerInterface;
@@ -51,7 +53,12 @@ final readonly class McpServer
         if (!class_exists(PsrHttpFactory::class)) {
             throw new \LogicException('The suite\'s MCP endpoint needs symfony/psr-http-message-bridge and a PSR-7 implementation: run "composer require mcp/sdk symfony/psr-http-message-bridge nyholm/psr7".');
         }
-        $transport = new StreamableHttpTransport((new PsrHttpFactory())->createRequest($request), logger: $this->logger);
+        // The SDK's defaults, except that any host is let in: the SDK only knows localhost, and which hosts the
+        // application answers is already Symfony's (trusted_hosts). Another origin is still refused.
+        $transport = new StreamableHttpTransport((new PsrHttpFactory())->createRequest($request), logger: $this->logger, middleware: [
+            new CorsMiddleware(),
+            new DnsRebindingProtectionMiddleware(allowedHosts: ['*']),
+        ]);
 
         return (new HttpFoundationFactory())->createResponse($this->server()->run($transport));
     }

@@ -53,6 +53,22 @@ final class McpTest extends TestCase
         $this->assertStatus(401);
     }
 
+    public function testTheEndpointRefusesPlainHttpAwayFromLocalhostAndOtherOrigins(): void
+    {
+        $token = $this->token('viewer@example.com');
+        $this->client->request('POST', 'http://app.example/switchyard/mcp', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'CONTENT_TYPE' => 'application/json'], '{}');
+        $this->assertStatus(403);
+        self::assertStringContainsString('HTTPS only', $this->content());
+
+        $this->client->request('POST', 'https://app.example/switchyard/mcp', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'HTTP_ORIGIN' => 'https://evil.example', 'CONTENT_TYPE' => 'application/json'], '{}');
+        $this->assertStatus(403);
+        self::assertStringContainsString('Invalid Origin', $this->content());
+
+        $list = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => new \stdClass()], \JSON_THROW_ON_ERROR);
+        $this->client->request('POST', 'https://app.example/switchyard/mcp', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'HTTP_ORIGIN' => 'https://app.example', 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json, text/event-stream', 'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25'], $list);
+        $this->assertStatus(200);
+    }
+
     public function testAUserSeesTheSuitesToolsAndThoseOfTheProductsTheyCanOpen(): void
     {
         $initialize = $this->rpc($this->token('viewer@example.com'), 'initialize', ['protocolVersion' => '2025-11-25', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'test', 'version' => '1']]);
@@ -305,7 +321,7 @@ final class McpTest extends TestCase
             $server['HTTP_AUTHORIZATION'] = 'Bearer '.$token;
         }
         $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params], \JSON_THROW_ON_ERROR);
-        $this->client->request('POST', '/switchyard/mcp', [], [], $server, $body);
+        $this->client->request('POST', 'http://localhost/switchyard/mcp', [], [], $server, $body);
         $content = $this->content();
         if (1 === preg_match('/^data: (.+)$/m', $content, $match)) {
             $content = $match[1];

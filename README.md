@@ -253,7 +253,8 @@ Then `switchyard:setup` creates `switchyard_access_token`. The endpoint is `/swi
 `switchyard_mcp`, streamable HTTP, without sessions). It takes a personal access token, which each user creates in
 My account and sees once. A token lasts 90 days by default and 365 at most, and a user holds 10 at most. A suite
 admin sees a user's tokens on that user's screen and can revoke them. Deleting a user revokes theirs. The endpoint
-needs its own stateless firewall, before the suite's:
+answers over HTTPS only, except on `localhost` (behind a proxy that ends TLS, set the trusted proxies), and refuses
+a browser's call from another origin. It needs its own stateless firewall, before the suite's:
 
 ```yaml
 # config/packages/security.yaml
