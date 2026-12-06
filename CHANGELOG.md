@@ -6,6 +6,10 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- The suite's own pages carry `_zone: Switchyard` in their route defaults, the route zone every Switchyard product
+  declares: a tool that groups the application's routes, such as Hotbox, files them under Switchyard.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed

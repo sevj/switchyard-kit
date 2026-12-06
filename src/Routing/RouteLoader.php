@@ -70,7 +70,8 @@ final class RouteLoader extends Loader
      */
     private function add(RouteCollection $routes, string $name, string $path, string $controller, array $methods = ['GET'], array $requirements = []): void
     {
-        $routes->add($name, new Route($this->prefix.$path, ['_controller' => $controller], $requirements, methods: $methods));
+        // The suite's own pages sit in its zone, with no subzone: the products declare theirs (docs/design/suite.md).
+        $routes->add($name, new Route($this->prefix.$path, ['_controller' => $controller, '_zone' => 'Switchyard'], $requirements, methods: $methods));
     }
 
     public function supports(mixed $resource, ?string $type = null): bool
