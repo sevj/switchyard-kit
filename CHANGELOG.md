@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-06
+
 ### Added
 - `sy_objects_preload(references)`: a page that shows many other products' objects with `sy_object()` gives their
   references first, and each product that can read its objects at once (`ReferencePreloaderInterface`) does so,
