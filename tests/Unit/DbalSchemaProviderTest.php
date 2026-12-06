@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Tests\Unit;
 
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Logging\Middleware;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
+use Switchyard\Kit\Health\HealthStatus;
 use Switchyard\Kit\Schema\DbalSchemaProvider;
 use Switchyard\Kit\Schema\LiveSchema;
+use Switchyard\Kit\Schema\SchemaHealth;
 use Switchyard\Kit\Schema\UpgradeStep;
 
 final class DbalSchemaProviderTest extends TestCase
@@ -107,6 +112,37 @@ final class DbalSchemaProviderTest extends TestCase
         $next = new DemoSchema($this->connection, withNote: true, steps: true);
         self::assertSame(\count($next->pendingSql()), $count($next, $this->connection), 'A column to add.');
         self::assertGreaterThan(0, $count($next, $this->connection));
+    }
+
+    public function testTwoConnectionsToOneDatabaseShareItsRead(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'kit');
+        $reads = new class extends AbstractLogger {
+            public int $count = 0;
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                if (\is_string($context['sql'] ?? null) && str_contains($context['sql'], 'sqlite_master')) {
+                    ++$this->count;
+                }
+            }
+        };
+        $connect = static fn (): Connection => DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $file], new Configuration()->setMiddlewares([new Middleware($reads)]));
+        try {
+            $hosts = new DemoSchema($connect(), steps: true);
+            $hosts->apply();
+            $own = new DemoSchema($connect(), steps: true);
+            $reads->count = 0;
+
+            self::assertSame(HealthStatus::Ok, iterator_to_array(new SchemaHealth([$hosts, $own], [])->checks(), false)[0]->status);
+            $once = $reads->count;
+
+            $reads->count = 0;
+            new DemoSchema($connect(), steps: true)->pendingCount(new LiveSchema($connect()));
+            self::assertSame($reads->count, $once, 'The second connection reads nothing of its own.');
+        } finally {
+            @unlink($file);
+        }
     }
 
     public function testTheUtcTypeWritesAndReadsInUtcWhateverPhpsZone(): void

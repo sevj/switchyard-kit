@@ -15,6 +15,9 @@ All notable changes to this package are documented in this file. The format foll
   tables with that read. It used to read the database table by table and product by product: on PostgreSQL, the
   page that met an expired answer ran some 170 queries for it.
 - The users screen counts the users once when no search is typed, instead of twice.
+- The "Database tables" health check reads a database once even when products reach it through different connections
+  (the host's, and one a product keeps for its own writes, such as Hotbox's): the suite's home read the demo's
+  database three times whenever the check's answer expired, `SELECT CURRENT_DATABASE()` sixteen times.
 
 ## [1.8.1] - 2026-12-05
 
