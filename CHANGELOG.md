@@ -6,6 +6,15 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- The "Database tables" health check reads the schema once per set of installed packages, a day at most, instead of
+  every five minutes: every five minutes, the request that read the suite's health paid a dozen queries and a few
+  hundred milliseconds for it, and Doctrine's repeated `SELECT CURRENT_DATABASE()` showed as duplicates in Hotbox. A
+  product's tables only change with its version; `switchyard:setup` still forgets the answer at once. In debug mode,
+  where a product's code may change with no install, it is still kept five minutes.
+
 ## [1.9.0] - 2026-12-06
 
 ### Added

@@ -573,6 +573,8 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.ordered.product'),
                 service('cache.app')->nullOnInvalid(),
                 service('translator')->nullOnInvalid(),
+                300,
+                param('kernel.debug'),
             ])
             ->tag('switchyard.health');
 
