@@ -309,6 +309,15 @@ listing everything a cause started implements `Correlation\CausedListProviderInt
 that draws the objects its own way reads them with `sy_caused_objects()`, or from the `CausedObjects` service
 (`switchyard_kit.caused_objects`).
 
+A page that shows many other products' objects with `sy_object()` (causes, samples, alerts) first gives their
+references to `sy_objects_preload()`. It prints nothing; each product that can read its objects at once does so, instead
+of one query per object:
+
+```twig
+{{ sy_objects_preload(route.causes|map(c => c.reference)) }}
+{% for cause in route.causes %}{{ sy_object(cause.reference) }}{% endfor %}
+```
+
 ### The products' order
 
 Every list of the suite (launcher, menu, overview, health, search, partners) shows the products in the
@@ -408,7 +417,7 @@ Semantic Versioning, from 1.0. The public API is:
   constructor;
 - `@SwitchyardKit/shell.html.twig` with its blocks and the `shell_product` variable, and
   `@SwitchyardKit/login.html.twig` with the context above;
-- the Twig functions `sy_caused()` and `sy_caused_objects()`, `Correlation\CausedObjects::of()` with the
+- the Twig functions `sy_caused()`, `sy_caused_objects()` and `sy_objects_preload()`, `Correlation\CausedObjects::of()` with the
   `CausedObject` it returns, and `Correlation\CausedListProviderInterface` (`switchyard.caused_list_provider`);
 - the route type `switchyard`, the route names and the `/switchyard` paths, the configuration, the roles
   and the `switchyard_users` provider, the service ids `switchyard_kit.user_manager` and

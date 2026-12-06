@@ -7,6 +7,9 @@ All notable changes to this package are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `sy_objects_preload(references)`: a page that shows many other products' objects with `sy_object()` gives their
+  references first, and each product that can read its objects at once (`ReferencePreloaderInterface`) does so,
+  instead of one query per object. It prints nothing.
 - The suite's own pages carry `_zone: Switchyard` in their route defaults, the route zone every Switchyard product
   declares: a tool that groups the application's routes, such as Hotbox, files them under Switchyard.
 

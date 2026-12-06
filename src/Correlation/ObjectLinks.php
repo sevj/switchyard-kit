@@ -6,6 +6,7 @@ namespace Switchyard\Kit\Correlation;
 
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Kit\Reference\ReferencePreload;
 
 /**
  * Another product's object as a page shows it: its product (for the mark), its label without the product's
@@ -23,6 +24,23 @@ final class ObjectLinks
      */
     public function __construct(private readonly iterable $resolvers = [])
     {
+    }
+
+    /**
+     * Gives the products the references a page is about to show, so that each reads its own at once instead of one
+     * query per reference. Only a hint: resolve() answers the same without it.
+     *
+     * @param iterable<ObjectReference|string|null> $references
+     */
+    public function preload(iterable $references): void
+    {
+        $pending = [];
+        foreach ($references as $reference) {
+            if (null !== $reference && '' !== (string) $reference && !isset($this->resolved[(string) $reference])) {
+                $pending[] = $reference;
+            }
+        }
+        ReferencePreload::into($this->resolvers, $pending);
     }
 
     /**

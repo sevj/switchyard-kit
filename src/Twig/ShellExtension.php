@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Twig;
 
+use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Correlation\ObjectLinks;
 use Switchyard\Kit\Shell\MarkRenderer;
@@ -19,6 +20,8 @@ use Twig\TwigFunction;
  * `sy_shell(product = null)` gives the shell template its current product, menu and products.
  * `sy_product(id, size = 16)` shows a product's mark before its name, wherever a page names it.
  * `sy_object(reference)` shows another product's object with its product's mark, its link and its state.
+ * `sy_objects_preload(references)` prints nothing: called before a list that shows many objects with sy_object(), it lets
+ * each product read its own at once instead of one query per object.
  * `text|sy_products` puts its mark before each product a sentence names: "the caller or Fluxx decides".
  *
  * @internal
@@ -44,8 +47,19 @@ final class ShellExtension extends AbstractExtension
             new TwigFunction('sy_product', $this->product(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('sy_mark', $this->mark(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('sy_object', $this->object(...), ['needs_environment' => true, 'is_safe' => ['html']]),
+            new TwigFunction('sy_objects_preload', $this->preload(...)),
             new TwigFunction('sy_alert_rule_url', $this->alertRuleUrl(...)),
         ];
+    }
+
+    /**
+     * @param iterable<ObjectReference|string|null> $references
+     */
+    public function preload(iterable $references): string
+    {
+        $this->objects?->preload($references);
+
+        return '';
     }
 
     public function shell(?string $product = null): Shell
