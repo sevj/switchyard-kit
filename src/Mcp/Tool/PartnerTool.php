@@ -59,11 +59,15 @@ final readonly class PartnerTool implements AgentToolInterface
         if (null !== $identity->notes) {
             $lines[] = 'Notes: '.Markdown::cell($identity->notes, 400);
         }
+        foreach ($identity->contacts as $contact) {
+            $reach = implode(' · ', array_filter([$contact['email'], $contact['phone']], static fn (string $value): bool => '' !== $value));
+            $lines[] = \sprintf('- Contact: %s%s%s', Markdown::cell($contact['name']), '' === $contact['role'] ? '' : ' ('.Markdown::cell($contact['role']).')', '' === $reach ? '' : ', '.Markdown::cell($reach));
+        }
         foreach ($identity->links as $label => $link) {
             $lines[] = '- '.Markdown::link($label, $link);
         }
 
-        $data = ['key' => $key, 'name' => $identity->name, 'owner' => $identity->owner, 'tone' => PartnerDirectory::tone($sections), 'url' => $url, 'sections' => []];
+        $data = ['key' => $key, 'name' => $identity->name, 'owner' => $identity->owner, 'contacts' => $identity->contacts, 'tone' => PartnerDirectory::tone($sections), 'url' => $url, 'sections' => []];
         foreach ($sections as $product => $section) {
             $lines[] = \sprintf("\n## %s (%s) · %s", Markdown::cell($section->title), $product, $section->tone->value);
             foreach ($section->facts as $fact) {

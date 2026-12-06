@@ -150,6 +150,7 @@ final class McpTest extends TestCase
         $carrier = $this->call('admin@example.com', 'switchyard_get_partner', ['partner' => 'carrier']);
         self::assertSame('Carrier Express', self::at($carrier, 'structuredContent.name'));
         self::assertSame('ops@example.com', self::at($carrier, 'structuredContent.owner'));
+        self::assertStringContainsString('Contact: Jane Roe (technical), it@carrier.example', self::text($carrier, 'content.0.text'));
 
         $search = $this->call('admin@example.com', 'switchyard_search', ['query' => 'carrier']);
         self::assertNotTrue(self::at($search, 'isError'), self::text($search, 'content.0.text'));
