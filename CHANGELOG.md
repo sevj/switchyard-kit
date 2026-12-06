@@ -10,6 +10,11 @@ All notable changes to this package are documented in this file. The format foll
 - The suite's own pages carry `_zone: Switchyard` in their route defaults, the route zone every Switchyard product
   declares: a tool that groups the application's routes, such as Hotbox, files them under Switchyard.
 
+### Fixed
+- The "Database tables" health check reads each database once for every product, then compares each product's
+  tables with that read. It used to read the database table by table and product by product: on PostgreSQL, the
+  page that met an expired answer ran some 170 queries for it.
+
 ## [1.8.1] - 2026-12-05
 
 ### Fixed

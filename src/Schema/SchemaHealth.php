@@ -101,9 +101,16 @@ final readonly class SchemaHealth implements HealthCheckProviderInterface
     {
         $behind = [];
         $any = false;
+        // One read of each database for every product, instead of each product reading it table by table.
+        $live = [];
         foreach ($this->providers as $provider) {
             $any = true;
-            $count = \count($provider->pendingSql());
+            if ($provider instanceof DbalSchemaProvider) {
+                $connection = $provider->connection();
+                $count = $provider->pendingCount($live[spl_object_id($connection)] ??= new LiveSchema($connection));
+            } else {
+                $count = \count($provider->pendingSql());
+            }
             if ($count > 0) {
                 $behind[$provider->product()] = ($behind[$provider->product()] ?? 0) + $count;
             }

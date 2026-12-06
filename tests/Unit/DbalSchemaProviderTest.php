@@ -12,6 +12,7 @@ use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Schema\DbalSchemaProvider;
+use Switchyard\Kit\Schema\LiveSchema;
 use Switchyard\Kit\Schema\UpgradeStep;
 
 final class DbalSchemaProviderTest extends TestCase
@@ -90,6 +91,22 @@ final class DbalSchemaProviderTest extends TestCase
         self::assertSame(['convert-dates'], $this->recorded());
         self::assertSame(2, $this->runs(), 'The step ran once.');
         self::assertSame([], $provider->pendingSql());
+    }
+
+    public function testCountsFromOneSharedReadWhatPendingSqlWouldGive(): void
+    {
+        $this->connection->getConfiguration()->setSchemaAssetsFilter(static fn (string|\Doctrine\DBAL\Schema\AbstractAsset $asset): bool => !str_starts_with(\is_string($asset) ? $asset : $asset->getName(), 'demo_'));
+        $count = static fn (DemoSchema $provider, Connection $connection): int => $provider->pendingCount(new LiveSchema($connection));
+
+        $fresh = new DemoSchema($this->connection, steps: true);
+        self::assertSame(\count($fresh->pendingSql()), $count($fresh, $this->connection), 'Nothing exists yet.');
+
+        $fresh->apply();
+        self::assertSame(0, $count($fresh, $this->connection), 'Up to date, its tables seen through the filter.');
+
+        $next = new DemoSchema($this->connection, withNote: true, steps: true);
+        self::assertSame(\count($next->pendingSql()), $count($next, $this->connection), 'A column to add.');
+        self::assertGreaterThan(0, $count($next, $this->connection));
     }
 
     public function testTheUtcTypeWritesAndReadsInUtcWhateverPhpsZone(): void
