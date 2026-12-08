@@ -74,12 +74,15 @@
 <input class="sy-side-filter" type="search" data-nav-filter aria-label="{{ 'shell.nav.filter'|trans }}" placeholder="{{ 'shell.nav.filter'|trans }}" autocomplete="off">
 <p class="sy-side-empty" data-nav-empty hidden>{{ 'shell.nav.no_match'|trans }}</p>
 {% endif %}
+{% set folded = false %}
 {% for section in sy_shell.sections %}
 <div class="sy-side-section">
-{% if not loop.first %}<div class="sy-sep"></div>
+{# Folded sections that follow each other read as one list: a line only before the first of them. #}
+{% if not loop.first and not (folded and section.collapsible) %}<div class="sy-sep"></div>
 {% endif %}
 {{ include('@SwitchyardKit/_nav_section.html.twig', {section: section}, with_context = false) }}
 </div>
+{% set folded = section.collapsible %}
 {% endfor %}
 
 <div class="sy-side-foot">
