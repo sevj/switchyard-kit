@@ -10,6 +10,7 @@ use Switchyard\Kit\Attention\AttentionItem;
 use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
+use Switchyard\Kit\Navigation\NavSection;
 use Switchyard\Kit\Product\DevelopmentProductInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\SwitchyardKitBundle;
@@ -320,25 +321,49 @@ final readonly class ShellBuilder
             }
 
             foreach ($provider->sections() as $section) {
-                $items = array_values(array_map(
-                    fn (NavItem $item): ShellItem => new ShellItem(
-                        $item->label,
-                        $item->domain,
-                        $this->urls->generate($item->route, $item->routeParameters),
-                        $item->icon,
-                        $item->isActive($route, $parameters),
-                        $item->counter,
-                        $item->counterTone?->value,
-                    ),
-                    array_filter($section->items, static fn (NavItem $item): bool => $item->visible),
-                ));
-
-                if ([] !== $items) {
-                    $sections[] = new ShellSection($section->label, $section->domain, $items);
+                if (null !== $shellSection = $this->section($section, $route, $parameters, $product, false)) {
+                    $sections[] = $shellSection;
                 }
             }
         }
 
         return $sections;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     * @param string               $path       the labels of the sections it is in, joined, to name it in the browser's memory
+     */
+    private function section(NavSection $section, ?string $route, array $parameters, string $path, bool $nested): ?ShellSection
+    {
+        $items = array_values(array_map(
+            fn (NavItem $item): ShellItem => new ShellItem(
+                $item->label,
+                $item->domain,
+                $this->urls->generate($item->route, $item->routeParameters),
+                $item->icon,
+                $item->isActive($route, $parameters),
+                $item->counter,
+                $item->counterTone?->value,
+            ),
+            array_filter($section->items, static fn (NavItem $item): bool => $item->visible),
+        ));
+
+        // A section without a label cannot fold: there would be nothing left to click.
+        $collapsible = ($nested || $section->collapsible) && null !== $section->label;
+        $path .= '/'.($section->label ?? '');
+        $sections = array_values(array_filter(array_map(
+            fn (NavSection $inner): ?ShellSection => $this->section($inner, $route, $parameters, $path, true),
+            $section->sections,
+        )));
+
+        if ([] === $items && [] === $sections) {
+            return null;
+        }
+
+        $current = [] !== array_filter($items, static fn (ShellItem $item): bool => $item->active)
+            || [] !== array_filter($sections, static fn (ShellSection $inner): bool => $inner->current);
+
+        return new ShellSection($section->label, $section->domain, $items, $sections, $collapsible, $current, $collapsible ? $path : null);
     }
 }

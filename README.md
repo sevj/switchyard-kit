@@ -197,6 +197,12 @@ every user change their name, password and language (applied by switchyard-ui to
 pages). The user menu changes the language too, also in a host that signs its own users in: the
 choice is then kept in a cookie, `switchyard_locale`.
 
+Dates are shown in a time zone each user can choose in My account, else the application's:
+`switchyard.timezone` (`Europe/Paris`), else `twig.date.timezone`, else PHP's. Only the display changes,
+through Twig's `date` filter, so every product's pages follow without a change: the suite stores and
+computes in UTC. `switchyard.timezone` also sets Twig's zone outside requests (mails sent by a worker),
+unless the host sets `twig.date.timezone` itself.
+
 With several products, the user screens are the suite's own app, with its menu and the products
 below it; with one product, they show inside it.
 
@@ -224,6 +230,110 @@ A product that turns the users on for its host (as Fluxx does when its own secur
 `Switchyard\Kit\User\User`. A product with its own login route renders `@SwitchyardKit/login.html.twig`
 with `brand` (`id`, `name`, `mark`, optionally `favicon`), `last_username`, `error` (the
 `AuthenticationException` or null) and `action` (where the form posts).
+
+## MCP server for agents
+
+The kit can serve the suite to coding agents (Claude Code, Cursor…) over the
+[Model Context Protocol](https://modelcontextprotocol.io): what the products are doing, what failed, and how one
+product's object led to another's. Every tool reads, none changes anything, and no answer carries business data
+(no request body, no table row, no SQL value). An agent sees what the user it acts for sees on the screens:
+the suite's tools, and the tools of the products that user can open.
+
+It needs the users (`switchyard.security`) and the MCP SDK:
+
+```
+composer require mcp/sdk:^0.10 symfony/psr-http-message-bridge nyholm/psr7
+```
+
+```yaml
+# config/packages/switchyard.yaml
+switchyard:
+    mcp:
+        enabled: true
+        # products: [fluxx, headway]   # only these products' tools; the suite's own tools stay
+        # calls_per_minute: 60         # per user; 0 turns the limit off
+        # budget_ms: 2000              # a tool that runs longer is told to cut its answer
+```
+
+Then `switchyard:setup` creates `switchyard_access_token`. The endpoint is `/switchyard/mcp` (route
+`switchyard_mcp`, streamable HTTP, without sessions). It takes a personal access token, which each user creates in
+My account and sees once. A token lasts 90 days by default and 365 at most, and a user holds 10 at most. A suite
+admin sees a user's tokens on that user's screen and can revoke them. Deleting a user revokes theirs. The endpoint
+answers over HTTPS only, except on `localhost` (behind a proxy that ends TLS, set the trusted proxies), and refuses
+a browser's call from another origin. It needs its own stateless firewall, before the suite's:
+
+```yaml
+# config/packages/security.yaml
+security:
+    firewalls:
+        switchyard_mcp:
+            pattern: ^/switchyard/mcp
+            stateless: true
+            provider: switchyard_users
+            access_token:
+                token_handler: Switchyard\Kit\Mcp\Token\TokenHandler
+        switchyard:
+            # …
+```
+
+The agent's side, in the project's `.mcp.json`:
+
+```json
+{
+    "mcpServers": {
+        "switchyard": {
+            "type": "http",
+            "url": "https://app.example/switchyard/mcp",
+            "headers": { "Authorization": "Bearer ${SWITCHYARD_TOKEN}" }
+        }
+    }
+}
+```
+
+On a developer's machine, the console command serves the same tools over stdio, as a user, with no token:
+
+```json
+{ "mcpServers": { "switchyard": { "command": "bin/console", "args": ["switchyard:mcp", "--user=me@example.com"] } } }
+```
+
+Each call is logged on the `switchyard_mcp` channel (user, tool, duration, outcome; never the arguments' values).
+
+| Tool | Answers |
+| --- | --- |
+| `switchyard_overview` | the products the user can open: version, health, state, what needs attention. Where an agent starts |
+| `switchyard_get_health` | the health checks, by product or status |
+| `switchyard_list_activity` | the activity, newest first, by product, period, problems only, with a cursor |
+| `switchyard_search` | the suite search (Ctrl K) |
+| `switchyard_get_object` | an object by reference (`product:type:id`): its sections, and what it started in the other products |
+| `switchyard_get_partner` | the partners, or one partner with its contacts and the products' sections about it |
+| `switchyard_list_links` | the links between products and partners, problems first |
+
+### A product's tools
+
+A product adds its own tools as services implementing `Switchyard\Kit\Mcp\AgentToolInterface` (tagged
+`switchyard.agent_tool` automatically). The product never depends on the MCP SDK:
+
+```php
+final readonly class FailedRunsTool implements AgentToolInterface
+{
+    public function definition(): AgentTool
+    {
+        return new AgentTool('fluxx_list_runs', 'Runs', 'Lists the runs of a workflow…',
+            (new InputSchema())->string('workflow', 'The workflow\'s code.')->period()->limit(), product: 'fluxx');
+    }
+
+    public function call(AgentToolArguments $arguments, AgentToolContext $context): AgentToolResult
+    {
+        // $arguments->period(), ->limit(), ->reference(); $context->absolute($url) for the screen's URL
+        return new AgentToolResult($markdown, ['runs' => $rows]);
+    }
+}
+```
+
+The name starts with the product's id (`fluxx_…`); a tool of a product the user cannot open is neither listed nor
+run. `AgentToolFailure`'s message reaches the agent as is: say what to give instead. Any other exception reaches it
+as a generic error and is logged. The text is Markdown (`Markdown::table()`, `cell()`, `link()`, `reference()`
+escape what a partner wrote) and is cut at 24,000 characters.
 
 ## Suite pages
 
@@ -330,6 +440,16 @@ switchyard:
     products_order: [tollbooth, fluxx, signalbox, headway, flagman]   # the default
 ```
 
+### Easter eggs
+
+The suite pages hide a joke or two: on the yard page, the Konami code (or `tchou` typed outside a field) sends a
+little train along the tracks. It runs in the browser only and changes nothing. To leave them out:
+
+```yaml
+switchyard:
+    easter_eggs: false
+```
+
 ## Database tables
 
 One command creates and updates the tables of every installed product, the kit's own included:
@@ -419,6 +539,10 @@ Semantic Versioning, from 1.0. The public API is:
   `@SwitchyardKit/login.html.twig` with the context above;
 - the Twig functions `sy_caused()`, `sy_caused_objects()` and `sy_objects_preload()`, `Correlation\CausedObjects::of()` with the
   `CausedObject` it returns, and `Correlation\CausedListProviderInterface` (`switchyard.caused_list_provider`);
+- for the MCP server: `Mcp\AgentToolInterface` (`switchyard.agent_tool`), `AgentTool`, `InputSchema`,
+  `AgentToolArguments`, `AgentToolResult`, `AgentToolFailure`, `Markdown`, `Period`, what `AgentToolContext`
+  exposes besides its constructor, the names of the suite's tools and their arguments, and
+  `Mcp\Token\TokenHandler` for the host's firewall;
 - the route type `switchyard`, the route names and the `/switchyard` paths, the configuration, the roles
   and the `switchyard_users` provider, the service ids `switchyard_kit.user_manager` and
   `switchyard_kit.user_provider`, the commands, and the `switchyard` translation domain.

@@ -44,9 +44,9 @@ final class ShellTest extends TestCase
         $page = $this->render(1, '/alpha/items/42');
 
         $items = $page->querySelectorAll('.sy-side .sy-nav');
-        self::assertCount(3, $items);
-        self::assertSame(['Overview', 'Items3', 'Settings0'], array_map(static fn (\Dom\Element $item): string => trim($item->textContent ?? ''), iterator_to_array($items)));
-        self::assertCount(1, $page->querySelectorAll('.sy-side .sy-sep'));
+        self::assertCount(5, $items);
+        self::assertSame(['Overview', 'Items3', 'Settings0', 'Books', 'Poems'], array_map(static fn (\Dom\Element $item): string => trim($item->textContent ?? ''), iterator_to_array($items)));
+        self::assertCount(2, $page->querySelectorAll('.sy-side .sy-sep'));
         self::assertSame('Admin', $page->querySelector('.sy-side .sy-side-label')?->textContent);
 
         self::assertCount(1, $page->querySelectorAll('.sy-nav.on'));
@@ -58,6 +58,40 @@ final class ShellTest extends TestCase
         self::assertStringEndsWith('#map', (string) $page->querySelector('.sy-nav[href="/alpha"] .sy-icon use')?->getAttribute('href'));
         self::assertNotNull($page->querySelector('.sy-nav[href="/alpha/items/settings"] .inline-icon'));
         self::assertSame('count', $page->querySelector('.sy-nav[href="/alpha/items/settings"] .count')?->getAttribute('class'));
+    }
+
+    public function testSectionsWithinASectionFoldAndTheCurrentOneOpens(): void
+    {
+        $page = $this->render(1, '/alpha/items/books');
+
+        $library = $page->querySelector('.sy-side details[data-nav-group="alpha/Library"]');
+        self::assertNotNull($library);
+        self::assertTrue($library->hasAttribute('open'));
+        self::assertTrue($library->hasAttribute('data-nav-current'));
+        self::assertSame('Library2', preg_replace('/\s+/', '', $page->querySelector('details[data-nav-group="alpha/Library"] > summary')->textContent ?? ''));
+
+        $books = $page->querySelector('details[data-nav-group="alpha/Library"] > details[data-nav-group="alpha/Library/Books"]');
+        self::assertNotNull($books);
+        self::assertTrue($books->hasAttribute('open'));
+        self::assertSame('/alpha/items/books', $page->querySelector('details[data-nav-group="alpha/Library/Books"] > .sy-nav.on')?->getAttribute('href'));
+
+        $poems = $page->querySelector('details[data-nav-group="alpha/Library/Books"] > details[data-nav-group="alpha/Library/Books/Poems"]');
+        self::assertNotNull($poems);
+        self::assertFalse($poems->hasAttribute('open'));
+
+        self::assertNull($page->querySelector('[data-nav-group="alpha/Library/Empty"]'), 'a section left with no entry is not shown');
+        self::assertNull($page->querySelector('[data-nav-filter]'), 'a short menu has no filter');
+        self::assertNull($page->querySelector('details[data-nav-group="alpha//"]'), 'a top-level section folds only when asked to');
+    }
+
+    public function testFoldedSectionsAwayFromTheCurrentPageAreLeftToTheBrowser(): void
+    {
+        $page = $this->render(1, '/alpha');
+
+        $library = $page->querySelector('details[data-nav-group="alpha/Library"]');
+        self::assertNotNull($library);
+        self::assertFalse($library->hasAttribute('open'));
+        self::assertFalse($library->hasAttribute('data-nav-current'));
     }
 
     public function testTheDefaultRuleMakesTheItemOfTheCurrentRouteActive(): void

@@ -1,0 +1,176 @@
+{% trans_default_domain 'switchyard' %}
+{#
+ # An easter egg of the yard page (configuration `switchyard.easter_eggs`): the Konami code, or "tchou" typed
+ # anywhere outside a field, sends a little train along the plan's real tracks. It goes from station to station,
+ # stops at the signal of a failing track and backs away from it. Nothing is sent to the server, nothing is stored.
+ #}
+<style>
+@layer switchyard {
+.yd-egg{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible}
+.yd-car{position:absolute;width:0;height:0}
+.yd-car svg{position:absolute;display:block;overflow:visible}
+.yd-car.run svg{animation:yd-egg-bob .22s steps(2) infinite}
+@keyframes yd-egg-bob{50%{translate:0 -1px}}
+.yd-egg .b{fill:var(--sy-accent)}
+.yd-egg .d{fill:var(--sy-text)}
+.yd-egg .w{fill:var(--sy-panel)}
+.yd-egg .o{fill:var(--sy-panel);stroke:var(--sy-text);stroke-width:1.5}
+.yd-puff{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--sy-muted);opacity:.55}
+.yd-say{position:absolute;transform:translate(-50%,calc(-100% - 30px));padding:3px 9px;background:var(--sy-panel);border:1px solid var(--sy-line-strong);font:600 12px var(--sy-sans);color:var(--sy-text);white-space:nowrap;transition:opacity .3s}
+.yd-say.bad{border-color:var(--sy-bad);color:var(--sy-bad)}
+}
+</style>
+<template id="yd-egg-loco"><svg width="40" height="22" viewBox="0 0 40 22" style="left:-20px;top:-21px" aria-hidden="true"><rect class="d" x="0" y="1" width="15" height="3"/><rect class="b" x="2" y="3" width="11" height="13"/><rect class="w" x="5" y="6" width="5" height="4"/><rect class="b" x="13" y="8" width="21" height="8" rx="2"/><rect class="d" x="19" y="5.5" width="4" height="3.5" rx="1.5"/><rect class="d" x="27" y="2" width="4" height="7"/><rect class="d" x="26" y="0.5" width="6" height="2"/><path class="d" d="M34 13 L39.5 19.5 L34 19.5 Z"/><rect class="d" x="1" y="15" width="34" height="2"/><circle class="d" cx="8" cy="18" r="3.6"/><circle class="w" cx="8" cy="18" r="1.1"/><circle class="d" cx="19" cy="19" r="2.6"/><circle class="d" cx="27" cy="19" r="2.6"/></svg></template>
+<template id="yd-egg-wagon"><svg width="30" height="22" viewBox="0 0 30 22" style="left:-15px;top:-21px" aria-hidden="true"><path class="d" d="M3 7 Q6 2 9 6 Q12 1 16 6 Q19 2 22 6 Q25 3 27 7 Z"/><rect class="o" x="1.5" y="6.5" width="27" height="9.5"/><rect class="b" x="1.5" y="10" width="27" height="2"/><rect class="d" x="-3" y="15" width="3" height="1.5"/><circle class="d" cx="7" cy="18.5" r="3"/><circle class="d" cx="23" cy="18.5" r="3"/></svg></template>
+<script>
+(function () {
+  var map = document.querySelector('.yd-map');
+  if (!map || map.dataset.train) { return; }
+  map.dataset.train = '1';
+  var svg = map.querySelector('svg');
+  var width = svg.viewBox.baseVal.width;
+  var words = {whistle: {{ 'yard.egg.whistle'|trans|json_encode|raw }}, signal: {{ 'yard.egg.signal'|trans|json_encode|raw }}};
+  var codes = [['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'], ['t', 'c', 'h', 'o', 'u'], ['c', 'h', 'o', 'o']];
+  var typed = [], riding = false, stop = null;
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && stop) { stop(); return; }
+    var target = event.target;
+    if (riding || event.ctrlKey || event.metaKey || event.altKey || (target.closest && target.closest('input, textarea, select, [contenteditable]'))) { return; }
+    typed.push(String(event.key).toLowerCase());
+    typed = typed.slice(-10);
+    var hit = codes.some(function (code) { return typed.slice(-code.length).join(' ') === code.join(' '); });
+    if (hit) { typed = []; ride(); }
+  });
+
+  function tracks() {
+    return Array.prototype.map.call(svg.querySelectorAll('path.yd-t[data-a]'), function (path) {
+      return {path: path, a: path.dataset.a, b: path.dataset.b, len: path.getTotalLength(), signal: /\b(blocked|undeclared)\b/.test(path.getAttribute('class'))};
+    }).filter(function (t) { return t.len > 30; });
+  }
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  function ride() {
+    var all = tracks();
+    if (all.length === 0) { return; }
+    riding = true;
+    var layer = document.createElement('div');
+    layer.className = 'yd-egg';
+    map.appendChild(layer);
+    var sx = function () { return map.clientWidth / width; };
+    var at = function (track, u) { var p = track.path.getPointAtLength(Math.max(0, Math.min(track.len, u))); return {x: p.x * sx(), y: p.y}; };
+    var first = pick(all.filter(function (t) { return !t.signal; }).concat(all.filter(function (t) { return t.signal; }).slice(0, 1)));
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var middle = at(first, first.len / 2);
+      say(middle, words.whistle, false, 2600, function () { layer.remove(); riding = false; });
+      return;
+    }
+
+    var cars = [document.getElementById('yd-egg-loco'), document.getElementById('yd-egg-wagon'), document.getElementById('yd-egg-wagon')].map(function (tpl) {
+      var car = document.createElement('div');
+      car.className = 'yd-car';
+      car.hidden = true;
+      car.appendChild(tpl.content.firstElementChild.cloneNode(true));
+      layer.appendChild(car);
+      return car;
+    });
+    var gaps = [0, 37, 70], train = 90, speed = 150;
+    var track = first, dir = Math.random() < 0.5 ? 1 : -1, s = 0, phase = 'run', wait = 0, hops = 0, visited = [first];
+    var started = performance.now(), last = started, puffAt = 0, frame = 0, done = false;
+
+    stop = function () {
+      if (done) { return; }
+      done = true;
+      cancelAnimationFrame(frame);
+      layer.querySelectorAll('.yd-car').forEach(function (car) { car.remove(); });
+      setTimeout(function () { layer.remove(); riding = false; stop = null; }, 1200);
+    };
+    say(at(track, dir > 0 ? 0 : track.len), words.whistle, false, 1600);
+
+    function place(time) {
+      var gap = 1 / Math.max(0.4, Math.min(2.5, sx()));
+      var loco = null;
+      cars.forEach(function (car, i) {
+        var d = s - gaps[i] * gap;
+        car.hidden = d < 0 || d > track.len;
+        car.classList.toggle('run', phase !== 'wait');
+        if (car.hidden) { return; }
+        var u = dir > 0 ? d : track.len - d;
+        var p = at(track, u), a = at(track, u - 2 * dir), b = at(track, u + 2 * dir);
+        var angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, left = b.x < a.x;
+        car.style.left = p.x + 'px';
+        car.style.top = p.y + 'px';
+        car.style.transform = left ? 'rotate(' + (angle - 180) + 'deg) scaleX(-1)' : 'rotate(' + angle + 'deg)';
+        if (i === 0) { loco = {p: p, rad: (left ? angle - 180 : angle) * Math.PI / 180, flip: left ? -1 : 1}; }
+      });
+      if (loco && phase !== 'wait' && time > puffAt) {
+        puffAt = time + 150;
+        var x = 9 * loco.flip, y = -21;
+        puff({x: loco.p.x + x * Math.cos(loco.rad) - y * Math.sin(loco.rad), y: loco.p.y + x * Math.sin(loco.rad) + y * Math.cos(loco.rad)});
+      }
+      return loco;
+    }
+
+    function next(node) {
+      hops++;
+      var around = all.filter(function (t) { return t !== track && (t.a === node || t.b === node); });
+      var fresh = around.filter(function (t) { return visited.indexOf(t) === -1; });
+      if (hops >= 10 || performance.now() - started > 45000) { stop(); return; }
+      // A partner is a dead end: the train turns round and comes back the way it came.
+      if (around.length === 0) { around = [track]; }
+      track = pick(fresh.length > 0 ? fresh : around);
+      visited.push(track);
+      dir = track.a === node ? 1 : -1;
+      s = 0;
+      phase = 'run';
+    }
+
+    function tick(time) {
+      var dt = Math.min(0.05, (time - last) / 1000);
+      last = time;
+      if (phase === 'run') {
+        s += speed * dt;
+        if (track.signal && s >= track.len * 0.42) {
+          s = track.len * 0.42;
+          phase = 'wait';
+          wait = time + 1700;
+          var loco = place(time);
+          if (loco) { say(loco.p, words.signal, true, 1500); }
+        } else if (s > track.len + train / Math.max(0.4, sx())) {
+          next(dir > 0 ? track.b : track.a);
+        }
+      } else if (phase === 'wait' && time > wait) {
+        phase = 'back';
+      } else if (phase === 'back') {
+        s -= speed * 0.7 * dt;
+        if (s < 0) { next(dir > 0 ? track.a : track.b); }
+      }
+      if (done) { return; }
+      place(time);
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+
+    function puff(p) {
+      var el = document.createElement('div');
+      el.className = 'yd-puff';
+      el.style.left = p.x + 'px';
+      el.style.top = p.y + 'px';
+      layer.appendChild(el);
+      var drift = (Math.random() - 0.5) * 10;
+      el.animate([{transform: 'translate(0, 0) scale(1)', opacity: 0.55}, {transform: 'translate(' + drift + 'px, -20px) scale(2.4)', opacity: 0}], {duration: 1100, easing: 'ease-out'}).onfinish = function () { el.remove(); };
+    }
+
+    function say(p, text, bad, ms, then) {
+      var el = document.createElement('div');
+      el.className = 'yd-say' + (bad ? ' bad' : '');
+      el.textContent = text;
+      el.style.left = p.x + 'px';
+      el.style.top = p.y + 'px';
+      layer.appendChild(el);
+      setTimeout(function () { el.style.opacity = '0'; setTimeout(function () { el.remove(); if (then) { then(); } }, 300); }, ms);
+    }
+  }
+})();
+</script>
