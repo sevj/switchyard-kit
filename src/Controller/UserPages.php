@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switchyard\Kit\Controller;
 
+use Switchyard\Kit\Mcp\Token\AccessTokens;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\User\AccessLevel;
 use Switchyard\Kit\User\SessionLocalePreference;
@@ -44,6 +45,7 @@ final readonly class UserPages
         private UserStore $store,
         private UserManager $users,
         private iterable $products,
+        private ?AccessTokens $accessTokens = null,
     ) {
     }
 
@@ -102,6 +104,15 @@ final readonly class UserPages
         ];
         $error = null;
 
+        if ($request->isMethod('POST') && 'token_revoke' === $request->request->get('_form') && null !== $this->accessTokens) {
+            $this->guard->check($request, 'token.revoke', (string) $id);
+            $admin = $this->currentUser() ?? throw new AccessDeniedException('Revoking a token needs a user of the suite.');
+            $this->accessTokens->revoke($admin, (string) $request->request->get('token', ''));
+            $this->flash($request, 'success', 'token.flash.revoked');
+
+            return new RedirectResponse($this->urls->generate('switchyard_user', ['id' => $id]));
+        }
+
         if ($request->isMethod('POST')) {
             $this->guard->check($request, 'user.save', (string) $id);
             $values = $this->formValues($request) + ['email' => $user->email];
@@ -120,7 +131,7 @@ final readonly class UserPages
             }
         }
 
-        return $this->render('@SwitchyardKit/users/form.html.twig', ['user' => $user, 'values' => $values, 'error' => $error]);
+        return $this->render('@SwitchyardKit/users/form.html.twig', ['user' => $user, 'values' => $values, 'error' => $error, 'tokens' => $this->accessTokens?->of($user)]);
     }
 
     public function toggle(Request $request, int $id): Response
@@ -162,6 +173,7 @@ final readonly class UserPages
                 }
 
                 $this->users->delete($user);
+                $this->accessTokens?->revokeAllOf($id);
                 $this->flash($request, 'success', 'user.flash.deleted');
 
                 return $this->redirect('switchyard_users');
@@ -178,12 +190,23 @@ final readonly class UserPages
         $user = $this->currentUser() ?? throw new AccessDeniedException('My account needs a user of the suite.');
         $error = null;
         $form = null;
+        $newToken = null;
 
         if ($request->isMethod('POST')) {
             $form = (string) $request->request->get('_form', '');
 
             try {
-                if ('profile' === $form) {
+                if (null !== $this->accessTokens && \in_array($form, ['token_create', 'token_revoke'], true)) {
+                    $this->guard->check($request, 'account.token');
+                    if ('token_revoke' === $form) {
+                        $this->accessTokens->revoke($user, (string) $request->request->get('token', ''));
+                        $this->flash($request, 'success', 'token.flash.revoked');
+
+                        return $this->redirect('switchyard_account');
+                    }
+                    // Shown once, in this response: never kept in the session nor carried by a redirect.
+                    [, $newToken] = $this->accessTokens->create($user, (string) $request->request->get('name', ''), $request->request->getInt('days', AccessTokens::DEFAULT_DAYS));
+                } elseif ('profile' === $form) {
                     $this->guard->check($request, 'account.profile');
                     $locale = (string) $request->request->get('locale', '');
                     $user = $this->users->updateProfile($user, (string) $request->request->get('display_name', ''), '' === $locale ? null : $locale);
@@ -191,19 +214,27 @@ final readonly class UserPages
                     $this->flash($request, 'success', 'account.flash.profile');
 
                     return $this->redirect('switchyard_account');
+                } else {
+                    $this->guard->check($request, 'account.password');
+                    $this->users->changePassword($user, (string) $request->request->get('current_password', ''), (string) $request->request->get('new_password', ''));
+                    $this->flash($request, 'success', 'account.flash.password');
+
+                    return $this->redirect('switchyard_account');
                 }
-
-                $this->guard->check($request, 'account.password');
-                $this->users->changePassword($user, (string) $request->request->get('current_password', ''), (string) $request->request->get('new_password', ''));
-                $this->flash($request, 'success', 'account.flash.password');
-
-                return $this->redirect('switchyard_account');
             } catch (UserRuleException $exception) {
                 $error = $exception->getMessage();
             }
         }
 
-        return $this->render('@SwitchyardKit/account.html.twig', ['user' => $user, 'error' => $error, 'form' => $form]);
+        return $this->render('@SwitchyardKit/account.html.twig', [
+            'user' => $user,
+            'error' => $error,
+            'form' => $form,
+            'tokens' => $this->accessTokens?->of($user),
+            'new_token' => $newToken,
+            'token_days' => AccessTokens::DEFAULT_DAYS,
+            'token_max_days' => AccessTokens::MAX_DAYS,
+        ]);
     }
 
     private function denyUnlessAdmin(): void

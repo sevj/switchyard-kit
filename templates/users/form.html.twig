@@ -40,4 +40,7 @@
 </div>
 <div class="sy-form-actions" style="margin-top: 16px"><a class="sy-btn" href="{{ path('switchyard_users') }}">{{ 'user.cancel'|trans }}</a><button class="sy-btn pri" type="submit">{{ (user ? 'user.save' : 'user.create')|trans }}</button></div>
 </form>
+{% if user and tokens is defined and tokens is not null %}
+<div style="margin-top: 16px">{% include '@SwitchyardKit/users/_tokens.html.twig' with {own: false, action: path('switchyard_user', {id: user.id}), csrf: sy_token('token.revoke', subject)} %}</div>
+{% endif %}
 {% endblock %}

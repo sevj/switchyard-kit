@@ -13,11 +13,29 @@ All notable changes to this package are documented in this file. The format foll
   whether the user left it open. A section left with no visible entry, at any depth, is not shown.
 - A menu of more than 15 entries, inner sections included, gets a field above it that filters the entries by their
   text and the labels of the sections they are in, and opens those sections while it is filled.
+- An MCP server for coding agents (`switchyard.mcp.enabled`, off by default): `/switchyard/mcp` over streamable HTTP
+  with a personal access token, and `switchyard:mcp --user=…` over stdio on a developer's machine. Every tool reads,
+  none changes anything, and no answer carries business data. An agent sees the suite's tools and those of the
+  products its user can open. Seven tools come with the kit: `switchyard_overview`, `switchyard_get_health`,
+  `switchyard_list_activity`, `switchyard_search`, `switchyard_get_object`, `switchyard_get_partner` and
+  `switchyard_list_links`. See the README's *MCP server for agents*.
+- `Mcp\AgentToolInterface` (tag `switchyard.agent_tool`): a product adds its own tools, named after it
+  (`fluxx_list_runs`), without depending on the MCP SDK. `InputSchema`, `AgentToolArguments` (periods, limits,
+  references, cursors), `AgentToolResult`, `AgentToolFailure` and `Markdown` keep the products' tools alike.
+- Personal access tokens in My account: each user creates up to 10, sees each once, and revokes them. A suite admin
+  sees and revokes a user's tokens on that user's screen; deleting a user revokes theirs. They live in
+  `switchyard_access_token`, created by `switchyard:setup`.
+- `switchyard.mcp.products` offers only some products' tools, `calls_per_minute` (60 by default) limits each user's
+  calls, `budget_ms` (2000) bounds a call, and each call is logged on the `switchyard_mcp` channel.
 
 ### Upgrade notes
 - The folding and the filter need switchyard-ui 1.9, which styles and drives them. The menu's sections are now each
   wrapped in a `.sy-side-section` element (`display: contents`): a stylesheet that targeted `.sy-side > .sy-nav`
   directly should drop the `>`.
+- Nothing to do while the MCP server stays off. To turn it on: `composer require mcp/sdk:^0.10
+  symfony/psr-http-message-bridge nyholm/psr7`, set `switchyard.mcp.enabled: true`, add the stateless
+  `switchyard_mcp` firewall from the README before the suite's, and run `switchyard:setup`.
+- `mcp/sdk` is still experimental: the kit accepts 0.10 only, and follows it in its minor versions.
 
 ## [1.9.1] - 2026-12-06
 

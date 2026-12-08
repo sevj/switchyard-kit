@@ -38,10 +38,12 @@
     },
     "conflict": {
         "doctrine/dbal": "<4.0",
+        "mcp/sdk": "<0.10 || >=0.11",
         "symfony/security-bundle": "<7.4"
     },
     "suggest": {
         "doctrine/dbal": "For the suite's user management (switchyard.security.enabled), and for what each product takes in the database on the general page",
+        "mcp/sdk": "For the suite's MCP server for agents (switchyard.mcp), with symfony/psr-http-message-bridge and nyholm/psr7",
         "sevj/switchyard-contracts": "For the suite's partner page: each product adds its section about a partner",
         "symfony/security-bundle": "To show the logged-in user in the suite bar, list only the products they can open, and for the suite's user management",
         "symfony/http-client": "For the general page to say when a newer version of a package is published (switchyard.updates)"
@@ -49,11 +51,14 @@
     "require-dev": {
         "doctrine/dbal": "^4.0",
         "friendsofphp/php-cs-fixer": "^3.95",
+        "mcp/sdk": "^0.10",
+        "nyholm/psr7": "^1.8",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.4",
         "sevj/switchyard-contracts": "^1.6",
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/http-client": "^7.4 || ^8.0",
+        "symfony/psr-http-message-bridge": "^7.4 || ^8.0",
         "symfony/security-bundle": "^7.4 || ^8.0",
         "symfony/security-core": "^7.4 || ^8.0",
         "symfony/security-http": "^7.4 || ^8.0",

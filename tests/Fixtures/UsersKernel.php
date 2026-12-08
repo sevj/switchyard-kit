@@ -20,6 +20,7 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Symfony\Component\Routing\RouteCollection;
 
 require_once __DIR__.'/SuiteProviders.php';
+require_once __DIR__.'/AgentTools.php';
 
 /**
  * A host with the suite's user management on, SQLite, two products and the firewall a host would write.
@@ -31,9 +32,12 @@ final class UsersKernel extends Kernel
     }
     use RestoresExceptionHandler;
 
-    public function __construct(private readonly int $productCount = 2)
+    /**
+     * @param array<string, mixed>|null $mcp the switchyard.mcp configuration, off when null
+     */
+    public function __construct(private readonly int $productCount = 2, private readonly ?array $mcp = null)
     {
-        parent::__construct('users'.$productCount, true);
+        parent::__construct('users'.$productCount.(null === $mcp ? '' : 'mcp'.substr(md5(serialize($mcp)), 0, 6)), true);
     }
 
     public function registerBundles(): iterable
@@ -103,11 +107,20 @@ final class UsersKernel extends Kernel
                 'notary' => ['name' => 'Notary Office'],
             ],
             'partner_storage' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
+            'mcp' => ['enabled' => null !== $this->mcp] + ($this->mcp ?? []),
         ]);
+
+        // The firewall the kit's README gives for the MCP endpoint: stateless, the access token only.
+        $mcpFirewall = null === $this->mcp ? [] : ['switchyard_mcp' => [
+            'pattern' => '^/switchyard/mcp',
+            'stateless' => true,
+            'provider' => 'switchyard_users',
+            'access_token' => ['token_handler' => 'Switchyard\Kit\Mcp\Token\TokenHandler'],
+        ]];
 
         $container->extension('security', [
             'password_hashers' => ['Switchyard\Kit\User\User' => ['algorithm' => 'auto', 'cost' => 4, 'time_cost' => 3, 'memory_cost' => 10]],
-            'firewalls' => [
+            'firewalls' => $mcpFirewall + [
                 'main' => [
                     'pattern' => '^/',
                     'lazy' => true,
@@ -149,6 +162,11 @@ final class UsersKernel extends Kernel
             $services->set(SlowSearch::class);
             $services->set(BetaAttention::class);
             $services->set(BetaAccountSection::class);
+        }
+
+        if (null !== $this->mcp) {
+            $services->set(AlphaItemsTool::class);
+            $services->set(BetaSecretTool::class);
         }
     }
 

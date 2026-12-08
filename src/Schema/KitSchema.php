@@ -7,6 +7,7 @@ namespace Switchyard\Kit\Schema;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Switchyard\Kit\Health\HealthReport;
+use Switchyard\Kit\Mcp\Token\AccessTokenStore;
 use Switchyard\Kit\Partner\PartnerStore;
 use Switchyard\Kit\User\UserStore;
 
@@ -20,9 +21,10 @@ final class KitSchema extends DbalSchemaProvider
 {
     public const string USERS = 'users';
     public const string PARTNERS = 'partners';
+    public const string TOKENS = 'tokens';
 
     /**
-     * @param self::USERS|self::PARTNERS $kind
+     * @param self::USERS|self::PARTNERS|self::TOKENS $kind
      */
     public function __construct(
         Connection $connection,
@@ -42,6 +44,7 @@ final class KitSchema extends DbalSchemaProvider
         match ($this->kind) {
             self::USERS => UserStore::define($schema, $this->table),
             self::PARTNERS => PartnerStore::define($schema, $this->table),
+            self::TOKENS => AccessTokenStore::define($schema, $this->table),
         };
     }
 }
