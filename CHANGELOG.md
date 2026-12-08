@@ -27,7 +27,6 @@ All notable changes to this package are documented in this file. The format foll
   `switchyard_access_token`, created by `switchyard:setup`.
 - `switchyard.mcp.products` offers only some products' tools, `calls_per_minute` (60 by default) limits each user's
   calls, `budget_ms` (2000) bounds a call, and each call is logged on the `switchyard_mcp` channel.
-
 - A display time zone. `switchyard.timezone` (an IANA identifier, such as `Europe/Paris`) is the application's;
   each user can choose theirs in My account. Twig's `date` filter follows it, so every product's dates show in
   the reader's zone without a change to its templates. The suite still stores and computes in UTC.
