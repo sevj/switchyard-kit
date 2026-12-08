@@ -35,6 +35,7 @@ final class User implements UserInterface, PasswordAuthenticatedUserInterface, E
         public readonly \DateTimeImmutable $createdAt = new \DateTimeImmutable(),
         public readonly ?\DateTimeImmutable $lastLoginAt = null,
         private readonly array $products = [],
+        public readonly ?string $timezone = null,
     ) {
     }
 
@@ -118,6 +119,6 @@ final class User implements UserInterface, PasswordAuthenticatedUserInterface, E
      */
     public function withProducts(array $products): self
     {
-        return new self($this->id, $this->email, $this->password, $this->displayName, $this->enabled, $this->suiteAdmin, $this->access, $this->extraRoles, $this->locale, $this->createdAt, $this->lastLoginAt, $products);
+        return new self($this->id, $this->email, $this->password, $this->displayName, $this->enabled, $this->suiteAdmin, $this->access, $this->extraRoles, $this->locale, $this->createdAt, $this->lastLoginAt, $products, $this->timezone);
     }
 }

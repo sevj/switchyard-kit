@@ -123,6 +123,7 @@ user:
     self: Vous ne pouvez pas désactiver ni supprimer votre propre compte.
     confirm: Tapez exactement l'e-mail de l'utilisateur pour le supprimer.
     locale: Choisissez l'anglais, le français ou la langue du navigateur.
+    timezone: Choisissez un fuseau horaire dans la liste.
 account:
   title: Mon compte
   crumb: mon compte
@@ -131,6 +132,9 @@ account:
   language: Langue
   language_browser: celle du navigateur
   language_hint: S'applique aux pages de tous les produits.
+  timezone: Fuseau horaire
+  timezone_default: "celui de l'application (%zone%)"
+  timezone_hint: "Les dates et heures de tous les produits s'affichent dans ce fuseau. Il y est %now%."
   theme_hint: Gardé dans ce navigateur.
   palette_hint: La couleur d'accent de tous les produits, gardée dans ce navigateur. Les couleurs des statuts ne changent pas.
   contrast_hint: Texte et lignes plus doux ou plus marqués, quelles que soient les couleurs. Gardé dans ce navigateur.

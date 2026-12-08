@@ -6,6 +6,18 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- A display time zone. `switchyard.timezone` (an IANA identifier, such as `Europe/Paris`) is the application's;
+  each user can choose theirs in My account. Twig's `date` filter follows it, so every product's dates show in
+  the reader's zone without a change to its templates. The suite still stores and computes in UTC.
+- `UserManager::updateTimezone(user, timezone)` and `User::$timezone`, null for the application's zone.
+
+### Upgrade notes
+- Run `switchyard:setup`: it adds the `timezone` column to `switchyard_user`. Until then, users are still
+  read and written, without a time zone.
+- A host whose server runs in UTC and whose readers do not can set `switchyard.timezone`. Dates formatted in
+  PHP (`->format()`) are not converted: format them in Twig with `date`.
+
 ## [1.9.0] - 2026-12-06
 
 ### Added

@@ -197,6 +197,12 @@ every user change their name, password and language (applied by switchyard-ui to
 pages). The user menu changes the language too, also in a host that signs its own users in: the
 choice is then kept in a cookie, `switchyard_locale`.
 
+Dates are shown in a time zone each user can choose in My account, else the application's:
+`switchyard.timezone` (`Europe/Paris`), else `twig.date.timezone`, else PHP's. Only the display changes,
+through Twig's `date` filter, so every product's pages follow without a change: the suite stores and
+computes in UTC. `switchyard.timezone` also sets Twig's zone outside requests (mails sent by a worker),
+unless the host sets `twig.date.timezone` itself.
+
 With several products, the user screens are the suite's own app, with its menu and the products
 below it; with one product, they show inside it.
 

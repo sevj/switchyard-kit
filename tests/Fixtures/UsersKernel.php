@@ -31,9 +31,9 @@ final class UsersKernel extends Kernel
     }
     use RestoresExceptionHandler;
 
-    public function __construct(private readonly int $productCount = 2)
+    public function __construct(private readonly int $productCount = 2, private readonly ?string $timezone = null)
     {
-        parent::__construct('users'.$productCount, true);
+        parent::__construct('users'.$productCount.(null === $timezone ? '' : 'tz'.substr(md5($timezone), 0, 6)), true);
     }
 
     public function registerBundles(): iterable
@@ -103,6 +103,7 @@ final class UsersKernel extends Kernel
                 'notary' => ['name' => 'Notary Office'],
             ],
             'partner_storage' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
+            'timezone' => $this->timezone,
         ]);
 
         $container->extension('security', [

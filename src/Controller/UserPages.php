@@ -6,6 +6,7 @@ namespace Switchyard\Kit\Controller;
 
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\User\AccessLevel;
+use Switchyard\Kit\User\DisplayTimezone;
 use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
 use Switchyard\Kit\User\UserManager;
@@ -44,6 +45,7 @@ final readonly class UserPages
         private UserStore $store,
         private UserManager $users,
         private iterable $products,
+        private ?DisplayTimezone $timezone = null,
     ) {
     }
 
@@ -187,6 +189,8 @@ final readonly class UserPages
                     $this->guard->check($request, 'account.profile');
                     $locale = (string) $request->request->get('locale', '');
                     $user = $this->users->updateProfile($user, (string) $request->request->get('display_name', ''), '' === $locale ? null : $locale);
+                    $timezone = (string) $request->request->get('timezone', '');
+                    $user = $this->users->updateTimezone($user, '' === $timezone ? null : $timezone);
                     SessionLocalePreference::keep($request, $user->locale);
                     $this->flash($request, 'success', 'account.flash.profile');
 
@@ -203,7 +207,13 @@ final readonly class UserPages
             }
         }
 
-        return $this->render('@SwitchyardKit/account.html.twig', ['user' => $user, 'error' => $error, 'form' => $form]);
+        return $this->render('@SwitchyardKit/account.html.twig', [
+            'user' => $user,
+            'error' => $error,
+            'form' => $form,
+            'timezones' => DisplayTimezone::choices(),
+            'default_timezone' => $this->timezone?->default(),
+        ]);
     }
 
     private function denyUnlessAdmin(): void
