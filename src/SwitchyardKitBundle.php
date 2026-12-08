@@ -237,6 +237,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                         ->scalarNode('token_table')->defaultValue('switchyard_access_token')->info('The table of the personal access tokens, on the users\' connection.')->end()
                     ->end()
                 ->end()
+                ->booleanNode('easter_eggs')->defaultTrue()->info('The suite pages\' hidden jokes, such as the little train of the yard plan. False to leave them out.')->end()
                 ->arrayNode('updates')
                     ->addDefaultsIfNotSet()
                     ->info('The general page shows each package\'s version and whether a newer one is published, read live from its GitHub tags once the page is shown. Needs symfony/http-client.')
@@ -646,6 +647,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.yard_view')->nullOnInvalid(),
                 service('router'),
                 service('switchyard_kit.activity_feed'),
+                $config['easter_eggs'],
             ])
             ->public()
             ->tag('controller.service_arguments');

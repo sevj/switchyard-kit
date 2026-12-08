@@ -480,3 +480,7 @@ token:
     days: A token is valid between 1 and 365 days.
     too_many: You have 10 tokens already. Revoke one first.
     not_yours: This token is not yours.
+yard:
+  egg:
+    whistle: 'Choo choo!'
+    signal: Signal at danger

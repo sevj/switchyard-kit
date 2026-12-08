@@ -32,6 +32,9 @@ All notable changes to this package are documented in this file. The format foll
   each user can choose theirs in My account. Twig's `date` filter follows it, so every product's dates show in
   the reader's zone without a change to its templates. The suite still stores and computes in UTC.
 - `UserManager::updateTimezone(user, timezone)` and `User::$timezone`, null for the application's zone.
+- An easter egg on the yard page: the Konami code, or "tchou" typed outside a field, sends a little train along the
+  plan's tracks from station to station; it stops at the signal of a failing track and backs away. It runs in the
+  browser only, honours reduced motion and stops with Escape. Set `switchyard.easter_eggs: false` to leave it out.
 
 ### Upgrade notes
 - The folding and the filter need switchyard-ui 1.9, which styles and drives them. The menu's sections are now each

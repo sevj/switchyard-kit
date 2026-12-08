@@ -480,3 +480,7 @@ token:
     days: Un jeton est valable entre 1 et 365 jours.
     too_many: Vous avez déjà 10 jetons. Révoquez-en un d'abord.
     not_yours: Ce jeton n'est pas à vous.
+yard:
+  egg:
+    whistle: 'Tchou tchou !'
+    signal: Signal fermé

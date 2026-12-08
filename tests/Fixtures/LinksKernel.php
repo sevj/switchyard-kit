@@ -27,9 +27,9 @@ final class LinksKernel extends Kernel
     }
     use RestoresExceptionHandler;
 
-    public function __construct(private readonly bool $withSystem = true)
+    public function __construct(private readonly bool $withSystem = true, private readonly bool $easterEggs = true)
     {
-        parent::__construct('links'.($withSystem ? '' : 'nosystem'), true);
+        parent::__construct('links'.($withSystem ? '' : 'nosystem').($easterEggs ? '' : 'noeggs'), true);
     }
 
     public function registerBundles(): iterable
@@ -73,6 +73,7 @@ final class LinksKernel extends Kernel
         $container->extension('switchyard', [
             'partners' => ['acme' => ['name' => 'Acme Corp'], 'crm' => ['name' => 'The CRM']],
             'systems' => $this->withSystem ? ['legacy_erp' => ['name' => 'Legacy ERP', 'kind' => 'database']] : [],
+            'easter_eggs' => $this->easterEggs,
         ]);
 
         $services = $container->services()->defaults()->autowire()->autoconfigure();
