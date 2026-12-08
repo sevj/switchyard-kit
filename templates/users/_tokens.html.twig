@@ -1,0 +1,36 @@
+{% trans_default_domain 'switchyard' %}
+{# The personal access tokens of one user: on My account (own = true, with the creation form) and on a user's page for a suite admin. #}
+<section class="sy-panel" data-access-tokens>
+<div class="sy-ph"><h2>{{ 'token.title'|trans }}</h2></div>
+<div class="sy-pad">
+<p class="sy-mu" style="margin-top: 0">{{ (own ? 'token.intro' : 'token.intro_admin')|trans }}</p>
+{% if new_token is defined and new_token %}
+<div class="sy-notice ok" role="status" data-new-token><span class="sy-dot ok"></span><div><b>{{ 'token.created'|trans }}</b><br><code class="sy-m" style="word-break: break-all">{{ new_token }}</code><br><small>{{ 'token.created_hint'|trans }}</small></div></div>
+{% endif %}
+{% if tokens is empty %}
+<p class="sy-mu">{{ 'token.none'|trans }}</p>
+{% else %}
+<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols: minmax(140px, 1.4fr) minmax(120px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr) 90px; --min: 0">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'token.col.name'|trans }}</span><span role="columnheader">{{ 'token.col.id'|trans }}</span><span role="columnheader">{{ 'token.col.expires'|trans }}</span><span role="columnheader">{{ 'token.col.used'|trans }}</span><span role="columnheader"></span></div>
+{% for token in tokens %}
+{% set expired = token.expiresAt < date() %}
+<div class="sy-tr{% if expired %} warn{% endif %}" role="row">
+<span role="cell"><span class="sy-cell-label">{{ 'token.col.name'|trans }}</span>{{ token.name }}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'token.col.id'|trans }}</span><span class="sy-m">sy_{{ token.id }}_…</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'token.col.expires'|trans }}</span>{% if expired %}<span class="sy-badge warning">{{ 'token.expired'|trans|upper }}</span>{% else %}{{ token.expiresAt|date('Y-m-d') }}{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'token.col.used'|trans }}</span>{% if token.lastUsedAt %}{{ token.lastUsedAt|date('Y-m-d H:i') }}{% else %}<span class="sy-mu">{{ 'token.never'|trans }}</span>{% endif %}</span>
+<span role="cell"><form method="post" action="{{ action }}" data-confirm="{{ 'token.revoke_confirm'|trans({'%name%': token.name}) }}"><input type="hidden" name="_form" value="token_revoke"><input type="hidden" name="token" value="{{ token.id }}"><input type="hidden" name="_token" value="{{ csrf }}"><button class="sy-btn sm dng" type="submit">{{ 'token.revoke'|trans }}</button></form></span>
+</div>
+{% endfor %}
+</div></div>
+{% endif %}
+{% if own %}
+<form method="post" action="{{ action }}" class="sy-form" style="margin-top: 12px">
+<input type="hidden" name="_form" value="token_create"><input type="hidden" name="_token" value="{{ csrf }}">
+<div class="sy-field"><label for="t-name">{{ 'token.name'|trans }}</label><input id="t-name" name="name" maxlength="100" placeholder="{{ 'token.name_placeholder'|trans }}" required></div>
+<div class="sy-field"><label for="t-days">{{ 'token.days'|trans }}</label><input id="t-days" type="number" name="days" min="1" max="{{ token_max_days }}" value="{{ token_days }}" style="max-width: 120px" required><small>{{ 'token.days_hint'|trans({'%max%': token_max_days}) }}</small></div>
+<div class="sy-form-actions"><button class="sy-btn" type="submit">{{ 'token.create'|trans }}</button></div>
+</form>
+{% endif %}
+</div>
+</section>

@@ -6,6 +6,7 @@ namespace Switchyard\Kit;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
+use Mcp\Server\Server as McpSdkServer;
 use Switchyard\Contracts\Correlation\CausedFactsProviderInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Link\LinkActivityProviderInterface;
@@ -19,11 +20,13 @@ use Switchyard\Kit\Attention\AttentionProviderInterface;
 use Switchyard\Kit\Command\CreateUserCommand;
 use Switchyard\Kit\Command\InstallSkillsCommand;
 use Switchyard\Kit\Command\LinksCheckCommand;
+use Switchyard\Kit\Command\McpCommand;
 use Switchyard\Kit\Command\SetupCommand;
 use Switchyard\Kit\Command\SetupPartnersCommand;
 use Switchyard\Kit\Command\SetupUsersCommand;
 use Switchyard\Kit\Controller\LanguageController;
 use Switchyard\Kit\Controller\LoginController;
+use Switchyard\Kit\Controller\McpController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
@@ -46,6 +49,21 @@ use Switchyard\Kit\Link\LinkRegistry;
 use Switchyard\Kit\Link\LinkSignals;
 use Switchyard\Kit\Link\YardPlan;
 use Switchyard\Kit\Link\YardView;
+use Switchyard\Kit\Mcp\AgentToolInterface;
+use Switchyard\Kit\Mcp\CallLimiter;
+use Switchyard\Kit\Mcp\McpServer;
+use Switchyard\Kit\Mcp\Token\AccessTokens;
+use Switchyard\Kit\Mcp\Token\AccessTokenStore;
+use Switchyard\Kit\Mcp\Token\TokenHandler;
+use Switchyard\Kit\Mcp\Tool\ActivityTool;
+use Switchyard\Kit\Mcp\Tool\HealthTool;
+use Switchyard\Kit\Mcp\Tool\LinksTool;
+use Switchyard\Kit\Mcp\Tool\ObjectTool;
+use Switchyard\Kit\Mcp\Tool\OverviewTool;
+use Switchyard\Kit\Mcp\Tool\PartnerTool;
+use Switchyard\Kit\Mcp\Tool\SearchTool;
+use Switchyard\Kit\Mcp\ToolCatalog;
+use Switchyard\Kit\Mcp\ToolRunner;
 use Switchyard\Kit\Navigation\KitNavigation;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Partner\PartnerDirectory;
@@ -197,6 +215,19 @@ final class SwitchyardKitBundle extends AbstractBundle
                         ->integerNode('limit')->defaultValue(5)->min(1)->max(20)->info('Results per type of each product (endpoints, keys…); a product shows at most three times this many.')->end()
                     ->end()
                 ->end()
+                ->arrayNode('mcp')
+                    ->canBeEnabled()
+                    ->info('The suite\'s MCP server for agents: /switchyard/mcp with personal access tokens, and switchyard:mcp on the console. Read only. Needs switchyard.security, mcp/sdk, symfony/psr-http-message-bridge and a PSR-7 implementation (nyholm/psr7).')
+                    ->children()
+                        ->arrayNode('products')
+                            ->info('The products whose tools agents may call, by id; every installed product when empty. The suite\'s own tools stay.')
+                            ->scalarPrototype()->end()
+                        ->end()
+                        ->integerNode('calls_per_minute')->defaultValue(60)->min(0)->info('Tool calls a user may make in a minute; 0 for no limit.')->end()
+                        ->integerNode('budget_ms')->defaultValue(2000)->min(100)->info('How long a tool may take before it answers with what it has.')->end()
+                        ->scalarNode('token_table')->defaultValue('switchyard_access_token')->info('The table of the personal access tokens, on the users\' connection.')->end()
+                    ->end()
+                ->end()
                 ->arrayNode('updates')
                     ->addDefaultsIfNotSet()
                     ->info('The general page shows each package\'s version and whether a newer one is published, read live from its GitHub tags once the page is shown. Needs symfony/http-client.')
@@ -261,9 +292,18 @@ final class SwitchyardKitBundle extends AbstractBundle
             $builder->registerForAutoconfiguration(CausedObjectsProviderInterface::class)->addTag('switchyard.caused_objects_provider');
         }
         $builder->registerForAutoconfiguration(CausedListProviderInterface::class)->addTag('switchyard.caused_list_provider');
+        $builder->registerForAutoconfiguration(AgentToolInterface::class)->addTag('switchyard.agent_tool');
 
         /** @var array{enabled: bool, connection: string, table: string} $security */
         $security = $config['security'];
+        /** @var array{enabled: bool, products: list<string>, calls_per_minute: int, budget_ms: int, token_table: string} $mcp */
+        $mcp = $config['mcp'];
+        if ($mcp['enabled'] && !$security['enabled']) {
+            throw new \LogicException('switchyard.mcp acts for the suite\'s users, with their access tokens: turn switchyard.security on as well.');
+        }
+        if ($mcp['enabled'] && !class_exists(McpSdkServer::class)) {
+            throw new \LogicException('switchyard.mcp needs the MCP SDK: run "composer require mcp/sdk symfony/psr-http-message-bridge nyholm/psr7".');
+        }
         $services = $container->services();
 
         // Every list of the suite reads the products and their providers in the suite's order, not the bundles'.
@@ -326,7 +366,7 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->tag('twig.extension');
 
         $services->set('switchyard_kit.route_loader', RouteLoader::class)
-            ->args([$security['enabled']])
+            ->args([$security['enabled'], '/switchyard', $mcp['enabled']])
             ->tag('routing.loader');
 
         // The language chosen in the user menu: on the user's account, else in the browser.
@@ -386,6 +426,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.user_store'),
                 service('switchyard_kit.user_manager'),
                 service('switchyard_kit.ordered.product'),
+                $mcp['enabled'] ? service('switchyard_kit.mcp.tokens') : null,
             ])
             ->public()
             ->tag('controller.service_arguments');
@@ -400,6 +441,88 @@ final class SwitchyardKitBundle extends AbstractBundle
         $services->set('switchyard_kit.command.create_user', CreateUserCommand::class)
             ->args([service('switchyard_kit.user_manager'), service('translator')->nullOnInvalid()])
             ->tag('console.command');
+
+        if ($mcp['enabled']) {
+            $this->loadMcp($mcp, $container, $connection);
+        }
+    }
+
+    /**
+     * The MCP server for agents (docs/design/mcp.md in switchyard): tokens, the endpoint, the console command and the
+     * suite's own tools.
+     *
+     * @param array{enabled: bool, products: list<string>, calls_per_minute: int, budget_ms: int, token_table: string} $mcp
+     */
+    private function loadMcp(array $mcp, ContainerConfigurator $container, string $connection): void
+    {
+        $services = $container->services();
+
+        $services->set('switchyard_kit.mcp.token_store', AccessTokenStore::class)
+            ->args([service($connection), $mcp['token_table']]);
+        $services->set('switchyard_kit.mcp.tokens', AccessTokens::class)
+            ->args([service('switchyard_kit.mcp.token_store')]);
+        $services->alias(AccessTokens::class, 'switchyard_kit.mcp.tokens');
+        $services->set(TokenHandler::class)
+            ->args([service('switchyard_kit.mcp.tokens'), service('switchyard_kit.user_store')]);
+        $services->set('switchyard_kit.schema.tokens', KitSchema::class)
+            ->args([service($connection), KitSchema::TOKENS, $mcp['token_table']])
+            ->tag('switchyard.schema', ['priority' => 100]);
+
+        $services->set('switchyard_kit.mcp.catalog', ToolCatalog::class)
+            ->args([tagged_iterator('switchyard.agent_tool'), service('switchyard_kit.suite_products'), [] === $mcp['products'] ? null : $mcp['products']]);
+        $services->set('switchyard_kit.mcp.runner', ToolRunner::class)
+            ->args([
+                service('switchyard_kit.mcp.catalog'),
+                inline_service(CallLimiter::class)->args([service('cache.app')->nullOnInvalid(), $mcp['calls_per_minute']]),
+                service('security.token_storage')->nullOnInvalid(),
+                service('router.request_context')->nullOnInvalid(),
+                service('logger')->nullOnInvalid(),
+                $mcp['budget_ms'],
+            ])
+            ->tag('monolog.logger', ['channel' => 'switchyard_mcp']);
+        $services->set('switchyard_kit.mcp.server', McpServer::class)
+            ->args([service('switchyard_kit.mcp.catalog'), service('switchyard_kit.mcp.runner'), self::VERSION, service('logger')->nullOnInvalid()])
+            ->tag('monolog.logger', ['channel' => 'switchyard_mcp']);
+
+        $services->set(McpController::class)
+            ->args([service('switchyard_kit.mcp.server'), service('translator')->nullOnInvalid()])
+            ->public()
+            ->tag('controller.service_arguments');
+        $services->set('switchyard_kit.command.mcp', McpCommand::class)
+            ->args([service('switchyard_kit.mcp.server'), service('switchyard_kit.user_provider'), service('security.token_storage'), service('translator')->nullOnInvalid()])
+            ->tag('console.command');
+
+        $services->set('switchyard_kit.mcp.tool.overview', OverviewTool::class)
+            ->args([service('switchyard_kit.suite_products'), service('switchyard_kit.health_report'), service('switchyard_kit.ordered.summary'), service('switchyard_kit.ordered.attention'), service('logger')->nullOnInvalid()])
+            ->tag('switchyard.agent_tool');
+        $services->set('switchyard_kit.mcp.tool.health', HealthTool::class)
+            ->args([service('switchyard_kit.health_report')])
+            ->tag('switchyard.agent_tool');
+        $services->set('switchyard_kit.mcp.tool.search', SearchTool::class)
+            ->args([service('switchyard_kit.suite_search')])
+            ->tag('switchyard.agent_tool');
+        $services->set('switchyard_kit.mcp.tool.activity', ActivityTool::class)
+            ->args([service('switchyard_kit.activity_feed')])
+            ->tag('switchyard.agent_tool');
+        $services->set('switchyard_kit.mcp.tool.partner', PartnerTool::class)
+            ->args([service('switchyard_kit.partners'), service('router')])
+            ->tag('switchyard.agent_tool');
+        if (interface_exists(CausedObjectsProviderInterface::class)) {
+            $services->set('switchyard_kit.mcp.tool.object', ObjectTool::class)
+                ->args([
+                    service('switchyard_kit.object_links'),
+                    service('switchyard_kit.caused_objects'),
+                    tagged_iterator('switchyard.object_section_provider'),
+                    tagged_iterator('switchyard.caused_facts_provider'),
+                    service('logger')->nullOnInvalid(),
+                ])
+                ->tag('switchyard.agent_tool');
+        }
+        if (interface_exists(LinkProviderInterface::class)) {
+            $services->set('switchyard_kit.mcp.tool.links', LinksTool::class)
+                ->args([service(CollectLinkAttributesPass::REGISTRY)])
+                ->tag('switchyard.agent_tool');
+        }
     }
 
     /**

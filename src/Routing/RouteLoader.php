@@ -6,6 +6,7 @@ namespace Switchyard\Kit\Routing;
 
 use Switchyard\Kit\Controller\LanguageController;
 use Switchyard\Kit\Controller\LoginController;
+use Switchyard\Kit\Controller\McpController;
 use Switchyard\Kit\Controller\PartnerPages;
 use Switchyard\Kit\Controller\SuitePages;
 use Switchyard\Kit\Controller\UserPages;
@@ -24,6 +25,7 @@ final class RouteLoader extends Loader
     public function __construct(
         private readonly bool $users,
         private readonly string $prefix = '/switchyard',
+        private readonly bool $mcp = false,
     ) {
         parent::__construct();
     }
@@ -60,6 +62,11 @@ final class RouteLoader extends Loader
         $this->add($routes, 'switchyard_user_toggle', '/users/{id}/toggle', UserPages::class.'::toggle', ['POST'], ['id' => '\d+']);
         $this->add($routes, 'switchyard_user_delete', '/users/{id}/delete', UserPages::class.'::delete', ['GET', 'POST'], ['id' => '\d+']);
         $this->add($routes, 'switchyard_account', '/account', UserPages::class.'::account', ['GET', 'POST']);
+
+        if ($this->mcp) {
+            // GET and DELETE answer 405 without a session; they stay routed so the client reads that from MCP itself.
+            $this->add($routes, 'switchyard_mcp', '/mcp', McpController::class, ['GET', 'POST', 'DELETE', 'OPTIONS']);
+        }
 
         return $routes;
     }
