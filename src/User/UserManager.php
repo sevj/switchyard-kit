@@ -154,6 +154,7 @@ final readonly class UserManager
             locale: $user->locale,
             createdAt: $user->createdAt,
             lastLoginAt: $user->lastLoginAt,
+            timezone: $user->timezone,
         );
         $this->store->update($updated);
 
@@ -183,7 +184,24 @@ final readonly class UserManager
             throw new UserRuleException('user.error.locale');
         }
 
-        $updated = new User($user->id, $user->email, $user->password, self::name($displayName), $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $locale, $user->createdAt, $user->lastLoginAt);
+        $updated = new User($user->id, $user->email, $user->password, self::name($displayName), $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $locale, $user->createdAt, $user->lastLoginAt, timezone: $user->timezone);
+        $this->store->update($updated);
+
+        return $updated;
+    }
+
+    /**
+     * The time zone the user reads dates in, an IANA identifier ("Europe/Paris"); null for the application's.
+     *
+     * @throws UserRuleException
+     */
+    public function updateTimezone(User $user, ?string $timezone): User
+    {
+        if (null !== $timezone && !DisplayTimezone::valid($timezone)) {
+            throw new UserRuleException('user.error.timezone');
+        }
+
+        $updated = new User($user->id, $user->email, $user->password, $user->displayName, $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $user->locale, $user->createdAt, $user->lastLoginAt, timezone: $timezone);
         $this->store->update($updated);
 
         return $updated;
@@ -198,7 +216,7 @@ final readonly class UserManager
             throw new UserRuleException('user.error.current_password');
         }
 
-        $this->store->update(new User($user->id, $user->email, $this->hash($newPassword), $user->displayName, $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $user->locale, $user->createdAt, $user->lastLoginAt));
+        $this->store->update(new User($user->id, $user->email, $this->hash($newPassword), $user->displayName, $user->enabled, $user->suiteAdmin, $user->access, $user->extraRoles, $user->locale, $user->createdAt, $user->lastLoginAt, timezone: $user->timezone));
     }
 
     /**

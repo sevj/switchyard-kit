@@ -67,7 +67,7 @@ final readonly class UserProvider implements UserProviderInterface, PasswordUpgr
             $stored = $this->store->find($user->id);
 
             if (null !== $stored) {
-                $this->store->update(new User($stored->id, $stored->email, $newHashedPassword, $stored->displayName, $stored->enabled, $stored->suiteAdmin, $stored->access, $stored->extraRoles, $stored->locale, $stored->createdAt, $stored->lastLoginAt));
+                $this->store->update(new User($stored->id, $stored->email, $newHashedPassword, $stored->displayName, $stored->enabled, $stored->suiteAdmin, $stored->access, $stored->extraRoles, $stored->locale, $stored->createdAt, $stored->lastLoginAt, timezone: $stored->timezone));
             }
         }
     }

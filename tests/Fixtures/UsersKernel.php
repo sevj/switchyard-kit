@@ -35,9 +35,9 @@ final class UsersKernel extends Kernel
     /**
      * @param array<string, mixed>|null $mcp the switchyard.mcp configuration, off when null
      */
-    public function __construct(private readonly int $productCount = 2, private readonly ?array $mcp = null)
+    public function __construct(private readonly int $productCount = 2, private readonly ?array $mcp = null, private readonly ?string $timezone = null)
     {
-        parent::__construct('users'.$productCount.(null === $mcp ? '' : 'mcp'.substr(md5(serialize($mcp)), 0, 6)), true);
+        parent::__construct('users'.$productCount.(null === $mcp ? '' : 'mcp'.substr(md5(serialize($mcp)), 0, 6)).(null === $timezone ? '' : 'tz'.substr(md5($timezone), 0, 6)), true);
     }
 
     public function registerBundles(): iterable
@@ -108,6 +108,7 @@ final class UsersKernel extends Kernel
             ],
             'partner_storage' => ['enabled' => true, 'connection' => 'switchyard_test.connection'],
             'mcp' => ['enabled' => null !== $this->mcp] + ($this->mcp ?? []),
+            'timezone' => $this->timezone,
         ]);
 
         // The firewall the kit's README gives for the MCP endpoint: stateless, the access token only.

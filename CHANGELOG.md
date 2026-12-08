@@ -28,6 +28,11 @@ All notable changes to this package are documented in this file. The format foll
 - `switchyard.mcp.products` offers only some products' tools, `calls_per_minute` (60 by default) limits each user's
   calls, `budget_ms` (2000) bounds a call, and each call is logged on the `switchyard_mcp` channel.
 
+- A display time zone. `switchyard.timezone` (an IANA identifier, such as `Europe/Paris`) is the application's;
+  each user can choose theirs in My account. Twig's `date` filter follows it, so every product's dates show in
+  the reader's zone without a change to its templates. The suite still stores and computes in UTC.
+- `UserManager::updateTimezone(user, timezone)` and `User::$timezone`, null for the application's zone.
+
 ### Upgrade notes
 - The folding and the filter need switchyard-ui 1.9, which styles and drives them. The menu's sections are now each
   wrapped in a `.sy-side-section` element (`display: contents`): a stylesheet that targeted `.sy-side > .sy-nav`
@@ -36,6 +41,10 @@ All notable changes to this package are documented in this file. The format foll
   symfony/psr-http-message-bridge nyholm/psr7`, set `switchyard.mcp.enabled: true`, add the stateless
   `switchyard_mcp` firewall from the README before the suite's, and run `switchyard:setup`.
 - `mcp/sdk` is still experimental: the kit accepts 0.10 only, and follows it in its minor versions.
+- Run `switchyard:setup`: it adds the `timezone` column to `switchyard_user`. Until then, users are still
+  read and written, without a time zone.
+- A host whose server runs in UTC and whose readers do not can set `switchyard.timezone`. Dates formatted in
+  PHP (`->format()`) are not converted: format them in Twig with `date`.
 
 ## [1.9.1] - 2026-12-06
 

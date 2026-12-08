@@ -93,6 +93,7 @@ use Switchyard\Kit\Twig\ShellExtension;
 use Switchyard\Kit\Update\LatestReleases;
 use Switchyard\Kit\Update\SuiteVersions;
 use Switchyard\Kit\User\CookieLocalePreference;
+use Switchyard\Kit\User\DisplayTimezone;
 use Switchyard\Kit\User\LoginListener;
 use Switchyard\Kit\User\SessionLocalePreference;
 use Switchyard\Kit\User\User;
@@ -132,6 +133,14 @@ final class SwitchyardKitBundle extends AbstractBundle
                     ->info('The order of the products in every list of the suite (launcher, menu, overview, health, search, partners), by product id. A product not named comes after, in the order the application registers it.')
                     ->scalarPrototype()->end()
                     ->defaultValue(OrderedProviders::DEFAULT_ORDER)
+                ->end()
+                ->scalarNode('timezone')
+                    ->info('The time zone dates are shown in, an IANA identifier ("Europe/Paris"), for a user who has not chosen theirs in My account. Only the display: the suite stores in UTC. Null for Twig\'s, else PHP\'s.')
+                    ->defaultNull()
+                    ->validate()
+                        ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_string($value) || !DisplayTimezone::valid($value)))
+                        ->thenInvalid('%s is not a time zone identifier, such as "Europe/Paris".')
+                    ->end()
                 ->end()
                 ->arrayNode('security')
                     ->addDefaultsIfNotSet()
@@ -253,6 +262,17 @@ final class SwitchyardKitBundle extends AbstractBundle
             $builder->prependExtensionConfig('doctrine', ['dbal' => ['types' => [UtcDateTimeImmutableType::NAME => UtcDateTimeImmutableType::class]]]);
         }
 
+        // The application's display zone is Twig's, so that it holds outside requests too (mails sent by a worker).
+        // A host that sets twig.date.timezone itself keeps it.
+        if ($builder->hasExtension('twig')) {
+            foreach (array_reverse($builder->getExtensionConfig('switchyard')) as $raw) {
+                if (\is_array($raw) && isset($raw['timezone']) && \is_string($raw['timezone']) && DisplayTimezone::valid($raw['timezone'])) {
+                    $builder->prependExtensionConfig('twig', ['date' => ['timezone' => $raw['timezone']]]);
+                    break;
+                }
+            }
+        }
+
         if ($builder->hasExtension('switchyard_ui')) {
             $builder->prependExtensionConfig('switchyard_ui', ['route_prefixes' => ['switchyard_'], 'asset_packages' => ['switchyard' => \dirname(__DIR__).'/public']]);
         }
@@ -369,6 +389,12 @@ final class SwitchyardKitBundle extends AbstractBundle
             ->args([$security['enabled'], '/switchyard', $mcp['enabled']])
             ->tag('routing.loader');
 
+        // Dates in the user's zone: after the firewall (priority 8), which loads the user.
+        $services->set('switchyard_kit.display_timezone', DisplayTimezone::class)
+            ->args([service('twig'), service('security.token_storage')->nullOnInvalid()])
+            ->tag('kernel.event_listener', ['event' => 'kernel.request', 'method' => 'onRequest', 'priority' => 0])
+            ->tag('kernel.reset', ['method' => 'reset']);
+
         // The language chosen in the user menu: on the user's account, else in the browser.
         $services->set('switchyard_kit.locale_preference', $security['enabled'] ? SessionLocalePreference::class : CookieLocalePreference::class)
             ->tag('switchyard_ui.locale_preference');
@@ -427,6 +453,7 @@ final class SwitchyardKitBundle extends AbstractBundle
                 service('switchyard_kit.user_manager'),
                 service('switchyard_kit.ordered.product'),
                 $mcp['enabled'] ? service('switchyard_kit.mcp.tokens') : null,
+                service('switchyard_kit.display_timezone'),
             ])
             ->public()
             ->tag('controller.service_arguments');

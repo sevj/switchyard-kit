@@ -125,6 +125,7 @@ user:
     self: You can't disable or delete your own account.
     confirm: Type the user's email exactly to delete it.
     locale: Choose English, French or the browser's language.
+    timezone: Choose a time zone from the list.
 account:
   title: My account
   crumb: my account
@@ -133,6 +134,9 @@ account:
   language: Language
   language_browser: the browser's
   language_hint: Applies to every product's pages.
+  timezone: Time zone
+  timezone_default: "the application's (%zone%)"
+  timezone_hint: "Every product's dates and times are shown in it. It is %now% there."
   theme_hint: Kept in this browser.
   palette_hint: The accent colour of every product, kept in this browser. Status colours stay the same.
   contrast_hint: Softer or stronger text and lines, whatever the colours. Kept in this browser.

@@ -20,7 +20,7 @@ final readonly class UserStore
      * Once the table is there it stays for the life of the process: a page asks more than once (the shell, the
      * page), and each answer lists the database's tables.
      *
-     * @var \ArrayObject<string, true>
+     * @var \ArrayObject<string, bool>
      */
     private \ArrayObject $found;
 
@@ -28,9 +28,18 @@ final readonly class UserStore
         private Connection $connection,
         private string $table = 'switchyard_user',
     ) {
-        /** @var \ArrayObject<string, true> $found */
+        /** @var \ArrayObject<string, bool> $found */
         $found = new \ArrayObject();
         $this->found = $found;
+    }
+
+    /**
+     * Whether the table has the timezone column (kit 1.10): until switchyard:setup adds it, a user is still written,
+     * without their time zone. Asked on writes only, which are rare.
+     */
+    private function hasTimezone(): bool
+    {
+        return $this->found['timezone'] ??= \array_key_exists('timezone', array_change_key_case($this->connection->createSchemaManager()->listTableColumns($this->table)));
     }
 
     public function exists(): bool
@@ -70,6 +79,7 @@ final readonly class UserStore
         $table->addColumn('locale', Types::STRING, ['length' => 8, 'notnull' => false]);
         $table->addColumn('created_at', Types::DATETIME_IMMUTABLE);
         $table->addColumn('last_login_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
+        $table->addColumn('timezone', Types::STRING, ['length' => 64, 'notnull' => false]);
         $table->setPrimaryKey(['id']);
         $table->addUniqueIndex(['email'], 'uniq_'.$name.'_email');
     }
@@ -136,7 +146,7 @@ final readonly class UserStore
 
     public function insert(User $user): User
     {
-        $this->connection->insert($this->table, self::columns($user), self::types());
+        $this->connection->insert($this->table, $this->columns($user), self::types());
 
         return $this->findByEmail($user->email) ?? throw new \LogicException('The user just inserted was not found.');
     }
@@ -147,7 +157,7 @@ final readonly class UserStore
             throw new \LogicException('Only a stored user can be updated.');
         }
 
-        $this->connection->update($this->table, self::columns($user), ['id' => $user->id], self::types());
+        $this->connection->update($this->table, $this->columns($user), ['id' => $user->id], self::types());
     }
 
     public function delete(int $id): void
@@ -179,9 +189,9 @@ final readonly class UserStore
     /**
      * @return array<string, mixed>
      */
-    private static function columns(User $user): array
+    private function columns(User $user): array
     {
-        return [
+        $columns = [
             'email' => $user->email,
             'password' => $user->password,
             'display_name' => $user->displayName,
@@ -193,6 +203,11 @@ final readonly class UserStore
             'created_at' => $user->createdAt,
             'last_login_at' => $user->lastLoginAt,
         ];
+        if ($this->hasTimezone()) {
+            $columns['timezone'] = $user->timezone;
+        }
+
+        return $columns;
     }
 
     /**
@@ -239,6 +254,7 @@ final readonly class UserStore
             locale: null === $row['locale'] ? null : (string) self::scalar($row['locale']),
             createdAt: new \DateTimeImmutable((string) self::scalar($row['created_at'])),
             lastLoginAt: null === $row['last_login_at'] ? null : new \DateTimeImmutable((string) self::scalar($row['last_login_at'])),
+            timezone: isset($row['timezone']) ? (string) self::scalar($row['timezone']) : null,
         );
     }
 
