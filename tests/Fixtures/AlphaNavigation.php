@@ -34,6 +34,14 @@ final class AlphaNavigation implements NavigationProviderInterface
             new NavSection([
                 new NavItem('Settings', 'alpha_item', ['id' => 'settings'], icon: '<svg class="inline-icon" aria-hidden="true"></svg>', active: false, counter: 0),
             ], label: 'Admin'),
+            new NavSection([], 'Library', sections: [
+                new NavSection([
+                    new NavItem('Books', 'alpha_item', ['id' => 'books'], active: static fn (string $route, array $parameters): bool => 'books' === ($parameters['id'] ?? null)),
+                ], 'Books', sections: [
+                    new NavSection([new NavItem('Poems', 'alpha_item', ['id' => 'poems'], active: false)], 'Poems'),
+                ]),
+                new NavSection([new NavItem('Gone', 'alpha_home', visible: false)], 'Empty'),
+            ], collapsible: true),
         ];
     }
 }

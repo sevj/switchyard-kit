@@ -36,6 +36,8 @@ shell:
     label: Compte
     logout: Se déconnecter
   nav:
+    filter: Filtrer le menu
+    no_match: Aucune entrée ne correspond.
     overview: Vue d'ensemble
     health: Santé
     yard: Plan de voies
