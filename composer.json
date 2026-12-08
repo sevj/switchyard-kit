@@ -24,7 +24,7 @@
     "require": {
         "php": "^8.4",
         "composer-runtime-api": "^2.2",
-        "sevj/switchyard-ui": "^1.7",
+        "sevj/switchyard-ui": "^1.9",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/filesystem": "^7.4 || ^8.0",

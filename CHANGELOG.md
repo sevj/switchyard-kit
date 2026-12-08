@@ -6,6 +6,8 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-09
+
 ### Added
 - A side menu section can hold sections of its own, as deep as needed: `NavSection` takes `sections` (its inner
   sections, shown after its entries) and `collapsible` (whether a top-level section folds under its label). Inner
@@ -36,6 +38,7 @@ All notable changes to this package are documented in this file. The format foll
   browser only, honours reduced motion and stops with Escape. Set `switchyard.easter_eggs: false` to leave it out.
 
 ### Upgrade notes
+- The kit now requires switchyard-ui 1.9.
 - The folding and the filter need switchyard-ui 1.9, which styles and drives them. The menu's sections are now each
   wrapped in a `.sy-side-section` element (`display: contents`): a stylesheet that targeted `.sy-side > .sy-nav`
   directly should drop the `>`.
