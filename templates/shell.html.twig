@@ -70,14 +70,16 @@
 </a>
 {% block side_header %}{% endblock %}
 
+{% if sy_shell.filterable %}
+<input class="sy-side-filter" type="search" data-nav-filter aria-label="{{ 'shell.nav.filter'|trans }}" placeholder="{{ 'shell.nav.filter'|trans }}" autocomplete="off">
+<p class="sy-side-empty" data-nav-empty hidden>{{ 'shell.nav.no_match'|trans }}</p>
+{% endif %}
 {% for section in sy_shell.sections %}
+<div class="sy-side-section">
 {% if not loop.first %}<div class="sy-sep"></div>
 {% endif %}
-{% if section.label %}<div class="sy-side-label">{{ section.domain ? section.label|trans({}, section.domain) : section.label }}</div>
-{% endif %}
-{% for item in section.items %}
-<a class="sy-nav{% if item.active %} on{% endif %}" href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{% if item.iconIsMarkup %}{{ item.icon|raw }}{% elseif item.icon ends with '.twig' %}<span class="sy-nav-mark" style="display: inline-flex; width: 22px; height: 22px; overflow: hidden">{{ include(item.icon) }}</span>{% elseif item.icon %}{{ sy_icon(item.icon) }}{% endif %}{{ item.domain ? item.label|trans({}, item.domain) : item.label }}{% if item.counter is not null %}<span class="count{% if item.counterTone %} {{ item.counterTone }}{% endif %}">{{ item.counter }}</span>{% endif %}</a>
-{% endfor %}
+{{ include('@SwitchyardKit/_nav_section.html.twig', {section: section}, with_context = false) }}
+</div>
 {% endfor %}
 
 <div class="sy-side-foot">

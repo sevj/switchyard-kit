@@ -48,4 +48,15 @@ final readonly class Shell
     {
         return $this->installed > 1;
     }
+
+    /**
+     * A long menu gets a field that filters its entries.
+     */
+    public function filterable(): bool
+    {
+        return array_sum(array_map(static fn (ShellSection $section): int => $section->count(), $this->sections)) > self::FILTER_FROM;
+    }
+
+    /** From this many entries, the menu can be filtered. */
+    public const int FILTER_FROM = 15;
 }

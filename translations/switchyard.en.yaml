@@ -36,6 +36,8 @@ shell:
     label: Account
     logout: Log out
   nav:
+    filter: Filter the menu
+    no_match: No entry matches.
     overview: Overview
     health: Health
     yard: Yard plan
