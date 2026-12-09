@@ -78,6 +78,7 @@ use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Search\SuiteSearch;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\ProductAccess;
+use Switchyard\Kit\Shell\ShellAddonInterface;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\Storage\DatabaseUsage;
 use Switchyard\Kit\Storage\ProductStorage;
@@ -295,6 +296,7 @@ final class SwitchyardKitBundle extends AbstractBundle
     {
         $builder->registerForAutoconfiguration(ProductInterface::class)->addTag('switchyard.product');
         $builder->registerForAutoconfiguration(NavigationProviderInterface::class)->addTag('switchyard.navigation');
+        $builder->registerForAutoconfiguration(ShellAddonInterface::class)->addTag('switchyard.shell_addon');
         $builder->registerForAutoconfiguration(HealthCheckProviderInterface::class)->addTag('switchyard.health');
         $builder->registerForAutoconfiguration(ProductHealthDetailsProviderInterface::class)->addTag('switchyard.health_details');
         $builder->registerForAutoconfiguration(ProductSummaryProviderInterface::class)->addTag('switchyard.summary');
@@ -361,7 +363,7 @@ final class SwitchyardKitBundle extends AbstractBundle
 
         $services->set('switchyard_kit.twig.shell', ShellExtension::class)
             // The alerting product (Flagman) registers it; without it, sy_alert_rule_url() gives null.
-            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid(), service('switchyard_kit.object_links')->nullOnInvalid()])
+            ->args([service('switchyard_kit.shell_builder'), service(AlertRuleLinkInterface::class)->nullOnInvalid(), service('switchyard_kit.object_links')->nullOnInvalid(), tagged_iterator('switchyard.shell_addon')])
             ->tag('twig.extension');
 
         // sy_caused(), sy_caused_objects(): what an object started in the other products; empty without switchyard-contracts.

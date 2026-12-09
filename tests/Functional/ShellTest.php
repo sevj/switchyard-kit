@@ -256,6 +256,15 @@ final class ShellTest extends TestCase
         return array_values(array_map(static fn (\Dom\Element $link): string => (string) $link->getAttribute('href'), iterator_to_array($page->querySelectorAll('.sy-launcher .sy-menu a[role="menuitem"]'))));
     }
 
+    public function testAProductAddsItsMarkupToEveryPage(): void
+    {
+        $page = $this->render(1, '/alpha/items');
+
+        $addon = $page->querySelector('body > .alpha-addon');
+        self::assertNotNull($addon, 'A shell addon is printed in the body, outside the page\'s own markup.');
+        self::assertNull($page->querySelector('.sy-main .alpha-addon'));
+    }
+
     /**
      * @param list<string> $roles
      */

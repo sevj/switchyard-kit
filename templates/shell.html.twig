@@ -118,6 +118,7 @@
 {# After the page's own forms: the buttons are in the menu. #}
 {% if sy_shell.languageHref %}<form id="sy-language" method="post" action="{{ sy_shell.languageHref }}" hidden><input type="hidden" name="_token" value="{{ sy_token('language') }}"><input type="hidden" name="target" value="{{ app.request.requestUri }}"></form>
 {% endif %}
+{{ sy_shell_addons() }}
 {% block scripts %}{% endblock %}
 </body>
 </html>

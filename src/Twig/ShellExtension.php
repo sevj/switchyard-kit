@@ -9,6 +9,7 @@ use Switchyard\Contracts\Signal\AlertRuleLinkInterface;
 use Switchyard\Kit\Correlation\ObjectLinks;
 use Switchyard\Kit\Shell\MarkRenderer;
 use Switchyard\Kit\Shell\Shell;
+use Switchyard\Kit\Shell\ShellAddonInterface;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\Suite\OrderedProviders;
 use Twig\Environment;
@@ -22,6 +23,7 @@ use Twig\TwigFunction;
  * `sy_object(reference)` shows another product's object with its product's mark, its link and its state.
  * `sy_objects_preload(references)` prints nothing: called before a list that shows many objects with sy_object(), it lets
  * each product read its own at once instead of one query per object.
+ * `sy_shell_addons()` prints the markup the products add to every page (ShellAddonInterface).
  * `text|sy_products` puts its mark before each product a sentence names: "the caller or Fluxx decides".
  *
  * @internal
@@ -32,6 +34,8 @@ final class ShellExtension extends AbstractExtension
         private readonly ShellBuilder $builder,
         private readonly ?AlertRuleLinkInterface $alertRules = null,
         private readonly ?ObjectLinks $objects = null,
+        /** @var iterable<ShellAddonInterface> */
+        private readonly iterable $addons = [],
     ) {
     }
 
@@ -49,7 +53,18 @@ final class ShellExtension extends AbstractExtension
             new TwigFunction('sy_object', $this->object(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('sy_objects_preload', $this->preload(...)),
             new TwigFunction('sy_alert_rule_url', $this->alertRuleUrl(...)),
+            new TwigFunction('sy_shell_addons', $this->addons(...), ['is_safe' => ['html']]),
         ];
+    }
+
+    public function addons(): string
+    {
+        $markup = '';
+        foreach ($this->addons as $addon) {
+            $markup .= $addon->render();
+        }
+
+        return $markup;
     }
 
     /**

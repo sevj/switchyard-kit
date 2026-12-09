@@ -87,6 +87,7 @@ final class TestKernel extends Kernel
         $services->set(PageController::class)->public();
         $services->set(AlphaProduct::class);
         $services->set(AlphaNavigation::class);
+        $services->set(AlphaAddon::class);
         $services->set('security.token_storage', TokenStorage::class)->public();
 
         if ($this->secured) {

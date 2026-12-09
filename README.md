@@ -117,6 +117,10 @@ Product pages extend `@SwitchyardKit/shell.html.twig`:
 | `body` | the page |
 | `scripts` | before `</body>` |
 
+A product that adds something to every back office page, whichever product draws it (Telltale's help
+button), implements `Switchyard\Kit\Shell\ShellAddonInterface`: its `render()` markup, trusted HTML, is
+printed before the `scripts` block. Autoconfiguration tags it `switchyard.shell_addon`.
+
 The current product is the one whose id prefixes the current route's name (`tollbooth_…`). A page can
 also name it: render the template with a `shell_product` variable.
 
@@ -530,7 +534,7 @@ Semantic Versioning, from 1.0. The public API is:
   `DevelopmentProductInterface`,
   `NavigationProviderInterface`, `HealthCheckProviderInterface`, `ProductSummaryProviderInterface`,
   `ActivityProviderInterface`, `SearchProviderInterface`, `AttentionProviderInterface`,
-  `AccountSectionProviderInterface`;
+  `AccountSectionProviderInterface`, `Shell\ShellAddonInterface` (`switchyard.shell_addon`);
 - the value objects they return, including their constructor argument names, and the enums `Tone`,
   `HealthStatus` and `AccessLevel`;
 - `UserManager`, `UserRuleException` with its message keys, and what `User` exposes besides its

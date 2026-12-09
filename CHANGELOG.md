@@ -6,6 +6,10 @@ All notable changes to this package are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- `ShellAddonInterface`: a product adds markup at the end of every back office page, whichever product draws
+  it, such as Telltale's help button. Autoconfigured with the tag `switchyard.shell_addon`.
+
 ## [1.10.0] - 2026-12-09
 
 ### Added
